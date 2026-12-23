@@ -1,0 +1,17 @@
+# Somente para desenvolvimento no PC. O script configure-local-docker.ps1
+# instala este arquivo como docker-compose.override.yml (ignorado pelo Git).
+# Nao usar no servidor que publica o site.
+services:
+  cloudflared:
+    profiles: [disabled-on-pc]
+    restart: "no"
+    network_mode: none
+    environment:
+      TUNNEL_TOKEN: ""
+    command: [--version]
+
+  backend:
+    environment:
+      NODE_ENV: development
+      FOUNDRY_SYNC_DISABLED: "true"
+      DISCORD_WEBHOOK_URL: ""

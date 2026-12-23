@@ -26,7 +26,11 @@ cp .env.example .env
 docker compose up --build
 ```
 
-App at `http://localhost` · Backend at `http://localhost:3001`
+App at `http://localhost:8088` · Backend accessible through `/api`.
+
+Se o site publico roda em outro servidor, configure o Docker Desktop do PC
+com a [protecao local](docs/operations/docker-local.md) antes de iniciar a stack.
+O PC nao deve executar o mesmo tunel Cloudflare que publica o servidor.
 
 ## Local Development
 
@@ -86,13 +90,16 @@ PATCH /users/:id/role  { "role": "GM" }
 |--------|------|-------------|
 | GET | /missions | List (filter: ?status=OPEN\|CLOSED\|FINISHED) |
 | GET | /missions/:id | Detail + participants |
-| POST | /missions | Create (GM) |
+| POST | /missions | Create (authenticated player) |
 | PATCH | /missions/:id | Edit |
-| DELETE | /missions/:id | Delete |
+| DELETE | /missions/:id | Deprecated: use audited cancellation |
 | POST | /missions/:id/join | Join / reserve |
 | DELETE | /missions/:id/join | Leave |
-| POST | /missions/:id/invite | Invite user (bypass slots) |
+| POST | /missions/:id/invite | Invite narrator (`kind: GM`), requires acceptance |
 | POST | /missions/:id/rate | Rate 1–5 (finished only) |
+
+Mission lifecycle, attendance, migration and verification instructions:
+[Mission board operations](docs/operations/mission-board.md).
 
 ### Cemetery
 | Method | Path | Description |

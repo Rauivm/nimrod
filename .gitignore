@@ -2,6 +2,9 @@ node_modules/
 *.zip
 *.tar.gz
 .env
+
+# Protecao exclusiva do PC; nunca enviar este override para o servidor.
+docker-compose.override.yml
 .env.example
 .dockerignore
 docker-compose.yml
