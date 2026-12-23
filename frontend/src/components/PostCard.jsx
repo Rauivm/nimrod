@@ -5,6 +5,7 @@ import { Heart, Trash2, MessageSquare, CornerDownRight, ChevronDown, ChevronUp }
 import { memo, useEffect, useState, useCallback, useRef } from 'react';
 import { api } from '../lib/api.js';
 import { useAuth, isGM } from '../contexts/AuthContext.jsx';
+import { useWs } from '../contexts/WsContext.jsx';
 
 const MAX_VISIBLE_DEPTH = 3;
 
@@ -95,7 +96,7 @@ function AuthorChip({ author }) {
   );
 }
 
-export const PostCard = memo(function PostCard({ post: initialPost, onUpdate, depth = 0 }) {
+export const PostCard = memo(function PostCard({ post: initialPost, onDeleted, depth = 0 }) {
   const notify = useToast();
   const { user } = useAuth();
   const [localPost, setLocalPost]           = useState(initialPost);
@@ -103,54 +104,77 @@ export const PostCard = memo(function PostCard({ post: initialPost, onUpdate, de
   const [showReplyBox, setShowReplyBox]     = useState(false);
   const [repliesOpen, setRepliesOpen]       = useState(false);
   const [replies, setReplies]               = useState([]);
-  const [repliesLoaded, setRepliesLoaded]   = useState(false);
   const [loadingReplies, setLoadingReplies] = useState(false);
-
+  const [replyError, setReplyError] = useState('');
+  const [threadChange, setThreadChange] = useState('');
+  const { on } = useWs();
   const post = localPost;
+  const likeEvents = useRef(0);
 
   useEffect(() => { setLocalPost(initialPost); }, [initialPost]);
 
+  // HTTP and WebSocket may deliver the same change in either order.
+  // The parent count is absolute, and the change key also deduplicates refreshes.
+  const updateThread = useCallback(event => {
+    if (event.parentId !== post.id) return;
+    if (Number.isInteger(event.parentReplyCount)) {
+      setLocalPost(p => ({ ...p, replyCount: event.parentReplyCount }));
+      if (!event.parentReplyCount) {
+        setRepliesOpen(false);
+        setReplies([]);
+      }
+    }
+    setThreadChange(event.postId ? 'delete-' + event.postId : 'add-' + event.id);
+  }, [post.id]);
+
+  useEffect(() => {
+    const offLike = on('POST_LIKED', event => {
+      if (event.postId !== post.id) return;
+      if (typeof event.likedByMe === 'boolean') likeEvents.current++;
+      setLocalPost(p => ({ ...p, likeCount: event.likeCount, likedByMe: event.likedByMe ?? p.likedByMe }));
+    });
+    const offAdd = on('REPLY_CREATED', updateThread);
+    const offDelete = on('POST_DELETED', updateThread);
+    return () => { offLike(); offAdd(); offDelete(); };
+  }, [on, post.id, updateThread]);
+
   const like = async () => {
     if (liking) return;
-    const wasLiked = post.likedByMe;
-    setLocalPost(p => ({ ...p, likedByMe: !wasLiked, likeCount: wasLiked ? p.likeCount - 1 : p.likeCount + 1 }));
+    const before = likeEvents.current;
     setLiking(true);
     try {
-      const res = await api.post(`/posts/${post.id}/like`, {});
-      setLocalPost(p => ({ ...p, likedByMe: res.liked, likeCount: res.likeCount }));
-    } catch {
-      setLocalPost(p => ({ ...p, likedByMe: wasLiked, likeCount: wasLiked ? p.likeCount + 1 : p.likeCount - 1 }));
-    }
-    setLiking(false);
+      const res = await api.post('/posts/' + post.id + '/like', {});
+      if (before === likeEvents.current) {
+        setLocalPost(p => ({ ...p, likedByMe: res.liked, likeCount: res.likeCount }));
+      }
+    } catch (error) {
+      notify(error.message, 'error');
+    } finally { setLiking(false); }
   };
 
   const del = async () => {
     if (!confirm('Apagar este post?')) return;
-    // Remove otimisticamente antes da chamada de API
-    onUpdate?.(post.id);
     try {
-      await api.delete(`/posts/${post.id}`);
-    } catch (e) {
-      // Reverte em caso de erro (recarrega o pai)
-      onUpdate?.();
-      notify(e.message, 'error');
-    }
+      const result = await api.delete('/posts/' + post.id);
+      onDeleted?.({ postId: post.id, parentId: post.parentId, ...result });
+    } catch (e) { notify(e.message, 'error'); }
   };
 
-  const loadReplies = useCallback(async () => {
+  useEffect(() => {
+    if (!repliesOpen) return;
+    let active = true;
     setLoadingReplies(true);
-    try {
-      const data = await api.get(`/posts/${post.id}/replies`);
+    setReplyError('');
+    api.get('/posts/' + post.id + '/replies').then(data => {
+      if (!active) return;
       setReplies(data);
-      setRepliesLoaded(true);
-    } catch {}
-    setLoadingReplies(false);
-  }, [post.id]);
-
-  const toggleReplies = async () => {
-    if (!repliesOpen && !repliesLoaded) await loadReplies();
-    setRepliesOpen(v => !v);
-  };
+      setLocalPost(p => ({ ...p, replyCount: data.length }));
+      if (!data.length) setRepliesOpen(false);
+    }).catch(error => {
+      if (active) setReplyError(error.message);
+    }).finally(() => { if (active) setLoadingReplies(false); });
+    return () => { active = false; };
+  }, [post.id, repliesOpen, threadChange]);
 
   const isOwn   = user?.id === post.author?.id;
   const hasMore = Number(post.replyCount) > 0;
@@ -174,7 +198,7 @@ export const PostCard = memo(function PostCard({ post: initialPost, onUpdate, de
         )}
 
         <div className="post-actions">
-          <button onClick={like} disabled={liking} className={`like-btn ${post.likedByMe ? 'liked' : ''}`}>
+          <button onClick={like} aria-label="Curtir" aria-pressed={post.likedByMe} disabled={liking} className={`like-btn ${post.likedByMe ? 'liked' : ''}`}>
             <Heart size={13} fill={post.likedByMe ? 'currentColor' : 'none'} />
             <span>{post.likeCount}</span>
           </button>
@@ -186,7 +210,7 @@ export const PostCard = memo(function PostCard({ post: initialPost, onUpdate, de
           )}
 
           {hasMore && (
-            <button onClick={toggleReplies} className="replies-toggle-btn">
+            <button onClick={() => setRepliesOpen(v => !v)} aria-expanded={repliesOpen} className="replies-toggle-btn">
               {repliesOpen
                 ? <><ChevronUp size={12} /> Ocultar</>
                 : <><ChevronDown size={12} /> {post.replyCount} resposta{post.replyCount !== 1 ? 's' : ''}</>
@@ -202,22 +226,9 @@ export const PostCard = memo(function PostCard({ post: initialPost, onUpdate, de
         {showReplyBox && (
           <ReplyComposer
             parentId={post.id}
-            onSubmit={async (reply, replaceId, remove = false) => {
-              if (remove && replaceId) {
-                setReplies(prev => prev.filter(r => r.id !== replaceId));
-                setLocalPost(p => ({ ...p, replyCount: Math.max(Number(p.replyCount || 0) - 1, 0) }));
-                return;
-              }
-              if (reply?.id) {
-                setReplies(prev => {
-                  const withoutPrior = prev.filter(r => r.id !== reply.id && r.id !== replaceId);
-                  return [...withoutPrior, reply];
-                });
-              }
-              if (!replaceId) {
-                setShowReplyBox(false);
-                setLocalPost(p => ({ ...p, replyCount: Number(p.replyCount || 0) + 1 }));
-              }
+            onSubmit={reply => {
+              updateThread(reply);
+              setShowReplyBox(false);
               setRepliesOpen(true);
             }}
             onCancel={() => setShowReplyBox(false)}
@@ -227,10 +238,11 @@ export const PostCard = memo(function PostCard({ post: initialPost, onUpdate, de
 
       {repliesOpen && (
         <div className="replies-thread">
-          {loadingReplies
+          {replyError && <div role="alert">{replyError} <button onClick={() => setThreadChange(key => key + '-retry')}>Tentar novamente</button></div>}
+          {loadingReplies && !replies.length
             ? <div className="skeleton" style={{ height: 60, margin: '6px 0' }} />
             : replies.map(r => (
-                <PostCard key={r.id} post={r} depth={depth + 1} onUpdate={loadReplies} />
+                <PostCard key={r.id} post={r} depth={depth + 1} onDeleted={updateThread} />
               ))
           }
         </div>
@@ -308,43 +320,15 @@ function ReplyComposer({ parentId, onSubmit, onCancel }) {
   const submit = async () => {
     if (loading || !content.trim()) return;
     const nextContent = content.trim();
-    const tempId      = `temp-reply-${Date.now()}`;
-
-    // Resolve dados do personagem selecionado para o post otimista
-    const selectedChar = characters.find(c => c.id === characterId);
-
-    const optimisticReply = {
-      id:         tempId,
-      content:    nextContent,
-      parentId,
-      likeCount:  0,
-      likedByMe:  false,
-      replyCount: 0,
-      createdAt:  new Date().toISOString(),
-      author: {
-        id:             user?.id,
-        displayName:    user?.displayName || user?.name || 'Aventureiro',
-        role:           user?.role,
-        characterId:        selectedChar?.id       ?? null,
-        characterName:      selectedChar?.name     ?? null,
-        characterLevel:     selectedChar?.level    ?? null,
-        characterTokenImg:  selectedChar?.tokenImg ?? null,
-      },
-    };
-
     setLoading(true);
-    setContent('');
-    onSubmit?.(optimisticReply);
     try {
       const post = await api.post('/posts', {
         content:     nextContent,
         parentId,
         characterId: characterId || undefined,
       });
-      onSubmit?.(post, tempId);
+      onSubmit?.(post);
     } catch (e) {
-      onSubmit?.(null, tempId, true);
-      setContent(nextContent);
       notify(e.message, 'error');
     }
     setLoading(false);
@@ -377,7 +361,7 @@ function ReplyComposer({ parentId, onSubmit, onCancel }) {
         )}
 
         <textarea
-          ref={inputRef} aria-label="Escrever uma resposta" value={content}
+          ref={inputRef} aria-label="Escrever uma resposta" disabled={loading} value={content}
           onChange={e => setContent(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submit(); }}
           placeholder="Responder..." maxLength={500} rows={2}

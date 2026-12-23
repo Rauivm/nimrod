@@ -56,6 +56,10 @@ export default function HomePage() {
 
   useEffect(() => { loadPosts(); loadMissions(); }, [loadPosts, loadMissions]);
 
+  const handlePostDeleted = useCallback(({ postId, parentId }) => {
+    if (!parentId) setPosts(prev => prev.filter(p => p.id !== postId));
+  }, []);
+
   useEffect(() => {
     const upsertOpenMission = (mission) => {
       if (!mission?.id) return;
@@ -67,24 +71,18 @@ export default function HomePage() {
         const next = [...prev]; next[idx] = mission; return next;
       });
     };
-    const u1 = on('POST_CREATED', (post) => {
+    const offPostCreated = on('POST_CREATED', (post) => {
       if (!post?.parentId) setPosts(prev => prev.some(p => p.id === post.id) ? prev : [post, ...prev]);
     });
-    const u2 = on('POST_LIKED', ({ postId, likeCount, liked }) => {
-      setPosts(prev => prev.map(p => p.id === postId ? { ...p, likeCount, likedByMe: liked } : p));
-    });
-    const u3 = on('POST_DELETED', ({ postId }) => {
-      setPosts(prev => prev.filter(p => p.id !== postId));
-    });
-    const u7 = on('REPLY_CREATED',   () => {});
+    const offPostDeleted = on('POST_DELETED', handlePostDeleted);
     const hydrate=async ({id})=>{try{upsertOpenMission(await api.get(`/missions/${id}`));}catch{/* Keep current board and retry on next update. */}};
-    const u4 = on('MISSION_CREATED', hydrate);
-    const u5 = on('MISSION_UPDATED', hydrate);
-    const u6 = on('MISSION_DELETED', ({ missionId }) => {
+    const offMissionCreated = on('MISSION_CREATED', hydrate);
+    const offMissionUpdated = on('MISSION_UPDATED', hydrate);
+    const offMissionDeleted = on('MISSION_DELETED', ({ missionId }) => {
       setMissions(prev => prev.filter(m => m.id !== missionId));
     });
-    return () => { u1(); u2(); u3(); u4(); u5(); u6(); u7?.(); };
-  }, [on]);
+    return () => { offPostCreated(); offPostDeleted(); offMissionCreated(); offMissionUpdated(); offMissionDeleted(); };
+  }, [on, handlePostDeleted]);
 
   const handleMissionCreated = useCallback((mission) => {
     if (!mission?.id) return;
@@ -151,7 +149,7 @@ export default function HomePage() {
         <div className="home-posts">
           {loadingPosts ? <div className="home-posts-loading" role="status"><span className="sr-only">Carregando conversas…</span>{[1, 2, 3].map(i => <div key={i} className="skeleton" />)}</div>
             : !posts.length && !postsError ? <StatePanel title="A turma ainda não puxou assunto">Conta como foi a última sessão ou chama o pessoal para a próxima.</StatePanel>
-            : posts.map(post => <PostCard key={post.id} post={post} onUpdate={loadPosts} />)}
+            : posts.map(post => <PostCard key={post.id} post={post} onDeleted={handlePostDeleted} />)}
         </div>
         {!loadingPosts && hasMorePosts && <Button className="home-load-more" onClick={() => loadPosts({ append: true })} disabled={loadingMorePosts}>{loadingMorePosts ? 'Carregando…' : 'Ver conversas anteriores'}</Button>}
       </section>

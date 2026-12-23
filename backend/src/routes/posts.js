@@ -1,4 +1,4 @@
-import { query } from '../db/index.js';
+import { query, transaction } from '../db/index.js';
 import { broadcast } from '../ws/broadcast.js';
 import { notifyPostCreated } from '../services/notifier/notifier.js';
 import { assertRateLimit } from '../middleware/rateLimit.js';
@@ -142,7 +142,8 @@ export async function postRoutes(fastify) {
          SELECT MAX(depth) AS depth FROM tree`,
         [parentId],
       );
-      const depth = Number(depthRes.rows[0]?.depth ?? 0);
+      if (depthRes.rows[0]?.depth == null) return reply.code(404).send({ error: 'Publicação não encontrada.' });
+      const depth = Number(depthRes.rows[0].depth);
       if (depth >= MAX_DEPTH) {
         return reply.code(400).send({ error: `Max reply depth (${MAX_DEPTH}) reached` });
       }
@@ -165,7 +166,8 @@ export async function postRoutes(fastify) {
     const full = await query(
       `${POST_SELECT},
               false AS liked_by_me,
-              0     AS reply_count
+              0     AS reply_count,
+              (SELECT COUNT(*) FROM posts r WHERE r.parent_id = p.parent_id) AS parent_reply_count
        FROM posts p
        JOIN users u ON u.id = p.author_id
        LEFT JOIN player_characters pc ON pc.id = p.character_id
@@ -174,6 +176,7 @@ export async function postRoutes(fastify) {
     );
 
     const post = serializePost(full.rows[0]);
+    if (parentId) post.parentReplyCount = Number(full.rows[0].parent_reply_count);
     broadcast(parentId ? 'REPLY_CREATED' : 'POST_CREATED', post);
 
     // Notify Discord for top-level tavern posts only
@@ -188,36 +191,40 @@ export async function postRoutes(fastify) {
   fastify.post('/posts/:id/like', async (req, reply) => {
     if (!assertRateLimit(req, reply, 'posts:like', { limit: 60, windowMs: 60_000 })) return reply;
     const { id } = req.params;
-    const exists = await query(
-      'SELECT 1 FROM post_likes WHERE post_id = $1 AND user_id = $2',
-      [id, req.user.id],
-    );
-
-    let liked;
-    if (exists.rows.length) {
-      await query('DELETE FROM post_likes WHERE post_id = $1 AND user_id = $2', [id, req.user.id]);
-      await query('UPDATE posts SET like_count = GREATEST(like_count - 1, 0) WHERE id = $1', [id]);
-      liked = false;
-    } else {
-      await query('INSERT INTO post_likes (post_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [id, req.user.id]);
-      await query('UPDATE posts SET like_count = like_count + 1 WHERE id = $1', [id]);
-      liked = true;
-    }
-
-    const post = await query('SELECT like_count FROM posts WHERE id = $1', [id]);
-    const likeCount = Number(post.rows[0]?.like_count ?? 0);
-    broadcast('POST_LIKED', { postId: id, likeCount, liked });
-    return { liked, likeCount };
+    const result = await transaction(async db => {
+      const post = await db.query('SELECT id FROM posts WHERE id = $1 FOR UPDATE', [id]);
+      if (!post.rowCount) return null;
+      const keys = [id, req.user.id];
+      const removed = await db.query('DELETE FROM post_likes WHERE post_id = $1 AND user_id = $2', keys);
+      const liked = removed.rowCount === 0;
+      if (liked) await db.query('INSERT INTO post_likes (post_id, user_id) VALUES ($1, $2)', keys);
+      // Recount under the post lock so the next toggle also repairs any old drift.
+      const updated = await db.query(
+        'UPDATE posts SET like_count = (SELECT COUNT(*) FROM post_likes WHERE post_id = $1) WHERE id = $1 RETURNING like_count',
+        [id],
+      );
+      return { liked, likeCount: Number(updated.rows[0].like_count) };
+    });
+    if (!result) return reply.code(404).send({ error: 'Publicação não encontrada.' });
+    broadcast('POST_LIKED', { postId: id, likeCount: result.likeCount },
+      { userId: req.user.id, fields: { likedByMe: result.liked } });
+    return result;
   });
 
   // ── DELETE /posts/:id ──────────────────────────────────────────────────────
   fastify.delete('/posts/:id', async (req, reply) => {
     const res = await query(
-      'DELETE FROM posts WHERE id = $1 AND author_id = $2 RETURNING id',
+      'DELETE FROM posts WHERE id = $1 AND author_id = $2 RETURNING id, parent_id',
       [req.params.id, req.user.id],
     );
     if (!res.rows.length) return reply.code(404).send({ error: 'Not found or not authorized' });
-    broadcast('POST_DELETED', { postId: req.params.id });
-    return { deleted: true };
+    const { id: postId, parent_id: parentId } = res.rows[0];
+    const event = { postId, parentId };
+    if (parentId) {
+      const count = await query('SELECT COUNT(*) FROM posts WHERE parent_id = $1', [parentId]);
+      event.parentReplyCount = Number(count.rows[0].count);
+    }
+    broadcast('POST_DELETED', event);
+    return { deleted: true, ...event };
   });
 }

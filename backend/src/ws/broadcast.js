@@ -26,12 +26,26 @@ export function registerClient(ws, userId) {
   });
 }
 
-export function broadcast(type, data) {
-  const msg = JSON.stringify({ type, data, ts: Date.now() });
-  for (const sockets of userSockets.values()) {
-    for (const ws of sockets) {
-      if (ws.readyState === 1) ws.send(msg);
-    }
+function deliver(sockets, message) {
+  for (const ws of sockets) {
+    if (ws.readyState !== 1) continue;
+    try { ws.send(message); } catch { /* A tab may close during delivery. */ }
+  }
+}
+
+export function sendToUser(userId, type, data) {
+  const sockets = userSockets.get(userId);
+  if (sockets) deliver(sockets, JSON.stringify({ type, data, ts: Date.now() }));
+}
+
+// Only the initiating account's tabs receive viewer-specific fields.
+export function broadcast(type, data, personal) {
+  const ts = Date.now();
+  const msg = JSON.stringify({ type, data, ts });
+  for (const [userId, sockets] of userSockets) {
+    deliver(sockets, personal && userId === personal.userId
+      ? JSON.stringify({ type, data: { ...data, ...personal.fields }, ts })
+      : msg);
   }
 }
 
