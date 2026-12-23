@@ -15,6 +15,8 @@ import { socialHubRoom } from '../src/services/socialHub/index.js';
 let app, sockets;
 const characterId='00000000-0000-4000-8000-000000000001', owner='00000000-0000-4000-8000-000000000101';
 beforeEach(async()=>{
+  // A local .env may otherwise authenticate the deliberately anonymous socket.
+  vi.stubEnv('DEV_USER_EMAIL', '');
   vi.clearAllMocks(); sockets=[];
   query.mockImplementation(async (sql)=> typeof sql==='object' ? {rows:[{id:characterId,user_id:owner,name:'Socket fixture',level:4,classe:'Bardo'}]} : {rows:[{id:owner,name:'Test account',role:'PLAYER'}]});
   app=Fastify(); await app.register(websocket,{options:{maxPayload:16384}});
@@ -22,6 +24,7 @@ beforeEach(async()=>{
   await app.listen({host:'127.0.0.1',port:0});
 });
 afterEach(async()=>{
+  vi.unstubAllEnvs();
   sockets.forEach(socket=>socket.terminate());
   for(const socket of [...socialHubRoom.connections.keys()])socialHubRoom.detach(socket);
   await app.close();

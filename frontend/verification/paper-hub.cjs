@@ -21,7 +21,7 @@ const initialMissions = () => [
   { ...template, id: 'paper-notice', title: 'Combinados da turma · QA', kind: 'NOTICE' },
 ];
 
-function fixtureState() { return { missions: initialMissions(), posts: [post()], failPath: '', failPost: false, paginated: false, sockets: new Set(), mutations: [] }; }
+function fixtureState() { return { replies: new Map(), alerts: [], missions: initialMissions(), posts: [post()], failPath: '', failPost: false, paginated: false, sockets: new Set(), mutations: [] }; }
 async function setup(context, state, role = 'PLAYER') {
   const me = role === 'PLAYER' ? player : { ...player, id: 'paper-gm', displayName: 'Rafael · QA', role };
   await context.addInitScript(({ id }) => {
@@ -43,13 +43,28 @@ async function setup(context, state, role = 'PLAYER') {
     else if (p === '/online-users') json = [me, { id: 'paper-other', displayName: 'Nina · QA', role: 'PLAYER' }];
     else if (p === '/world/calendar') json = calendar;
     else if (p === '/notifications') json = { items: [] };
+    else if (p === '/arena/community/alerts') json = state.alerts;
+    else if (p === '/posts/paper-post-0/like' && method === 'POST') {
+      json = { liked: false, likeCount: 5 };
+      for (const socket of state.sockets) {
+        for (const change of [{ likeCount: 5, likedByMe: false }, { likeCount: 6 }]) {
+          socket.send(JSON.stringify({ type: 'POST_LIKED', data: { postId: post().id, ...change } }));
+        }
+      }
+    }
+    else if (p === '/posts' && method === 'POST' && body.parentId) {
+      const rows = state.replies.get(body.parentId) || [];
+      json = { ...post(), id: 'my-reply', parentId: body.parentId, content: body.content, parentReplyCount: rows.length + 1 };
+      state.replies.set(body.parentId, [...rows, json]);
+      for (const socket of state.sockets) socket.send(JSON.stringify({ type: 'REPLY_CREATED', data: json }));
+    }
     else if (p === '/posts' && method === 'POST') {
       json = { ...post(), id: `created-post-${state.mutations.length}`, content: body.content,
         author: { ...me, ...(body.characterId ? { characterId: character.id, characterName: character.name, characterLevel: character.level } : {}) } };
       state.posts.unshift(json); state.mutations.push({ p, method, body });
     } else if (p === '/posts') {
       json = state.paginated ? (url.searchParams.has('before') ? [post(20)] : Array.from({ length: 20 }, (_, i) => post(i))) : state.posts;
-    } else if (/^\/posts\/[^/]+\/replies$/.test(p)) json = [];
+    } else if (/^\/posts\/[^/]+\/replies$/.test(p)) json = state.replies.get(p.split('/')[2]) || [];
     else if (p === '/missions' && method === 'POST') { json = { ...template, ...body, id: 'paper-created-mission' }; state.missions.unshift(json); state.mutations.push({ p, method, body }); }
     else if (p === '/missions') json = state.missions;
     else if (/^\/missions\/[^/]+$/.test(p)) json = state.missions.find(m => m.id === p.split('/')[2]) || { ...template, id: p.split('/')[2] };
@@ -215,6 +230,62 @@ function listen(page) { page.on('pageerror', e => pageErrors.push(e.message)); }
       assert.equal(await page.locator('.post-content').count(), 21);
       assert.ok(requests.some(r => r.p === '/posts' && r.query.includes('before=')));
       state.paginated = false; await go(page);
+    });
+    await test('live feed keeps likes personal, reconciles replies and receives private Arena updates', async () => {
+      await go(page);
+      const send = (type, data) => {
+        assert.ok(state.sockets.size);
+        for (const socket of state.sockets) socket.send(JSON.stringify({ type, data }));
+      };
+      const id = post().id;
+      const like = page.locator('.home-posts .like-btn').first();
+      await like.waitFor();
+      send('POST_LIKED', { postId: id, likeCount: 4, liked: true });
+      await like.getByText('4').waitFor();
+      assert.equal(await like.getAttribute('aria-pressed'), 'false');
+      send('POST_LIKED', { postId: id, likeCount: 5, likedByMe: true });
+      send('POST_LIKED', { postId: id, likeCount: 6 });
+      await like.getByText('6').waitFor();
+      assert.equal(await like.getAttribute('aria-pressed'), 'true');
+      await like.click();
+      await page.locator('.like-btn[aria-pressed="false"]:enabled').getByText('6').waitFor();
+      const remote = { ...post(2), parentId: id, parentReplyCount: 1 };
+      state.replies.set(id, [remote]);
+      send('REPLY_CREATED', remote);
+      send('REPLY_CREATED', remote);
+      await page.getByRole('button', { name: '1 resposta', exact: true }).click();
+      await page.getByText(remote.content, { exact: true }).waitFor();
+      const nested = { ...post(3), parentId: remote.id, parentReplyCount: 1 };
+      state.replies.set(remote.id, [nested]);
+      send('REPLY_CREATED', nested);
+      await page.getByRole('button', { name: '1 resposta', exact: true }).click();
+      await page.getByText(nested.content, { exact: true }).waitFor();
+      send('POST_LIKED', { postId: nested.id, likeCount: 9 });
+      await page.locator('.post-indented .post-indented .like-btn').getByText('9').waitFor();
+      state.replies.delete(remote.id);
+      send('POST_DELETED', { postId: nested.id, parentId: remote.id, parentReplyCount: 0 });
+      await page.getByText(nested.content, { exact: true }).waitFor({ state: 'detached' });
+      await page.getByRole('button', { name: 'Responder', exact: true }).first().click();
+      const draft = page.getByLabel('Escrever uma resposta');
+      await draft.fill('Resposta ao vivo');
+      state.failPost = true;
+      await page.getByRole('button', { name: 'Enviar', exact: true }).click();
+      await page.locator('.ui-toast-error').waitFor();
+      assert.equal(await draft.inputValue(), 'Resposta ao vivo');
+      state.failPost = false;
+      await page.getByRole('button', { name: 'Enviar', exact: true }).click();
+      await page.getByText('Resposta ao vivo', { exact: true }).waitFor();
+      await draft.waitFor({ state: 'detached' });
+      await page.getByRole('button', { name: 'Ocultar', exact: true }).click();
+      await page.getByRole('button', { name: '2 respostas' }).waitFor();
+      state.alerts = [{ id: 'duel', opponent: 'Rival QA', character: 'Liora', level: 5, outcome: 'loss' }];
+      send('ARENA_ALERTS_CHANGED', {});
+      const result = page.getByText('Rival QA desafiou Liora na Arena e venceu.');
+      await result.waitFor();
+      state.alerts = [];
+      send('ARENA_ALERTS_CHANGED', {});
+      await result.waitFor({ state: 'detached' });
+      state.replies.clear();
     });
     await test('all seven affinity preferences remain usable on the light home', async () => {
       for (const [id, name] of [['nimrod', 'NIMROD'], ['fire', 'Fogo'], ['water', 'Água'], ['earth', 'Terra'], ['air', 'Ar'], ['light', 'Luz'], ['shadow', 'Sombra']]) {
