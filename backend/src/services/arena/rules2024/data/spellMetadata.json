@@ -1,0 +1,781 @@
+{
+  "source": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+  "rules": "SRD-5.2.1-2024",
+  "license": "CC-BY-4.0",
+  "spells": {
+    "fire-bolt": {
+      "name": "Fire Bolt",
+      "level": 0,
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Evocation"
+    },
+    "ray-of-frost": {
+      "name": "Ray of Frost",
+      "level": 0,
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Evocation"
+    },
+    "chill-touch": {
+      "name": "Chill Touch",
+      "level": 0,
+      "classes": [
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Necromancy"
+    },
+    "shocking-grasp": {
+      "name": "Shocking Grasp",
+      "level": 0,
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Evocation"
+    },
+    "eldritch-blast": {
+      "name": "Eldritch Blast",
+      "level": 0,
+      "classes": [
+        "warlock"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Evocation"
+    },
+    "poison-spray": {
+      "name": "Poison Spray",
+      "level": 0,
+      "classes": [
+        "druid",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Necromancy"
+    },
+    "acid-splash": {
+      "name": "Acid SplASh",
+      "level": 0,
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Evocation"
+    },
+    "sacred-flame": {
+      "name": "Sacred Flame",
+      "level": 0,
+      "classes": [
+        "cleric"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Evocation"
+    },
+    "vicious-mockery": {
+      "name": "Vicious Mockery",
+      "level": 0,
+      "classes": [
+        "bard"
+      ],
+      "components": [
+        "vocal"
+      ],
+      "school": "Enchantment"
+    },
+    "starry-wisp": {
+      "name": "Starry Wisp",
+      "level": 0,
+      "classes": [
+        "bard",
+        "druid"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Evocation"
+    },
+    "burning-hands": {
+      "name": "Burning Hands",
+      "level": 1,
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Evocation"
+    },
+    "thunderwave": {
+      "name": "Thunderwave",
+      "level": 1,
+      "classes": [
+        "bard",
+        "druid",
+        "sorcerer",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Evocation"
+    },
+    "guiding-bolt": {
+      "name": "Guiding Bolt",
+      "level": 1,
+      "classes": [
+        "cleric"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Evocation"
+    },
+    "inflict-wounds": {
+      "name": "Inflict Wounds",
+      "level": 1,
+      "classes": [
+        "cleric"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Necromancy"
+    },
+    "magic-missile": {
+      "name": "Magic Missile",
+      "level": 1,
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Evocation"
+    },
+    "hellish-rebuke": {
+      "name": "Hellish Rebuke",
+      "level": 1,
+      "classes": [
+        "warlock"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Evocation"
+    },
+    "scorching-ray": {
+      "name": "Scorching Ray",
+      "level": 2,
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Evocation"
+    },
+    "shatter": {
+      "name": "Shatter",
+      "level": 2,
+      "classes": [
+        "bard",
+        "sorcerer",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic",
+        "material"
+      ],
+      "school": "Evocation"
+    },
+    "fireball": {
+      "name": "Fireball",
+      "level": 3,
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic",
+        "material"
+      ],
+      "school": "Evocation"
+    },
+    "lightning-bolt": {
+      "name": "Lightning Bolt",
+      "level": 3,
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic",
+        "material"
+      ],
+      "school": "Evocation"
+    },
+    "blight": {
+      "name": "Blight",
+      "level": 4,
+      "classes": [
+        "druid",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Necromancy"
+    },
+    "cone-of-cold": {
+      "name": "Cone of Cold",
+      "level": 5,
+      "classes": [
+        "druid",
+        "sorcerer",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic",
+        "material"
+      ],
+      "school": "Evocation"
+    },
+    "chain-lightning": {
+      "name": "Chain Lightning",
+      "level": 6,
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic",
+        "material"
+      ],
+      "school": "Evocation"
+    },
+    "disintegrate": {
+      "name": "Disintegrate",
+      "level": 6,
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic",
+        "material"
+      ],
+      "school": "Transmutation"
+    },
+    "finger-of-death": {
+      "name": "Finger of Death",
+      "level": 7,
+      "classes": [
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Necromancy"
+    },
+    "fire-storm": {
+      "name": "Fire Storm",
+      "level": 7,
+      "classes": [
+        "cleric",
+        "druid",
+        "sorcerer"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Evocation"
+    },
+    "sunburst": {
+      "name": "Sunburst",
+      "level": 8,
+      "classes": [
+        "cleric",
+        "druid",
+        "sorcerer",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic",
+        "material"
+      ],
+      "school": "Evocation"
+    },
+    "meteor-swarm": {
+      "name": "Meteor Swarm",
+      "level": 9,
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Evocation"
+    },
+    "cure-wounds": {
+      "name": "Cure Wounds",
+      "level": 1,
+      "classes": [
+        "bard",
+        "cleric",
+        "druid",
+        "paladin",
+        "ranger"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Abjuration"
+    },
+    "healing-word": {
+      "name": "Healing Word",
+      "level": 1,
+      "classes": [
+        "bard",
+        "cleric",
+        "druid"
+      ],
+      "components": [
+        "vocal"
+      ],
+      "school": "Abjuration"
+    },
+    "mass-healing-word": {
+      "name": "Mass Healing Word",
+      "level": 3,
+      "classes": [
+        "bard",
+        "cleric"
+      ],
+      "components": [
+        "vocal"
+      ],
+      "school": "Abjuration"
+    },
+    "mass-cure-wounds": {
+      "name": "Mass Cure Wounds",
+      "level": 5,
+      "classes": [
+        "bard",
+        "cleric",
+        "druid"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Abjuration"
+    },
+    "heal": {
+      "name": "Heal",
+      "level": 6,
+      "classes": [
+        "cleric",
+        "druid"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Abjuration"
+    },
+    "power-word-heal": {
+      "name": "Power Word Heal",
+      "level": 9,
+      "classes": [
+        "bard",
+        "cleric"
+      ],
+      "components": [
+        "vocal"
+      ],
+      "school": "Enchantment"
+    },
+    "power-word-kill": {
+      "name": "Power Word Kill",
+      "level": 9,
+      "classes": [
+        "bard",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
+      "components": [
+        "vocal"
+      ],
+      "school": "Enchantment"
+    },
+    "shield": {
+      "name": "Shield",
+      "level": 1,
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Abjuration"
+    },
+    "mage-armor": {
+      "name": "Mage Armor",
+      "level": 1,
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic",
+        "material"
+      ],
+      "school": "Abjuration"
+    },
+    "shield-of-faith": {
+      "name": "Shield of Faith",
+      "level": 1,
+      "classes": [
+        "cleric",
+        "paladin"
+      ],
+      "components": [
+        "vocal",
+        "somatic",
+        "material"
+      ],
+      "school": "Abjuration"
+    },
+    "bless": {
+      "name": "Bless",
+      "level": 1,
+      "classes": [
+        "cleric",
+        "paladin"
+      ],
+      "components": [
+        "vocal",
+        "somatic",
+        "material"
+      ],
+      "school": "Enchantment"
+    },
+    "blur": {
+      "name": "Blur",
+      "level": 2,
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
+      "components": [
+        "vocal"
+      ],
+      "school": "Illusion"
+    },
+    "greater-invisibility": {
+      "name": "Greater Invisibility",
+      "level": 4,
+      "classes": [
+        "bard",
+        "sorcerer",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Illusion"
+    },
+    "invisibility": {
+      "name": "Invisibility",
+      "level": 2,
+      "classes": [
+        "bard",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic",
+        "material"
+      ],
+      "school": "Illusion"
+    },
+    "divine-favor": {
+      "name": "Divine Favor",
+      "level": 1,
+      "classes": [
+        "paladin"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Transmutation"
+    },
+    "longstrider": {
+      "name": "Longstrider",
+      "level": 1,
+      "classes": [
+        "bard",
+        "druid",
+        "ranger",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic",
+        "material"
+      ],
+      "school": "Transmutation"
+    },
+    "hold-person": {
+      "name": "Hold Person",
+      "level": 2,
+      "classes": [
+        "bard",
+        "cleric",
+        "druid",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic",
+        "material"
+      ],
+      "school": "Enchantment"
+    },
+    "hold-monster": {
+      "name": "Hold Monster",
+      "level": 5,
+      "classes": [
+        "bard",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic",
+        "material"
+      ],
+      "school": "Enchantment"
+    },
+    "blindness-deafness": {
+      "name": "Blindness/Deafness",
+      "level": 2,
+      "classes": [
+        "bard",
+        "cleric",
+        "sorcerer",
+        "wizard"
+      ],
+      "components": [
+        "vocal"
+      ],
+      "school": "Transmutation"
+    },
+    "faerie-fire": {
+      "name": "Faerie Fire",
+      "level": 1,
+      "classes": [
+        "bard",
+        "druid"
+      ],
+      "components": [
+        "vocal"
+      ],
+      "school": "Evocation"
+    },
+    "hunters-mark": {
+      "name": "Hunter’s Mark",
+      "level": 1,
+      "classes": [
+        "ranger"
+      ],
+      "components": [
+        "vocal"
+      ],
+      "school": "Divination"
+    },
+    "hex": {
+      "name": "Hex",
+      "level": 1,
+      "classes": [
+        "warlock"
+      ],
+      "components": [
+        "vocal",
+        "somatic",
+        "material"
+      ],
+      "school": "Enchantment"
+    },
+    "divine-smite": {
+      "name": "Divine Smite",
+      "level": 1,
+      "classes": [
+        "paladin"
+      ],
+      "components": [
+        "vocal"
+      ],
+      "school": "Evocation"
+    },
+    "misty-step": {
+      "name": "Misty Step",
+      "level": 2,
+      "classes": [
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
+      "components": [
+        "vocal"
+      ],
+      "school": "Conjuration"
+    },
+    "counterspell": {
+      "name": "Counterspell",
+      "level": 3,
+      "classes": [
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
+      "components": [
+        "somatic"
+      ],
+      "school": "Abjuration"
+    },
+    "dispel-magic": {
+      "name": "Dispel Magic",
+      "level": 3,
+      "classes": [
+        "bard",
+        "cleric",
+        "druid",
+        "paladin",
+        "ranger",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Abjuration"
+    },
+    "find-familiar": {
+      "name": "Find Familiar",
+      "level": 1,
+      "classes": [
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic",
+        "material"
+      ],
+      "school": "Conjuration"
+    },
+    "find-steed": {
+      "name": "Find Steed",
+      "level": 2,
+      "classes": [
+        "paladin"
+      ],
+      "components": [
+        "vocal",
+        "somatic"
+      ],
+      "school": "Conjuration"
+    },
+    "summon-dragon": {
+      "name": "Summon Dragon",
+      "level": 5,
+      "classes": [
+        "wizard"
+      ],
+      "components": [
+        "vocal",
+        "somatic",
+        "material"
+      ],
+      "school": "Conjuration"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+import * as effects from '../v2/effects.js';
+import {combatContext2024 as clean} from './context.js';
+export * from '../v2/effects.js';
+export const addEffect=(a,e,c)=>effects.addEffect(a,e,clean(c));
+export const removeEffects=(a,predicate,c)=>effects.removeEffects(a,predicate,clean(c));
+export const expireEffects=(a,phase,c)=>effects.expireEffects(a,phase,clean(c));
+export const startEffects=(a,c)=>effects.startEffects(a,clean(c));
+export const endEffects=(a,c)=>effects.endEffects(a,clean(c));
+export const temporaryHp=(a,amount,source,c)=>effects.temporaryHp(a,amount,source,clean(c));
+export const rollEffectBonus=(a,kind,c)=>effects.rollEffectBonus(a,kind,clean(c));
+export const useInspiration=(a,kind,total,dc,c)=>effects.useInspiration(a,kind,total,dc,clean(c));

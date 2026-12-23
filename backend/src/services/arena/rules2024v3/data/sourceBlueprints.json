@@ -1,0 +1,5986 @@
+{
+  "schema": 1,
+  "description": "Mechanical structures from the sanitized regression corpus; no descriptions, owners, original Actor IDs or personal documents. Handlers and edition checks remain mandatory.",
+  "templates": [
+    {
+      "type": "background",
+      "key": "soldier",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "advancement": {
+            "embedded:0": {
+              "configuration": {
+                "allowReplacements": false,
+                "choices": [],
+                "grants": [
+                  "skills:ath",
+                  "skills:itm"
+                ],
+                "mode": "default"
+              },
+              "flags": {},
+              "level": 0,
+              "title": "Skills",
+              "type": "Trait"
+            },
+            "embedded:1": {
+              "configuration": {
+                "allowReplacements": false,
+                "choices": [],
+                "grants": [],
+                "mode": "default"
+              },
+              "flags": {},
+              "level": 0,
+              "title": "Tool Proficiencies",
+              "type": "Trait"
+            },
+            "embedded:2": {
+              "configuration": {
+                "items": [
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:savage-attacker"
+                  }
+                ],
+                "optional": false,
+                "spell": {
+                  "ability": [
+                    ""
+                  ],
+                  "prepared": 0,
+                  "uses": {
+                    "max": "",
+                    "per": "",
+                    "requireSlot": false
+                  }
+                }
+              },
+              "flags": {},
+              "level": 0,
+              "title": "Features",
+              "type": "ItemGrant"
+            }
+          },
+          "startingEquipment": [],
+          "wealth": "50"
+        }
+      }
+    },
+    {
+      "type": "weapon",
+      "key": "shortbow",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "condition": "",
+                "override": false,
+                "type": "action",
+                "value": 1
+              },
+              "attack": {
+                "bonus": "",
+                "critical": {
+                  "threshold": null
+                },
+                "flat": false,
+                "type": {
+                  "classification": "weapon",
+                  "value": "ranged"
+                }
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": []
+              },
+              "damage": {
+                "critical": {
+                  "bonus": ""
+                },
+                "includeBase": true,
+                "parts": []
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "target": {
+                "affects": {
+                  "choice": false
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "attack",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "ammunition": {
+            "type": "arrow"
+          },
+          "armor": {},
+          "attuned": false,
+          "attunement": "",
+          "crew": {
+            "value": []
+          },
+          "damage": {
+            "base": {
+              "bonus": "",
+              "custom": {
+                "enabled": false
+              },
+              "denomination": 6,
+              "number": 1,
+              "scaling": {
+                "mode": "",
+                "number": 1
+              },
+              "types": [
+                "piercing"
+              ]
+            },
+            "versatile": {
+              "custom": {
+                "enabled": false
+              },
+              "scaling": {
+                "number": 1
+              },
+              "types": []
+            }
+          },
+          "identified": true,
+          "mastery": "vex",
+          "price": {
+            "denomination": "gp",
+            "value": 25
+          },
+          "proficient": null,
+          "properties": [
+            "amm",
+            "two"
+          ],
+          "range": {
+            "long": 320,
+            "units": "ft",
+            "value": 80
+          },
+          "rarity": "",
+          "type": {
+            "baseItem": "shortbow",
+            "value": "simpleR"
+          },
+          "unidentified": {},
+          "uses": {
+            "max": "",
+            "recovery": []
+          },
+          "weight": {
+            "units": "lb",
+            "value": 2
+          }
+        }
+      }
+    },
+    {
+      "type": "consumable",
+      "key": "arrow",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {},
+          "attuned": false,
+          "attunement": "",
+          "damage": {
+            "base": {
+              "custom": {
+                "enabled": false
+              },
+              "scaling": {
+                "number": 1
+              },
+              "types": []
+            },
+            "replace": false
+          },
+          "identified": true,
+          "magicalBonus": "0",
+          "price": {
+            "denomination": "cp",
+            "value": 5
+          },
+          "properties": [],
+          "rarity": "",
+          "type": {
+            "subtype": "arrow",
+            "value": "ammo"
+          },
+          "unidentified": {},
+          "uses": {
+            "autoDestroy": false,
+            "max": "1",
+            "recovery": []
+          },
+          "weight": {
+            "units": "lb",
+            "value": 0.05
+          }
+        }
+      }
+    },
+    {
+      "type": "tool",
+      "key": "playing-cards",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "ability": "wis",
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "override": false,
+                "type": "action"
+              },
+              "check": {
+                "ability": "wis",
+                "associated": [],
+                "dc": {
+                  "formula": "20"
+                }
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": []
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "target": {
+                "affects": {
+                  "choice": false
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "check",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            },
+            "embedded:1": {
+              "activation": {
+                "override": false,
+                "type": "action"
+              },
+              "check": {
+                "ability": "wis",
+                "associated": [],
+                "dc": {
+                  "formula": "10"
+                }
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": []
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "target": {
+                "affects": {
+                  "choice": false
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "check",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "attuned": false,
+          "attunement": "",
+          "bonus": "",
+          "identified": true,
+          "price": {
+            "denomination": "sp",
+            "value": 5
+          },
+          "proficient": null,
+          "properties": [],
+          "rarity": "",
+          "type": {
+            "baseItem": "",
+            "value": "game"
+          },
+          "unidentified": {},
+          "uses": {
+            "recovery": []
+          },
+          "weight": {
+            "units": "lb",
+            "value": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "consumable",
+      "key": "healers-kit",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "override": false,
+                "type": "action"
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": [
+                  {
+                    "scaling": {},
+                    "type": "itemUses",
+                    "value": "1"
+                  }
+                ]
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "roll": {
+                "prompt": false,
+                "visible": false
+              },
+              "target": {
+                "affects": {
+                  "choice": false,
+                  "count": "1",
+                  "special": "Unconscious",
+                  "type": "creature"
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "utility",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "attuned": false,
+          "attunement": "",
+          "damage": {
+            "base": {
+              "custom": {
+                "enabled": false
+              },
+              "scaling": {
+                "number": 1
+              },
+              "types": []
+            },
+            "replace": false
+          },
+          "identified": true,
+          "magicalBonus": "0",
+          "price": {
+            "denomination": "gp",
+            "value": 5
+          },
+          "properties": [],
+          "rarity": "",
+          "type": {
+            "subtype": "",
+            "value": "trinket"
+          },
+          "unidentified": {},
+          "uses": {
+            "autoDestroy": true,
+            "max": "10",
+            "recovery": []
+          },
+          "weight": {
+            "units": "lb",
+            "value": 3
+          }
+        }
+      }
+    },
+    {
+      "type": "container",
+      "key": "quiver",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "attuned": false,
+          "attunement": "",
+          "capacity": {
+            "count": 20,
+            "volume": {
+              "units": "cubicFoot"
+            },
+            "weight": {
+              "units": "lb"
+            }
+          },
+          "currency": {
+            "cp": 0,
+            "ep": 0,
+            "gp": 0,
+            "pp": 0,
+            "sp": 0
+          },
+          "identified": true,
+          "price": {
+            "denomination": "gp",
+            "value": 1
+          },
+          "properties": [],
+          "rarity": "",
+          "unidentified": {},
+          "weight": {
+            "units": "lb",
+            "value": 1
+          }
+        }
+      }
+    },
+    {
+      "type": "equipment",
+      "key": "travelers-clothes",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {},
+          "armor": {
+            "dex": null,
+            "value": null
+          },
+          "attuned": false,
+          "attunement": "",
+          "crew": {
+            "value": []
+          },
+          "identified": true,
+          "price": {
+            "denomination": "gp",
+            "value": 2
+          },
+          "proficient": null,
+          "properties": [],
+          "rarity": "",
+          "strength": null,
+          "type": {
+            "baseItem": "",
+            "value": "trinket"
+          },
+          "unidentified": {},
+          "uses": {
+            "max": "",
+            "recovery": []
+          },
+          "weight": {
+            "units": "lb",
+            "value": 4
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "savage-attacker",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {},
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "origin",
+            "value": "feat"
+          },
+          "uses": {
+            "max": "",
+            "recovery": []
+          }
+        }
+      }
+    },
+    {
+      "type": "class",
+      "key": "fighter",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "advancement": {
+            "embedded:0": {
+              "configuration": {},
+              "flags": {},
+              "type": "HitPoints"
+            },
+            "embedded:1": {
+              "configuration": {
+                "distance": {
+                  "units": ""
+                },
+                "identifier": "",
+                "scale": {
+                  "1": {
+                    "value": 2
+                  },
+                  "4": {
+                    "value": 3
+                  },
+                  "10": {
+                    "value": 4
+                  }
+                },
+                "type": "number"
+              },
+              "flags": {},
+              "title": "Second Wind",
+              "type": "ScaleValue",
+              "value": {}
+            },
+            "embedded:2": {
+              "configuration": {
+                "allowReplacements": false,
+                "choices": [],
+                "grants": [
+                  "weapon:sim",
+                  "weapon:mar"
+                ],
+                "mode": "default"
+              },
+              "flags": {},
+              "level": 1,
+              "title": "Weapon Proficiencies",
+              "type": "Trait"
+            },
+            "embedded:3": {
+              "configuration": {
+                "items": [
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:action-surge"
+                  },
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:tactical-mind"
+                  }
+                ],
+                "optional": false,
+                "spell": {
+                  "ability": [
+                    ""
+                  ],
+                  "prepared": 0,
+                  "uses": {
+                    "max": "",
+                    "per": "",
+                    "requireSlot": false
+                  }
+                }
+              },
+              "flags": {},
+              "level": 2,
+              "title": "Features",
+              "type": "ItemGrant"
+            },
+            "embedded:4": {
+              "configuration": {
+                "allowReplacements": false,
+                "choices": [],
+                "grants": [
+                  "armor:lgt",
+                  "armor:med",
+                  "armor:hvy",
+                  "armor:shl"
+                ],
+                "mode": "default"
+              },
+              "flags": {},
+              "level": 1,
+              "title": "Armor Training",
+              "type": "Trait"
+            },
+            "embedded:5": {
+              "configuration": {
+                "distance": {
+                  "units": ""
+                },
+                "identifier": "",
+                "scale": {
+                  "2": {
+                    "value": 1
+                  },
+                  "17": {
+                    "value": 2
+                  }
+                },
+                "type": "number"
+              },
+              "flags": {},
+              "title": "Action Surge",
+              "type": "ScaleValue",
+              "value": {}
+            },
+            "embedded:6": {
+              "configuration": {
+                "distance": {
+                  "units": ""
+                },
+                "identifier": "",
+                "scale": {
+                  "9": {
+                    "value": 1
+                  },
+                  "13": {
+                    "value": 2
+                  },
+                  "17": {
+                    "value": 3
+                  }
+                },
+                "type": "number"
+              },
+              "flags": {},
+              "title": "Indomitable",
+              "type": "ScaleValue",
+              "value": {}
+            },
+            "embedded:7": {
+              "classRestriction": "primary",
+              "configuration": {
+                "allowReplacements": false,
+                "choices": [
+                  {
+                    "count": 2,
+                    "pool": [
+                      "skills:acr",
+                      "skills:ani",
+                      "skills:ath",
+                      "skills:his",
+                      "skills:ins",
+                      "skills:itm",
+                      "skills:per",
+                      "skills:prc",
+                      "skills:sur"
+                    ]
+                  }
+                ],
+                "grants": [],
+                "mode": "default"
+              },
+              "flags": {},
+              "level": 1,
+              "title": "Skills",
+              "type": "Trait"
+            },
+            "embedded:8": {
+              "classRestriction": "primary",
+              "configuration": {
+                "allowReplacements": false,
+                "choices": [],
+                "grants": [
+                  "saves:str",
+                  "saves:con"
+                ],
+                "mode": "default"
+              },
+              "flags": {},
+              "level": 1,
+              "title": "Saving Throws",
+              "type": "Trait"
+            },
+            "embedded:9": {
+              "configuration": {
+                "items": [
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:fighting-style"
+                  },
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:second-wind"
+                  },
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:weapon-mastery"
+                  },
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:fighting-style-great-weapon-fighting"
+                  }
+                ],
+                "optional": false,
+                "spell": {
+                  "ability": [
+                    ""
+                  ],
+                  "prepared": 0,
+                  "uses": {
+                    "max": "",
+                    "per": "",
+                    "requireSlot": false
+                  }
+                }
+              },
+              "flags": {},
+              "level": 1,
+              "title": "Features",
+              "type": "ItemGrant"
+            }
+          },
+          "hd": {
+            "additional": "",
+            "denomination": "d10",
+            "spent": 0
+          },
+          "primaryAbility": {
+            "all": false,
+            "value": [
+              "str",
+              "dex"
+            ]
+          },
+          "properties": [],
+          "spellcasting": {
+            "preparation": {},
+            "progression": "none"
+          },
+          "startingEquipment": [],
+          "wealth": "155"
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "fighting-style",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {},
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "class"
+          },
+          "uses": {
+            "max": "",
+            "recovery": []
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "second-wind",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "override": false,
+                "type": "bonus"
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": [
+                  {
+                    "scaling": {},
+                    "type": "itemUses",
+                    "value": "1"
+                  }
+                ]
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "healing": {
+                "bonus": "@classes.fighter.levels",
+                "custom": {
+                  "enabled": false
+                },
+                "denomination": 10,
+                "number": 1,
+                "scaling": {
+                  "number": 1
+                },
+                "types": [
+                  "healing"
+                ]
+              },
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "target": {
+                "affects": {
+                  "choice": false,
+                  "type": "self"
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "heal",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "class"
+          },
+          "uses": {
+            "max": "@scale.fighter.second-wind",
+            "recovery": [
+              {
+                "formula": "1",
+                "period": "sr",
+                "type": "formula"
+              },
+              {
+                "period": "lr",
+                "type": "recoverAll"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "weapon-mastery",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {},
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "class"
+          },
+          "uses": {
+            "max": "",
+            "recovery": []
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "fighting-style-great-weapon-fighting",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {},
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "fightingStyle",
+            "value": "feat"
+          },
+          "uses": {
+            "max": "",
+            "recovery": []
+          }
+        }
+      }
+    },
+    {
+      "type": "weapon",
+      "key": "unarmed-strike",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [
+          {
+            "disabled": false,
+            "duration": {
+              "expired": false,
+              "expiry": null,
+              "units": "seconds",
+              "value": null
+            },
+            "flags": {
+              "plutonium": {
+                "dedupeId": "grappled"
+              }
+            },
+            "showIcon": 2,
+            "statuses": [
+              "grappled"
+            ],
+            "system": {
+              "changes": []
+            },
+            "tint": "#ffffff",
+            "transfer": false,
+            "type": "base"
+          },
+          {
+            "disabled": false,
+            "duration": {
+              "expired": false,
+              "expiry": null,
+              "units": "seconds",
+              "value": null
+            },
+            "flags": {
+              "plutonium": {
+                "dedupeId": "prone"
+              }
+            },
+            "showIcon": 2,
+            "statuses": [
+              "prone"
+            ],
+            "system": {
+              "changes": []
+            },
+            "tint": "#ffffff",
+            "transfer": false,
+            "type": "base"
+          }
+        ],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "override": false,
+                "type": "action"
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": []
+              },
+              "damage": {
+                "onSave": "none",
+                "parts": []
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [
+                {
+                  "level": {},
+                  "onSave": false
+                }
+              ],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "ft",
+                "value": "5"
+              },
+              "save": {
+                "ability": [
+                  "str",
+                  "dex"
+                ],
+                "dc": {
+                  "calculation": "str"
+                }
+              },
+              "target": {
+                "affects": {
+                  "choice": false
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "save",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            },
+            "embedded:1": {
+              "activation": {
+                "override": false,
+                "type": "action"
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": []
+              },
+              "damage": {
+                "onSave": "none",
+                "parts": []
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [
+                {
+                  "level": {},
+                  "onSave": false
+                }
+              ],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "ft",
+                "value": "5"
+              },
+              "save": {
+                "ability": [
+                  "str",
+                  "dex"
+                ],
+                "dc": {
+                  "calculation": "str"
+                }
+              },
+              "target": {
+                "affects": {
+                  "choice": false
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "save",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            },
+            "embedded:2": {
+              "activation": {
+                "override": false,
+                "type": "action"
+              },
+              "attack": {
+                "ability": "str",
+                "critical": {},
+                "flat": false,
+                "type": {
+                  "classification": "unarmed",
+                  "value": "melee"
+                }
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": []
+              },
+              "damage": {
+                "critical": {},
+                "includeBase": true,
+                "parts": []
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "ft",
+                "value": "5"
+              },
+              "target": {
+                "affects": {
+                  "choice": false
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "attack",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "ammunition": {},
+          "armor": {
+            "value": null
+          },
+          "attuned": false,
+          "attunement": "",
+          "cover": null,
+          "crew": {
+            "value": []
+          },
+          "damage": {
+            "base": {
+              "bonus": "@mod",
+              "custom": {
+                "enabled": true,
+                "formula": "1"
+              },
+              "denomination": null,
+              "number": null,
+              "scaling": {
+                "formula": "",
+                "mode": "",
+                "number": null
+              },
+              "types": [
+                "bludgeoning"
+              ]
+            },
+            "versatile": {
+              "bonus": "",
+              "custom": {
+                "enabled": false,
+                "formula": ""
+              },
+              "denomination": null,
+              "number": null,
+              "scaling": {
+                "formula": "",
+                "mode": "",
+                "number": null
+              },
+              "types": []
+            }
+          },
+          "hp": {
+            "conditions": "",
+            "dt": null,
+            "max": 0,
+            "value": 0
+          },
+          "identified": true,
+          "mastery": "",
+          "price": {
+            "denomination": "gp",
+            "value": 0
+          },
+          "proficient": null,
+          "properties": [],
+          "range": {
+            "long": 0,
+            "units": "ft",
+            "value": 0
+          },
+          "rarity": "",
+          "type": {
+            "baseItem": "",
+            "value": "simpleM"
+          },
+          "unidentified": {},
+          "uses": {
+            "max": "",
+            "recovery": []
+          },
+          "weight": {
+            "units": "lb",
+            "value": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "weapon",
+      "key": "javelin",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "condition": "",
+                "override": false,
+                "type": "action",
+                "value": 1
+              },
+              "attack": {
+                "bonus": "",
+                "critical": {
+                  "threshold": null
+                },
+                "flat": false,
+                "type": {
+                  "classification": "weapon",
+                  "value": "melee"
+                }
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": []
+              },
+              "damage": {
+                "critical": {
+                  "bonus": ""
+                },
+                "includeBase": true,
+                "parts": []
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "target": {
+                "affects": {
+                  "choice": false
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "attack",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "ammunition": {
+            "type": ""
+          },
+          "armor": {},
+          "attuned": false,
+          "attunement": "",
+          "crew": {
+            "value": []
+          },
+          "damage": {
+            "base": {
+              "bonus": "",
+              "custom": {
+                "enabled": false
+              },
+              "denomination": 6,
+              "number": 1,
+              "scaling": {
+                "mode": "",
+                "number": 1
+              },
+              "types": [
+                "piercing"
+              ]
+            },
+            "versatile": {
+              "custom": {
+                "enabled": false
+              },
+              "scaling": {
+                "number": 1
+              },
+              "types": []
+            }
+          },
+          "identified": true,
+          "mastery": "slow",
+          "price": {
+            "denomination": "sp",
+            "value": 5
+          },
+          "proficient": null,
+          "properties": [
+            "thr"
+          ],
+          "range": {
+            "long": 120,
+            "reach": null,
+            "units": "ft",
+            "value": 30
+          },
+          "rarity": "",
+          "type": {
+            "baseItem": "javelin",
+            "value": "simpleM"
+          },
+          "unidentified": {},
+          "uses": {
+            "max": "",
+            "recovery": []
+          },
+          "weight": {
+            "units": "lb",
+            "value": 2
+          }
+        }
+      }
+    },
+    {
+      "type": "container",
+      "key": "backpack",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "attuned": false,
+          "attunement": "",
+          "capacity": {
+            "volume": {
+              "units": "cubicFoot"
+            },
+            "weight": {
+              "units": "lb",
+              "value": 30
+            }
+          },
+          "currency": {
+            "cp": 0,
+            "ep": 0,
+            "gp": 0,
+            "pp": 0,
+            "sp": 0
+          },
+          "identified": true,
+          "price": {
+            "denomination": "gp",
+            "value": 2
+          },
+          "properties": [],
+          "rarity": "",
+          "unidentified": {},
+          "weight": {
+            "units": "lb",
+            "value": 5
+          }
+        }
+      }
+    },
+    {
+      "type": "loot",
+      "key": "caltrops",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [
+          {
+            "disabled": false,
+            "duration": {
+              "expired": false,
+              "expiry": "turnStart",
+              "units": "turns",
+              "value": 1
+            },
+            "flags": {
+              "plutonium": {
+                "dedupeId": "slowed"
+              }
+            },
+            "showIcon": 1,
+            "statuses": [],
+            "system": {
+              "changes": [
+                {
+                  "key": "system.attributes.movement.walk",
+                  "phase": "initial",
+                  "priority": 4,
+                  "type": "override",
+                  "value": 0
+                },
+                {
+                  "key": "system.attributes.movement.fly",
+                  "phase": "initial",
+                  "priority": 4,
+                  "type": "override",
+                  "value": 0
+                },
+                {
+                  "key": "system.attributes.movement.swim",
+                  "phase": "initial",
+                  "priority": 4,
+                  "type": "override",
+                  "value": 0
+                },
+                {
+                  "key": "system.attributes.movement.climb",
+                  "phase": "initial",
+                  "priority": 4,
+                  "type": "override",
+                  "value": 0
+                },
+                {
+                  "key": "system.attributes.movement.burrow",
+                  "phase": "initial",
+                  "priority": 4,
+                  "type": "override",
+                  "value": 0
+                }
+              ]
+            },
+            "tint": "#ffffff",
+            "transfer": false,
+            "type": "base"
+          }
+        ],
+        "system": {
+          "identified": true,
+          "price": {
+            "denomination": "gp",
+            "value": 1
+          },
+          "properties": [],
+          "rarity": "",
+          "type": {
+            "subtype": "",
+            "value": "gear"
+          },
+          "unidentified": {},
+          "weight": {
+            "units": "lb",
+            "value": 2
+          }
+        }
+      }
+    },
+    {
+      "type": "loot",
+      "key": "crowbar",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "identified": true,
+          "price": {
+            "denomination": "gp",
+            "value": 2
+          },
+          "properties": [],
+          "rarity": "",
+          "type": {
+            "subtype": "",
+            "value": "gear"
+          },
+          "unidentified": {},
+          "weight": {
+            "units": "lb",
+            "value": 5
+          }
+        }
+      }
+    },
+    {
+      "type": "consumable",
+      "key": "oil",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "override": false,
+                "type": "action"
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": [
+                  {
+                    "scaling": {},
+                    "type": "itemUses",
+                    "value": "1"
+                  }
+                ]
+              },
+              "damage": {
+                "onSave": "half",
+                "parts": []
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "ft",
+                "value": "20"
+              },
+              "save": {
+                "ability": [
+                  "dex"
+                ],
+                "dc": {
+                  "calculation": "dex"
+                }
+              },
+              "target": {
+                "affects": {
+                  "choice": false,
+                  "count": "1",
+                  "type": "creature"
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "save",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            },
+            "embedded:1": {
+              "activation": {
+                "override": false,
+                "type": "action"
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": [
+                  {
+                    "scaling": {},
+                    "type": "itemUses",
+                    "value": "1"
+                  }
+                ]
+              },
+              "damage": {
+                "critical": {
+                  "allow": false
+                },
+                "parts": [
+                  {
+                    "bonus": "5",
+                    "custom": {
+                      "enabled": false
+                    },
+                    "scaling": {
+                      "number": 1
+                    },
+                    "types": [
+                      "fire"
+                    ]
+                  }
+                ]
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "ft",
+                "value": "5"
+              },
+              "target": {
+                "affects": {
+                  "choice": false,
+                  "count": "1",
+                  "type": "space"
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "size": "5",
+                  "stationary": false,
+                  "type": "square",
+                  "units": "ft"
+                }
+              },
+              "type": "damage",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "attuned": false,
+          "attunement": "",
+          "damage": {
+            "base": {
+              "custom": {
+                "enabled": false
+              },
+              "scaling": {
+                "number": 1
+              },
+              "types": []
+            },
+            "replace": false
+          },
+          "identified": true,
+          "magicalBonus": "0",
+          "price": {
+            "denomination": "sp",
+            "value": 1
+          },
+          "properties": [],
+          "rarity": "",
+          "type": {
+            "subtype": "",
+            "value": ""
+          },
+          "unidentified": {},
+          "uses": {
+            "autoDestroy": true,
+            "max": "1",
+            "recovery": []
+          },
+          "weight": {
+            "units": "lb",
+            "value": 1
+          }
+        }
+      }
+    },
+    {
+      "type": "loot",
+      "key": "rope",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "identified": true,
+          "price": {
+            "denomination": "gp",
+            "value": 1
+          },
+          "properties": [],
+          "rarity": "",
+          "type": {
+            "subtype": "",
+            "value": "gear"
+          },
+          "unidentified": {},
+          "weight": {
+            "units": "lb",
+            "value": 5
+          }
+        }
+      }
+    },
+    {
+      "type": "equipment",
+      "key": "tinderbox",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "override": false,
+                "type": "bonus"
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": []
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "roll": {
+                "prompt": false,
+                "visible": false
+              },
+              "target": {
+                "affects": {
+                  "choice": false
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "utility",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "armor": {
+            "dex": null,
+            "value": null
+          },
+          "attuned": false,
+          "attunement": "",
+          "crew": {
+            "value": []
+          },
+          "identified": true,
+          "price": {
+            "denomination": "sp",
+            "value": 5
+          },
+          "proficient": null,
+          "properties": [],
+          "rarity": "",
+          "strength": null,
+          "type": {
+            "baseItem": "",
+            "value": "trinket"
+          },
+          "unidentified": {},
+          "uses": {
+            "max": "",
+            "recovery": []
+          },
+          "weight": {
+            "units": "lb",
+            "value": 1
+          }
+        }
+      }
+    },
+    {
+      "type": "consumable",
+      "key": "torch",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "override": false,
+                "type": "action",
+                "value": 1
+              },
+              "attack": {
+                "ability": "str",
+                "critical": {},
+                "flat": false,
+                "type": {
+                  "classification": "weapon",
+                  "value": "melee"
+                }
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": [
+                  {
+                    "scaling": {},
+                    "type": "itemUses",
+                    "value": "1"
+                  }
+                ]
+              },
+              "damage": {
+                "critical": {},
+                "includeBase": true,
+                "parts": [
+                  {
+                    "custom": {
+                      "enabled": true,
+                      "formula": "1"
+                    },
+                    "scaling": {
+                      "number": 1
+                    },
+                    "types": [
+                      "fire"
+                    ]
+                  }
+                ]
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "hour",
+                "value": "1"
+              },
+              "effects": [],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "target": {
+                "affects": {
+                  "choice": false
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "size": "40",
+                  "stationary": false,
+                  "type": "radius",
+                  "units": "ft"
+                }
+              },
+              "type": "attack",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "attuned": false,
+          "attunement": "",
+          "damage": {
+            "base": {
+              "custom": {
+                "enabled": false
+              },
+              "scaling": {
+                "number": 1
+              },
+              "types": []
+            },
+            "replace": false
+          },
+          "identified": true,
+          "magicalBonus": "0",
+          "price": {
+            "denomination": "cp",
+            "value": 1
+          },
+          "properties": [],
+          "rarity": "",
+          "type": {
+            "subtype": "",
+            "value": ""
+          },
+          "unidentified": {},
+          "uses": {
+            "autoDestroy": true,
+            "max": "1",
+            "recovery": []
+          },
+          "weight": {
+            "units": "lb",
+            "value": 1
+          }
+        }
+      }
+    },
+    {
+      "type": "container",
+      "key": "waterskin",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "attuned": false,
+          "attunement": "",
+          "capacity": {
+            "volume": {
+              "units": "cubicFoot",
+              "value": 0.08
+            },
+            "weight": {
+              "units": "lb"
+            }
+          },
+          "currency": {
+            "cp": 0,
+            "ep": 0,
+            "gp": 0,
+            "pp": 0,
+            "sp": 0
+          },
+          "identified": true,
+          "price": {
+            "denomination": "sp",
+            "value": 2
+          },
+          "properties": [],
+          "rarity": "",
+          "unidentified": {},
+          "weight": {
+            "units": "lb",
+            "value": 5
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "resourceful",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {},
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "race"
+          },
+          "uses": {
+            "max": "",
+            "recovery": []
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "skillful",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {},
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "race"
+          },
+          "uses": {
+            "max": "",
+            "recovery": []
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "versatile",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {},
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "race"
+          },
+          "uses": {
+            "max": "",
+            "recovery": []
+          }
+        }
+      }
+    },
+    {
+      "type": "race",
+      "key": "human",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "advancement": {
+            "embedded:0": {
+              "configuration": {
+                "allowReplacements": false,
+                "choices": [],
+                "grants": [],
+                "mode": "default"
+              },
+              "flags": {},
+              "level": 0,
+              "title": "Skills",
+              "type": "Trait"
+            },
+            "embedded:1": {
+              "configuration": {
+                "sizes": [
+                  "sm",
+                  "med"
+                ]
+              },
+              "flags": {},
+              "level": 0,
+              "title": "",
+              "type": "Size",
+              "value": {
+                "size": "med"
+              }
+            },
+            "embedded:2": {
+              "configuration": {
+                "items": [
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:resourceful"
+                  },
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:skillful"
+                  },
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:versatile"
+                  }
+                ],
+                "optional": false,
+                "spell": {
+                  "ability": [
+                    ""
+                  ],
+                  "prepared": 0,
+                  "uses": {
+                    "max": "",
+                    "per": "",
+                    "requireSlot": false
+                  }
+                }
+              },
+              "flags": {},
+              "level": 0,
+              "title": "Features",
+              "type": "ItemGrant"
+            }
+          },
+          "movement": {
+            "hover": false,
+            "ignoredDifficultTerrain": [],
+            "units": "ft",
+            "walk": "30"
+          },
+          "senses": {
+            "ranges": {
+              "blindsight": null,
+              "darkvision": null,
+              "tremorsense": null,
+              "truesight": null
+            },
+            "special": "",
+            "units": "ft"
+          },
+          "type": {
+            "custom": "",
+            "subtype": "Human",
+            "value": "humanoid"
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "tough",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [
+          {
+            "disabled": false,
+            "duration": {
+              "expired": false,
+              "expiry": null,
+              "units": "seconds",
+              "value": null
+            },
+            "flags": {
+              "plutonium": {
+                "dedupeId": "tough"
+              }
+            },
+            "showIcon": 1,
+            "statuses": [],
+            "system": {
+              "changes": [
+                {
+                  "key": "system.attributes.hp.bonuses.level",
+                  "phase": "initial",
+                  "priority": 7,
+                  "type": "add",
+                  "value": 2
+                }
+              ]
+            },
+            "tint": "#ffffff",
+            "transfer": true,
+            "type": "base"
+          }
+        ],
+        "system": {
+          "activities": {},
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "origin",
+            "value": "feat"
+          },
+          "uses": {
+            "max": "",
+            "recovery": []
+          }
+        }
+      }
+    },
+    {
+      "type": "weapon",
+      "key": "greataxe",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "condition": "",
+                "override": false,
+                "type": "action",
+                "value": 1
+              },
+              "attack": {
+                "bonus": "",
+                "critical": {
+                  "threshold": null
+                },
+                "flat": false,
+                "type": {
+                  "classification": "weapon",
+                  "value": "melee"
+                }
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": []
+              },
+              "damage": {
+                "critical": {
+                  "bonus": ""
+                },
+                "includeBase": true,
+                "parts": []
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "target": {
+                "affects": {
+                  "choice": false
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "attack",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "ammunition": {
+            "type": ""
+          },
+          "armor": {},
+          "attuned": false,
+          "attunement": "",
+          "crew": {
+            "value": []
+          },
+          "damage": {
+            "base": {
+              "bonus": "",
+              "custom": {
+                "enabled": true,
+                "formula": "1d12min3 + @mod"
+              },
+              "denomination": 12,
+              "number": 1,
+              "scaling": {
+                "mode": "",
+                "number": 1
+              },
+              "types": [
+                "slashing"
+              ]
+            },
+            "versatile": {
+              "custom": {
+                "enabled": false
+              },
+              "scaling": {
+                "number": 1
+              },
+              "types": []
+            }
+          },
+          "identified": true,
+          "mastery": "cleave",
+          "price": {
+            "denomination": "gp",
+            "value": 30
+          },
+          "proficient": null,
+          "properties": [
+            "hvy",
+            "two"
+          ],
+          "range": {
+            "long": 0,
+            "reach": null,
+            "units": "ft",
+            "value": 0
+          },
+          "rarity": "",
+          "type": {
+            "baseItem": "greataxe",
+            "value": "martialM"
+          },
+          "unidentified": {},
+          "uses": {
+            "max": "",
+            "recovery": []
+          },
+          "weight": {
+            "units": "lb",
+            "value": 7
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "action-surge",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "override": false,
+                "type": "special"
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": [
+                  {
+                    "scaling": {},
+                    "type": "itemUses",
+                    "value": "1"
+                  }
+                ]
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "roll": {
+                "prompt": false,
+                "visible": false
+              },
+              "target": {
+                "affects": {
+                  "choice": false,
+                  "type": "self"
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "utility",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "class"
+          },
+          "uses": {
+            "max": "@scale.fighter.action-surge",
+            "recovery": [
+              {
+                "period": "sr",
+                "type": "recoverAll"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "tactical-mind",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "condition": "When you fail an ability check",
+                "override": false,
+                "type": ""
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": [
+                  {
+                    "scaling": {},
+                    "target": "item:feat:second-wind",
+                    "type": "itemUses",
+                    "value": "1"
+                  }
+                ]
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "roll": {
+                "formula": "1d10",
+                "prompt": false,
+                "visible": false
+              },
+              "target": {
+                "affects": {
+                  "choice": false
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "utility",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "class"
+          },
+          "uses": {
+            "max": "",
+            "recovery": []
+          }
+        }
+      }
+    },
+    {
+      "type": "consumable",
+      "key": "potion-of-healing",
+      "rules": "2024",
+      "book": "DMG 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "override": false,
+                "type": "bonus"
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": [
+                  {
+                    "scaling": {},
+                    "type": "itemUses",
+                    "value": "1"
+                  }
+                ]
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "healing": {
+                "bonus": "2",
+                "custom": {
+                  "enabled": false
+                },
+                "denomination": 4,
+                "number": 2,
+                "scaling": {
+                  "number": 1
+                },
+                "types": [
+                  "healing"
+                ]
+              },
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "target": {
+                "affects": {
+                  "choice": false,
+                  "type": "creature"
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "heal",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "attuned": false,
+          "attunement": "",
+          "damage": {
+            "base": {
+              "custom": {
+                "enabled": false
+              },
+              "scaling": {
+                "number": 1
+              },
+              "types": []
+            },
+            "replace": false
+          },
+          "identified": true,
+          "magicalBonus": "0",
+          "price": {
+            "denomination": "gp",
+            "value": 50
+          },
+          "properties": [
+            "mgc"
+          ],
+          "rarity": "common",
+          "type": {
+            "subtype": "",
+            "value": "potion"
+          },
+          "unidentified": {},
+          "uses": {
+            "autoDestroy": true,
+            "max": "1",
+            "recovery": []
+          },
+          "weight": {
+            "units": "lb",
+            "value": 0.5
+          }
+        }
+      }
+    },
+    {
+      "type": "equipment",
+      "key": "splint-armor",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {},
+          "armor": {
+            "dex": 0,
+            "value": 17
+          },
+          "attuned": false,
+          "attunement": "",
+          "crew": {
+            "value": []
+          },
+          "identified": true,
+          "price": {
+            "denomination": "gp",
+            "value": 200
+          },
+          "proficient": null,
+          "properties": [
+            "stealthDisadvantage"
+          ],
+          "rarity": "",
+          "strength": 15,
+          "type": {
+            "baseItem": "splint",
+            "value": "heavy"
+          },
+          "unidentified": {},
+          "uses": {
+            "max": "",
+            "recovery": []
+          },
+          "weight": {
+            "units": "kg",
+            "value": 30
+          }
+        }
+      }
+    },
+    {
+      "type": "subclass",
+      "key": "champion",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "advancement": {
+            "embedded:0": {
+              "configuration": {
+                "items": [
+                  {
+                    "optional": false,
+                    "uuid": "Actor.official-actor.Item.item:feat:improved-critical"
+                  },
+                  {
+                    "optional": false,
+                    "uuid": "Actor.official-actor.Item.item:feat:remarkable-athlete"
+                  }
+                ],
+                "optional": false,
+                "spell": {
+                  "ability": [
+                    ""
+                  ],
+                  "prepared": 0,
+                  "uses": {
+                    "max": "",
+                    "per": "",
+                    "requireSlot": false
+                  }
+                }
+              },
+              "flags": {},
+              "level": 3,
+              "title": "Features",
+              "type": "ItemGrant"
+            }
+          },
+          "classIdentifier": "fighter",
+          "spellcasting": {
+            "preparation": {},
+            "progression": "none"
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "improved-critical",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [
+          {
+            "disabled": false,
+            "duration": {
+              "expired": false,
+              "expiry": null,
+              "units": "seconds",
+              "value": null
+            },
+            "flags": {
+              "plutonium": {
+                "dedupeId": "improved-critical"
+              }
+            },
+            "showIcon": 1,
+            "statuses": [],
+            "system": {
+              "changes": [
+                {
+                  "key": "flags.dnd5e.weaponCriticalThreshold",
+                  "phase": "initial",
+                  "priority": 4,
+                  "type": "downgrade",
+                  "value": 19
+                }
+              ]
+            },
+            "tint": "#ffffff",
+            "transfer": true,
+            "type": "base"
+          }
+        ],
+        "system": {
+          "activities": {},
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "class"
+          },
+          "uses": {
+            "max": "",
+            "recovery": []
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "remarkable-athlete",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [
+          {
+            "disabled": false,
+            "duration": {
+              "expired": false,
+              "expiry": null,
+              "units": "seconds",
+              "value": null
+            },
+            "flags": {
+              "plutonium": {
+                "dedupeId": "remarkable-athlete"
+              }
+            },
+            "showIcon": 1,
+            "statuses": [],
+            "system": {
+              "changes": [
+                {
+                  "key": "flags.dnd5e.remarkableAthlete",
+                  "phase": "initial",
+                  "priority": 4,
+                  "type": "override",
+                  "value": true
+                }
+              ]
+            },
+            "tint": "#ffffff",
+            "transfer": true,
+            "type": "base"
+          }
+        ],
+        "system": {
+          "activities": {},
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "class"
+          },
+          "uses": {
+            "max": "",
+            "recovery": []
+          }
+        }
+      }
+    },
+    {
+      "type": "class",
+      "key": "monk",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "advancement": {
+            "embedded:0": {
+              "configuration": {},
+              "flags": {},
+              "type": "HitPoints"
+            },
+            "embedded:1": {
+              "configuration": {
+                "distance": {
+                  "units": ""
+                },
+                "identifier": "focus",
+                "scale": {
+                  "1": {
+                    "value": 1
+                  },
+                  "2": {
+                    "value": 2
+                  },
+                  "3": {
+                    "value": 3
+                  },
+                  "4": {
+                    "value": 4
+                  },
+                  "5": {
+                    "value": 5
+                  },
+                  "6": {
+                    "value": 6
+                  },
+                  "7": {
+                    "value": 7
+                  },
+                  "8": {
+                    "value": 8
+                  },
+                  "9": {
+                    "value": 9
+                  },
+                  "10": {
+                    "value": 10
+                  },
+                  "11": {
+                    "value": 11
+                  },
+                  "12": {
+                    "value": 12
+                  },
+                  "13": {
+                    "value": 13
+                  },
+                  "14": {
+                    "value": 14
+                  },
+                  "15": {
+                    "value": 15
+                  },
+                  "16": {
+                    "value": 16
+                  },
+                  "17": {
+                    "value": 17
+                  },
+                  "18": {
+                    "value": 18
+                  },
+                  "19": {
+                    "value": 19
+                  },
+                  "20": {
+                    "value": 20
+                  }
+                },
+                "type": "number"
+              },
+              "flags": {},
+              "title": "Focus Points",
+              "type": "ScaleValue",
+              "value": {}
+            },
+            "embedded:2": {
+              "classRestriction": "primary",
+              "configuration": {
+                "allowReplacements": false,
+                "choices": [
+                  {
+                    "count": 2,
+                    "pool": [
+                      "skills:acr",
+                      "skills:ath",
+                      "skills:his",
+                      "skills:ins",
+                      "skills:rel",
+                      "skills:ste"
+                    ]
+                  }
+                ],
+                "grants": [],
+                "mode": "default"
+              },
+              "flags": {},
+              "level": 1,
+              "title": "Skills",
+              "type": "Trait"
+            },
+            "embedded:3": {
+              "configuration": {
+                "distance": {
+                  "units": ""
+                },
+                "identifier": "die",
+                "scale": {
+                  "1": {
+                    "faces": 6,
+                    "modifiers": []
+                  },
+                  "5": {
+                    "faces": 8,
+                    "modifiers": []
+                  },
+                  "11": {
+                    "faces": 10,
+                    "modifiers": []
+                  },
+                  "17": {
+                    "faces": 12,
+                    "modifiers": []
+                  }
+                },
+                "type": "dice"
+              },
+              "flags": {},
+              "title": "Martial Arts Die",
+              "type": "ScaleValue",
+              "value": {}
+            },
+            "embedded:4": {
+              "configuration": {
+                "items": [
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:monks-focus"
+                  },
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:flurry-of-blows"
+                  },
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:patient-defense"
+                  },
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:step-of-the-wind"
+                  },
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:focus-point"
+                  },
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:unarmored-movement"
+                  },
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:uncanny-metabolism"
+                  }
+                ],
+                "optional": false,
+                "spell": {
+                  "ability": [
+                    ""
+                  ],
+                  "prepared": 0,
+                  "uses": {
+                    "max": "",
+                    "per": "",
+                    "requireSlot": false
+                  }
+                }
+              },
+              "flags": {},
+              "level": 2,
+              "title": "Features",
+              "type": "ItemGrant"
+            },
+            "embedded:5": {
+              "configuration": {
+                "allowReplacements": false,
+                "choices": [],
+                "grants": [
+                  "weapon:sim"
+                ],
+                "mode": "default"
+              },
+              "flags": {},
+              "level": 1,
+              "title": "Weapon Proficiencies",
+              "type": "Trait"
+            },
+            "embedded:6": {
+              "configuration": {
+                "items": [
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:martial-arts"
+                  },
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:bonus-unarmed-strike"
+                  },
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:martial-arts-die"
+                  },
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:dexterous-attacks"
+                  },
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:unarmored-defense"
+                  }
+                ],
+                "optional": false,
+                "spell": {
+                  "ability": [
+                    ""
+                  ],
+                  "prepared": 0,
+                  "uses": {
+                    "max": "",
+                    "per": "",
+                    "requireSlot": false
+                  }
+                }
+              },
+              "flags": {},
+              "level": 1,
+              "title": "Features",
+              "type": "ItemGrant"
+            },
+            "embedded:7": {
+              "configuration": {
+                "distance": {
+                  "units": "ft"
+                },
+                "identifier": "",
+                "scale": {
+                  "2": {
+                    "value": 10
+                  },
+                  "6": {
+                    "value": 15
+                  },
+                  "10": {
+                    "value": 20
+                  },
+                  "14": {
+                    "value": 25
+                  },
+                  "18": {
+                    "value": 30
+                  }
+                },
+                "type": "distance"
+              },
+              "flags": {},
+              "title": "Unarmored Movement",
+              "type": "ScaleValue",
+              "value": {}
+            },
+            "embedded:8": {
+              "classRestriction": "primary",
+              "configuration": {
+                "allowReplacements": false,
+                "choices": [],
+                "grants": [
+                  "saves:str",
+                  "saves:dex"
+                ],
+                "mode": "default"
+              },
+              "flags": {},
+              "level": 1,
+              "title": "Saving Throws",
+              "type": "Trait"
+            }
+          },
+          "hd": {
+            "additional": "",
+            "denomination": "d8",
+            "spent": 0
+          },
+          "primaryAbility": {
+            "all": true,
+            "value": [
+              "dex",
+              "wis"
+            ]
+          },
+          "properties": [],
+          "spellcasting": {
+            "preparation": {},
+            "progression": "none"
+          },
+          "startingEquipment": [],
+          "wealth": "50"
+        }
+      }
+    },
+    {
+      "type": "subclass",
+      "key": "warrior-of-the-elements",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "advancement": {},
+          "classIdentifier": "monk",
+          "spellcasting": {
+            "preparation": {},
+            "progression": "none"
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "martial-arts",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [
+          {
+            "disabled": true,
+            "duration": {
+              "expired": false,
+              "expiry": null,
+              "units": "seconds",
+              "value": null
+            },
+            "flags": {
+              "dnd5e": {
+                "persistSourceMigration": true
+              },
+              "plutonium": {
+                "dedupeId": "dexterous-attacks-and-martial-arts-damage"
+              }
+            },
+            "showIcon": 1,
+            "statuses": [],
+            "system": {
+              "changes": [
+                {
+                  "key": "system.properties",
+                  "phase": "initial",
+                  "priority": 7,
+                  "type": "add",
+                  "value": "fin"
+                },
+                {
+                  "key": "system.damage.base.custom.enabled",
+                  "phase": "initial",
+                  "priority": 4,
+                  "type": "override",
+                  "value": true
+                },
+                {
+                  "key": "system.damage.base.custom.formula",
+                  "phase": "initial",
+                  "priority": 4,
+                  "type": "override",
+                  "value": "@scale.monk.die + @mod"
+                },
+                {
+                  "key": "name",
+                  "phase": "initial",
+                  "priority": 4,
+                  "type": "override",
+                  "value": "{} (Martial Arts)"
+                }
+              ]
+            },
+            "tint": "#ffffff",
+            "transfer": true,
+            "type": "enchantment"
+          }
+        ],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "override": false,
+                "type": ""
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": []
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [
+                {
+                  "level": {},
+                  "riders": {
+                    "activity": [
+                      "embedded:2"
+                    ],
+                    "effect": [],
+                    "item": []
+                  }
+                }
+              ],
+              "enchant": {
+                "self": false
+              },
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "restrictions": {
+                "allowMagical": true,
+                "categories": [
+                  "simpleM"
+                ],
+                "properties": [],
+                "type": "weapon"
+              },
+              "target": {
+                "affects": {
+                  "choice": false,
+                  "type": "object"
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "enchant",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            },
+            "embedded:1": {
+              "activation": {
+                "override": false,
+                "type": ""
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": []
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [
+                {
+                  "level": {},
+                  "riders": {
+                    "activity": [
+                      "embedded:2"
+                    ],
+                    "effect": [],
+                    "item": []
+                  }
+                }
+              ],
+              "enchant": {
+                "self": false
+              },
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "restrictions": {
+                "allowMagical": true,
+                "categories": [
+                  "martialM"
+                ],
+                "properties": [
+                  "lgt"
+                ],
+                "type": "weapon"
+              },
+              "target": {
+                "affects": {
+                  "choice": false,
+                  "count": "1",
+                  "type": "object"
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "enchant",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "level": null,
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "class"
+          },
+          "uses": {
+            "max": "",
+            "recovery": []
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "bonus-unarmed-strike",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "override": false,
+                "type": "bonus",
+                "value": 1
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": []
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "roll": {
+                "prompt": false,
+                "visible": false
+              },
+              "target": {
+                "affects": {
+                  "choice": false
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "utility",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "level": null,
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "class"
+          },
+          "uses": {
+            "max": "",
+            "recovery": []
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "martial-arts-die",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {},
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "level": null,
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "class"
+          },
+          "uses": {
+            "max": "",
+            "recovery": []
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "dexterous-attacks",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {},
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "level": null,
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "class"
+          },
+          "uses": {
+            "max": "",
+            "recovery": []
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "unarmored-defense",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [
+          {
+            "disabled": false,
+            "duration": {
+              "expired": false,
+              "expiry": null,
+              "units": "seconds",
+              "value": null
+            },
+            "flags": {
+              "plutonium": {
+                "dedupeId": "unarmored-defense"
+              }
+            },
+            "showIcon": 1,
+            "statuses": [],
+            "system": {
+              "changes": [
+                {
+                  "key": "system.attributes.ac.calc",
+                  "phase": "initial",
+                  "priority": 4,
+                  "type": "override",
+                  "value": "unarmoredMonk"
+                }
+              ]
+            },
+            "tint": "#ffffff",
+            "transfer": true,
+            "type": "base"
+          }
+        ],
+        "system": {
+          "activities": {},
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "level": null,
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "class"
+          },
+          "uses": {
+            "max": "",
+            "recovery": []
+          }
+        }
+      }
+    },
+    {
+      "type": "weapon",
+      "key": "spear",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "condition": "",
+                "override": false,
+                "type": "action",
+                "value": 1
+              },
+              "attack": {
+                "ability": "dex",
+                "bonus": "",
+                "critical": {
+                  "threshold": null
+                },
+                "flat": false,
+                "type": {
+                  "classification": "weapon",
+                  "value": "melee"
+                }
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": []
+              },
+              "damage": {
+                "critical": {
+                  "bonus": ""
+                },
+                "includeBase": true,
+                "parts": []
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "target": {
+                "affects": {
+                  "choice": false
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "attack",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "ammunition": {
+            "type": ""
+          },
+          "armor": {},
+          "attuned": false,
+          "attunement": "",
+          "crew": {
+            "value": []
+          },
+          "damage": {
+            "base": {
+              "bonus": "",
+              "custom": {
+                "enabled": false
+              },
+              "denomination": 6,
+              "number": 1,
+              "scaling": {
+                "mode": "",
+                "number": 1
+              },
+              "types": [
+                "piercing"
+              ]
+            },
+            "versatile": {
+              "bonus": "",
+              "custom": {
+                "enabled": false
+              },
+              "denomination": 8,
+              "number": 1,
+              "scaling": {
+                "mode": "",
+                "number": 1
+              },
+              "types": [
+                "piercing"
+              ]
+            }
+          },
+          "identified": true,
+          "mastery": "sap",
+          "price": {
+            "denomination": "gp",
+            "value": 1
+          },
+          "proficient": null,
+          "properties": [
+            "thr",
+            "ver"
+          ],
+          "range": {
+            "long": 60,
+            "units": "ft",
+            "value": 20
+          },
+          "rarity": "",
+          "type": {
+            "baseItem": "spear",
+            "value": "simpleM"
+          },
+          "unidentified": {},
+          "uses": {
+            "max": "",
+            "recovery": []
+          },
+          "weight": {
+            "units": "lb",
+            "value": 3
+          }
+        }
+      }
+    },
+    {
+      "type": "loot",
+      "key": "bedroll",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "identified": true,
+          "price": {
+            "denomination": "gp",
+            "value": 1
+          },
+          "properties": [],
+          "rarity": "",
+          "type": {
+            "subtype": "",
+            "value": "gear"
+          },
+          "unidentified": {},
+          "weight": {
+            "units": "lb",
+            "value": 7
+          }
+        }
+      }
+    },
+    {
+      "type": "consumable",
+      "key": "rations",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {},
+          "attuned": false,
+          "attunement": "",
+          "damage": {
+            "base": {
+              "custom": {
+                "enabled": false
+              },
+              "scaling": {
+                "number": 1
+              },
+              "types": []
+            },
+            "replace": false
+          },
+          "identified": true,
+          "magicalBonus": "0",
+          "price": {
+            "denomination": "sp",
+            "value": 5
+          },
+          "properties": [],
+          "rarity": "",
+          "type": {
+            "subtype": "",
+            "value": ""
+          },
+          "unidentified": {},
+          "uses": {
+            "autoDestroy": true,
+            "max": "1",
+            "recovery": []
+          },
+          "weight": {
+            "units": "lb",
+            "value": 2
+          }
+        }
+      }
+    },
+    {
+      "type": "background",
+      "key": "wayfarer",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "advancement": {
+            "embedded:0": {
+              "configuration": {
+                "allowReplacements": false,
+                "choices": [],
+                "grants": [
+                  "skills:ins",
+                  "skills:ste"
+                ],
+                "mode": "default"
+              },
+              "flags": {},
+              "level": 0,
+              "title": "Skills",
+              "type": "Trait"
+            },
+            "embedded:1": {
+              "configuration": {
+                "items": [
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:lucky"
+                  }
+                ],
+                "optional": false,
+                "spell": {
+                  "ability": [
+                    ""
+                  ],
+                  "prepared": 0,
+                  "uses": {
+                    "max": "",
+                    "per": "",
+                    "requireSlot": false
+                  }
+                }
+              },
+              "flags": {},
+              "level": 0,
+              "title": "Features",
+              "type": "ItemGrant"
+            },
+            "embedded:2": {
+              "configuration": {
+                "allowReplacements": false,
+                "choices": [],
+                "grants": [
+                  "tool:thief"
+                ],
+                "mode": "default"
+              },
+              "flags": {},
+              "level": 0,
+              "title": "Tool Proficiencies",
+              "type": "Trait"
+            }
+          },
+          "startingEquipment": [],
+          "wealth": "50"
+        }
+      }
+    },
+    {
+      "type": "weapon",
+      "key": "dagger",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "condition": "",
+                "override": false,
+                "type": "action",
+                "value": 1
+              },
+              "attack": {
+                "ability": "dex",
+                "bonus": "",
+                "critical": {
+                  "threshold": null
+                },
+                "flat": false,
+                "type": {
+                  "classification": "weapon",
+                  "value": "melee"
+                }
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": []
+              },
+              "damage": {
+                "critical": {
+                  "bonus": ""
+                },
+                "includeBase": true,
+                "parts": []
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "target": {
+                "affects": {
+                  "choice": false
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "attack",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "ammunition": {
+            "type": ""
+          },
+          "armor": {},
+          "attuned": false,
+          "attunement": "",
+          "crew": {
+            "value": []
+          },
+          "damage": {
+            "base": {
+              "bonus": "",
+              "custom": {
+                "enabled": false
+              },
+              "denomination": 4,
+              "number": 1,
+              "scaling": {
+                "mode": "",
+                "number": 1
+              },
+              "types": [
+                "piercing"
+              ]
+            },
+            "versatile": {
+              "custom": {
+                "enabled": false
+              },
+              "scaling": {
+                "number": 1
+              },
+              "types": []
+            }
+          },
+          "identified": true,
+          "mastery": "nick",
+          "price": {
+            "denomination": "gp",
+            "value": 2
+          },
+          "proficient": null,
+          "properties": [
+            "fin",
+            "lgt",
+            "thr"
+          ],
+          "range": {
+            "long": 60,
+            "units": "ft",
+            "value": 20
+          },
+          "rarity": "",
+          "type": {
+            "baseItem": "dagger",
+            "value": "simpleM"
+          },
+          "unidentified": {},
+          "uses": {
+            "max": "",
+            "recovery": []
+          },
+          "weight": {
+            "units": "lb",
+            "value": 1
+          }
+        }
+      }
+    },
+    {
+      "type": "tool",
+      "key": "thieves-tools",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "ability": "dex",
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "override": false,
+                "type": "action"
+              },
+              "check": {
+                "ability": "dex",
+                "associated": [],
+                "dc": {
+                  "formula": "15"
+                }
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": []
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "target": {
+                "affects": {
+                  "choice": false
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "check",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "attuned": false,
+          "attunement": "",
+          "bonus": "",
+          "identified": true,
+          "price": {
+            "denomination": "gp",
+            "value": 25
+          },
+          "proficient": null,
+          "properties": [],
+          "rarity": "",
+          "type": {
+            "baseItem": "thief",
+            "value": ""
+          },
+          "unidentified": {},
+          "uses": {
+            "recovery": []
+          },
+          "weight": {
+            "units": "lb",
+            "value": 1
+          }
+        }
+      }
+    },
+    {
+      "type": "container",
+      "key": "pouch",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "attuned": false,
+          "attunement": "",
+          "capacity": {
+            "count": 80,
+            "volume": {
+              "units": "cubicFoot"
+            },
+            "weight": {
+              "units": "lb",
+              "value": 6
+            }
+          },
+          "currency": {
+            "cp": 0,
+            "ep": 0,
+            "gp": 0,
+            "pp": 0,
+            "sp": 0
+          },
+          "identified": true,
+          "price": {
+            "denomination": "sp",
+            "value": 5
+          },
+          "properties": [],
+          "rarity": "",
+          "unidentified": {},
+          "weight": {
+            "units": "lb",
+            "value": 1
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "lucky",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "condition": "When you roll a d20 for a D20 Test",
+                "override": false,
+                "type": ""
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": [
+                  {
+                    "scaling": {},
+                    "type": "itemUses",
+                    "value": "1"
+                  }
+                ]
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "roll": {
+                "prompt": false,
+                "visible": false
+              },
+              "target": {
+                "affects": {
+                  "choice": false,
+                  "type": "self"
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "utility",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            },
+            "embedded:1": {
+              "activation": {
+                "condition": "When a creature rolls a d20 for an attack roll against you",
+                "override": false,
+                "type": ""
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": [
+                  {
+                    "scaling": {},
+                    "type": "itemUses",
+                    "value": "1"
+                  }
+                ]
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "roll": {
+                "prompt": false,
+                "visible": false
+              },
+              "target": {
+                "affects": {
+                  "choice": false,
+                  "count": "1",
+                  "type": "creature"
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "utility",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "origin",
+            "value": "feat"
+          },
+          "uses": {
+            "max": "@prof",
+            "recovery": [
+              {
+                "period": "lr",
+                "type": "recoverAll"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "flight",
+      "rules": "2014",
+      "book": "MPMM",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {},
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "race"
+          },
+          "uses": {
+            "max": "",
+            "recovery": []
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "talons",
+      "rules": "2014",
+      "book": "MPMM",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "override": false,
+                "type": ""
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": []
+              },
+              "damage": {
+                "critical": {
+                  "allow": false
+                },
+                "parts": [
+                  {
+                    "bonus": "@abilities.str.mod",
+                    "custom": {
+                      "enabled": false
+                    },
+                    "denomination": 6,
+                    "number": 1,
+                    "scaling": {
+                      "mode": "",
+                      "number": 1
+                    },
+                    "types": [
+                      "slashing"
+                    ]
+                  }
+                ]
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "target": {
+                "affects": {
+                  "choice": false
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "damage",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "race"
+          },
+          "uses": {
+            "max": "",
+            "recovery": []
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "wind-caller",
+      "rules": "2014",
+      "book": "MPMM",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {},
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "race"
+          },
+          "uses": {
+            "max": "1",
+            "recovery": [
+              {
+                "period": "lr",
+                "type": "recoverAll"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "languages",
+      "rules": "2014",
+      "book": "MPMM",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {},
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "race"
+          },
+          "uses": {
+            "max": "",
+            "recovery": []
+          }
+        }
+      }
+    },
+    {
+      "type": "race",
+      "key": "aarakocra",
+      "rules": "2014",
+      "book": "MPMM",
+      "signature": {
+        "effects": [
+          {
+            "disabled": false,
+            "duration": {
+              "expired": false,
+              "expiry": null,
+              "units": "seconds",
+              "value": null
+            },
+            "flags": {
+              "plutonium": {
+                "dedupeId": "fly-speed"
+              }
+            },
+            "showIcon": 1,
+            "statuses": [],
+            "system": {
+              "changes": [
+                {
+                  "key": "system.attributes.movement.fly",
+                  "phase": "initial",
+                  "priority": 4,
+                  "type": "override",
+                  "value": "@attributes.movement.walk"
+                }
+              ]
+            },
+            "tint": "#ffffff",
+            "transfer": true,
+            "type": "base"
+          }
+        ],
+        "system": {
+          "advancement": {
+            "embedded:0": {
+              "configuration": {
+                "sizes": [
+                  "med"
+                ]
+              },
+              "flags": {},
+              "level": 0,
+              "title": "",
+              "type": "Size",
+              "value": {
+                "size": "med"
+              }
+            },
+            "embedded:1": {
+              "configuration": {
+                "items": [
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:flight"
+                  },
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:talons"
+                  },
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:wind-caller"
+                  },
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:languages"
+                  },
+                  {
+                    "optional": false,
+                    "uuid": ".item:feat:languages"
+                  }
+                ],
+                "optional": false,
+                "spell": {
+                  "ability": [
+                    ""
+                  ],
+                  "prepared": 0,
+                  "uses": {
+                    "max": "",
+                    "per": "",
+                    "requireSlot": false
+                  }
+                }
+              },
+              "flags": {},
+              "level": 0,
+              "title": "Features",
+              "type": "ItemGrant"
+            }
+          },
+          "movement": {
+            "hover": false,
+            "ignoredDifficultTerrain": [],
+            "units": "ft",
+            "walk": "30"
+          },
+          "senses": {
+            "ranges": {
+              "blindsight": null,
+              "darkvision": null,
+              "tremorsense": null,
+              "truesight": null
+            },
+            "special": "",
+            "units": "ft"
+          },
+          "type": {
+            "custom": "",
+            "subtype": "Aarakocra",
+            "value": "humanoid"
+          }
+        }
+      }
+    },
+    {
+      "type": "weapon",
+      "key": "unarmed-strike",
+      "rules": "2024",
+      "book": null,
+      "signature": {
+        "effects": [
+          {
+            "disabled": false,
+            "duration": {
+              "expired": false,
+              "expiry": null,
+              "units": "seconds",
+              "value": null
+            },
+            "flags": {
+              "dnd5e": {
+                "riders": {
+                  "statuses": []
+                }
+              }
+            },
+            "showIcon": 2,
+            "statuses": [
+              "grappled"
+            ],
+            "system": {
+              "changes": []
+            },
+            "tint": "#ffffff",
+            "transfer": false,
+            "type": "base"
+          },
+          {
+            "disabled": false,
+            "duration": {
+              "expired": false,
+              "expiry": null,
+              "units": "seconds",
+              "value": null
+            },
+            "flags": {
+              "dnd5e": {
+                "riders": {
+                  "statuses": []
+                }
+              }
+            },
+            "showIcon": 2,
+            "statuses": [
+              "prone"
+            ],
+            "system": {
+              "changes": []
+            },
+            "tint": "#ffffff",
+            "transfer": false,
+            "type": "base"
+          }
+        ],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "condition": "",
+                "override": false,
+                "type": "action",
+                "value": null
+              },
+              "attack": {
+                "ability": "",
+                "bonus": "",
+                "critical": {
+                  "threshold": null
+                },
+                "flat": false,
+                "type": {
+                  "classification": "unarmed",
+                  "value": "melee"
+                }
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": []
+              },
+              "damage": {
+                "critical": {
+                  "bonus": ""
+                },
+                "includeBase": true,
+                "parts": []
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "target": {
+                "affects": {
+                  "choice": false,
+                  "count": "1",
+                  "special": "",
+                  "type": "creature"
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "type": "",
+                  "units": "ft"
+                }
+              },
+              "type": "attack",
+              "uses": {
+                "max": "",
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            },
+            "embedded:1": {
+              "activation": {
+                "condition": "",
+                "override": false,
+                "type": "action",
+                "value": null
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": []
+              },
+              "damage": {
+                "onSave": "half",
+                "parts": []
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [
+                {
+                  "level": {},
+                  "onSave": false
+                },
+                {
+                  "level": {},
+                  "onSave": false
+                }
+              ],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "save": {
+                "ability": [
+                  "str",
+                  "dex"
+                ],
+                "dc": {
+                  "calculation": "",
+                  "formula": "max(@abilities.str.dc, @abilities.dex.dc)"
+                }
+              },
+              "target": {
+                "affects": {
+                  "choice": false,
+                  "count": "1",
+                  "special": "",
+                  "type": "creature"
+                },
+                "override": false,
+                "prompt": false,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "type": "",
+                  "units": "ft"
+                }
+              },
+              "type": "save",
+              "uses": {
+                "max": "",
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "ammunition": {},
+          "armor": {
+            "value": null
+          },
+          "attuned": false,
+          "attunement": "",
+          "cover": null,
+          "crew": {
+            "value": []
+          },
+          "damage": {
+            "base": {
+              "bonus": "",
+              "custom": {
+                "enabled": true,
+                "formula": "@scale.monk.die + @mod"
+              },
+              "denomination": 0,
+              "number": null,
+              "scaling": {
+                "number": 1
+              },
+              "types": [
+                "bludgeoning"
+              ]
+            },
+            "versatile": {
+              "custom": {
+                "enabled": false
+              },
+              "denomination": null,
+              "number": null,
+              "scaling": {
+                "number": 1
+              },
+              "types": []
+            }
+          },
+          "hp": {
+            "conditions": "",
+            "dt": null,
+            "max": null,
+            "value": null
+          },
+          "identified": true,
+          "mastery": "",
+          "price": {
+            "denomination": "gp",
+            "value": 0
+          },
+          "proficient": 1,
+          "properties": [
+            "fin"
+          ],
+          "range": {
+            "long": null,
+            "reach": null,
+            "units": "ft",
+            "value": null
+          },
+          "rarity": "",
+          "type": {
+            "baseItem": "",
+            "value": "natural"
+          },
+          "unidentified": {},
+          "uses": {
+            "max": "",
+            "recovery": []
+          },
+          "weight": {
+            "units": "lb",
+            "value": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "weapon",
+      "key": "quarterstaff",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "condition": "",
+                "override": false,
+                "type": "action",
+                "value": 1
+              },
+              "attack": {
+                "ability": "dex",
+                "bonus": "",
+                "critical": {
+                  "threshold": null
+                },
+                "flat": false,
+                "type": {
+                  "classification": "weapon",
+                  "value": "melee"
+                }
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": []
+              },
+              "damage": {
+                "critical": {
+                  "bonus": ""
+                },
+                "includeBase": true,
+                "parts": []
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "target": {
+                "affects": {
+                  "choice": false
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "attack",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "ammunition": {
+            "type": ""
+          },
+          "armor": {},
+          "attuned": false,
+          "attunement": "",
+          "crew": {
+            "value": []
+          },
+          "damage": {
+            "base": {
+              "bonus": "",
+              "custom": {
+                "enabled": false
+              },
+              "denomination": 6,
+              "number": 1,
+              "scaling": {
+                "mode": "",
+                "number": 1
+              },
+              "types": [
+                "bludgeoning"
+              ]
+            },
+            "versatile": {
+              "bonus": "",
+              "custom": {
+                "enabled": false
+              },
+              "denomination": 8,
+              "number": 1,
+              "scaling": {
+                "mode": "",
+                "number": 1
+              },
+              "types": [
+                "bludgeoning"
+              ]
+            }
+          },
+          "identified": true,
+          "mastery": "topple",
+          "price": {
+            "denomination": "sp",
+            "value": 2
+          },
+          "proficient": null,
+          "properties": [
+            "ver"
+          ],
+          "range": {
+            "long": 0,
+            "units": "ft",
+            "value": 0
+          },
+          "rarity": "",
+          "type": {
+            "baseItem": "quarterstaff",
+            "value": "simpleM"
+          },
+          "unidentified": {},
+          "uses": {
+            "max": "",
+            "recovery": []
+          },
+          "weight": {
+            "units": "lb",
+            "value": 4
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "focus-point",
+      "rules": "2024",
+      "book": null,
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "override": false,
+                "type": "action"
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": []
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "roll": {
+                "prompt": false,
+                "visible": false
+              },
+              "target": {
+                "affects": {
+                  "choice": false
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "utility",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": ""
+          },
+          "uses": {
+            "max": "@scale.monk.focus",
+            "recovery": [
+              {
+                "period": "sr",
+                "type": "recoverAll"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "monks-focus",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {},
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "level": null,
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "class"
+          },
+          "uses": {
+            "max": "",
+            "recovery": [
+              {
+                "period": "sr",
+                "type": "recoverAll"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "flurry-of-blows",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "override": false,
+                "type": "bonus"
+              },
+              "attack": {
+                "ability": "dex",
+                "critical": {},
+                "flat": false,
+                "type": {
+                  "classification": "unarmed",
+                  "value": "melee"
+                }
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": [
+                  {
+                    "scaling": {},
+                    "target": "item:feat:focus-point",
+                    "type": "itemUses",
+                    "value": "1"
+                  }
+                ]
+              },
+              "damage": {
+                "critical": {},
+                "includeBase": true,
+                "parts": [
+                  {
+                    "custom": {
+                      "enabled": true,
+                      "formula": "@scale.monk.die + @mod"
+                    },
+                    "scaling": {
+                      "number": 1
+                    },
+                    "types": [
+                      "bludgeoning"
+                    ]
+                  }
+                ]
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "target": {
+                "affects": {
+                  "choice": false,
+                  "count": "1",
+                  "type": "creature"
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "attack",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "class"
+          },
+          "uses": {
+            "max": "",
+            "recovery": []
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "patient-defense",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [
+          {
+            "disabled": false,
+            "duration": {
+              "expired": false,
+              "expiry": "turnStart",
+              "units": "turns",
+              "value": 1
+            },
+            "flags": {
+              "plutonium": {
+                "dedupeId": "patient-defense-focus-point"
+              }
+            },
+            "showIcon": 2,
+            "statuses": [
+              "dodging"
+            ],
+            "system": {
+              "changes": []
+            },
+            "tint": "#ffffff",
+            "transfer": false,
+            "type": "base"
+          },
+          {
+            "disabled": false,
+            "duration": {
+              "expired": false,
+              "expiry": "turnStart",
+              "units": "turns",
+              "value": 1
+            },
+            "flags": {
+              "plutonium": {
+                "dedupeId": "disengaged"
+              }
+            },
+            "showIcon": 1,
+            "statuses": [],
+            "system": {
+              "changes": []
+            },
+            "tint": "#ffffff",
+            "transfer": false,
+            "type": "base"
+          }
+        ],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "override": false,
+                "type": "bonus"
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": [
+                  {
+                    "scaling": {},
+                    "target": "item:feat:focus-point",
+                    "type": "itemUses",
+                    "value": "1"
+                  }
+                ]
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [
+                {
+                  "level": {}
+                }
+              ],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "roll": {
+                "prompt": false,
+                "visible": false
+              },
+              "target": {
+                "affects": {
+                  "choice": false,
+                  "type": "self"
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "utility",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            },
+            "embedded:1": {
+              "activation": {
+                "override": false,
+                "type": "bonus"
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": []
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [
+                {
+                  "level": {}
+                }
+              ],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "roll": {
+                "prompt": false,
+                "visible": false
+              },
+              "target": {
+                "affects": {
+                  "choice": false,
+                  "type": "self"
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "utility",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "class"
+          },
+          "uses": {
+            "max": "",
+            "recovery": []
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "step-of-the-wind",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "override": false,
+                "type": "bonus"
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": [
+                  {
+                    "scaling": {},
+                    "target": "item:feat:focus-point",
+                    "type": "itemUses",
+                    "value": "1"
+                  }
+                ]
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [
+                {
+                  "level": {}
+                }
+              ],
+              "flags": {},
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "roll": {
+                "prompt": false,
+                "visible": false
+              },
+              "target": {
+                "affects": {
+                  "choice": false,
+                  "type": "self"
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "utility",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "class"
+          },
+          "uses": {
+            "max": "",
+            "recovery": []
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "unarmored-movement",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [
+          {
+            "disabled": false,
+            "duration": {
+              "expired": false,
+              "expiry": null,
+              "units": "seconds",
+              "value": null
+            },
+            "flags": {
+              "plutonium": {
+                "dedupeId": "unarmored-movement"
+              }
+            },
+            "showIcon": 1,
+            "statuses": [],
+            "system": {
+              "changes": [
+                {
+                  "key": "system.attributes.movement.walk",
+                  "phase": "initial",
+                  "priority": 7,
+                  "type": "add",
+                  "value": "@scale.monk.unarmored-movement"
+                }
+              ]
+            },
+            "tint": "#ffffff",
+            "transfer": true,
+            "type": "base"
+          }
+        ],
+        "system": {
+          "activities": {},
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "level": null,
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "class"
+          },
+          "uses": {
+            "max": "",
+            "recovery": []
+          }
+        }
+      }
+    },
+    {
+      "type": "feat",
+      "key": "uncanny-metabolism",
+      "rules": "2024",
+      "book": "PHB 2024",
+      "signature": {
+        "effects": [],
+        "system": {
+          "activities": {
+            "embedded:0": {
+              "activation": {
+                "condition": "When you roll initiative",
+                "override": false,
+                "type": ""
+              },
+              "consumption": {
+                "scaling": {
+                  "allowed": false
+                },
+                "spellSlot": true,
+                "targets": [
+                  {
+                    "scaling": {},
+                    "target": "item:feat:focus-point",
+                    "type": "itemUses",
+                    "value": "-@classes.monk.levels"
+                  },
+                  {
+                    "scaling": {},
+                    "type": "itemUses",
+                    "value": "1"
+                  }
+                ]
+              },
+              "duration": {
+                "concentration": false,
+                "override": false,
+                "units": "inst"
+              },
+              "effects": [],
+              "flags": {},
+              "healing": {
+                "custom": {
+                  "enabled": true,
+                  "formula": "@scale.monk.die + @classes.monk.levels"
+                },
+                "scaling": {
+                  "number": 1
+                },
+                "types": [
+                  "healing"
+                ]
+              },
+              "range": {
+                "override": false,
+                "units": "self"
+              },
+              "target": {
+                "affects": {
+                  "choice": false,
+                  "type": "self"
+                },
+                "override": false,
+                "prompt": true,
+                "template": {
+                  "contiguous": false,
+                  "stationary": false,
+                  "units": "ft"
+                }
+              },
+              "type": "heal",
+              "uses": {
+                "recovery": []
+              },
+              "visibility": {
+                "level": {},
+                "requireAttunement": false,
+                "requireIdentification": false,
+                "requireMagic": false
+              }
+            }
+          },
+          "advancement": {},
+          "crewed": false,
+          "enchant": {},
+          "prerequisites": {
+            "items": [],
+            "repeatable": false
+          },
+          "properties": [],
+          "type": {
+            "subtype": "",
+            "value": "class"
+          },
+          "uses": {
+            "max": "1",
+            "recovery": [
+              {
+                "period": "lr",
+                "type": "recoverAll"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

@@ -47,6 +47,11 @@ import { manaBridgeRoutes, manaPlayerRoutes } from './routes/mana.js';
 import { requireManaServer } from './services/manaAccess.js';
 import { startTickEngine } from './jobs/tickEngine.js';
 import { startNotifierWorker } from './services/notifier/worker.js';
+import { arenaRoutes } from './routes/arena.js';
+import { arenaCurrencyRoutes } from './routes/arenaCurrency.js';
+import { publicUploadPathAllowed } from './lib/arenaMediaPolicy.js';
+import { startArenaWorker } from './jobs/arenaWorker.js';
+import { startCompetitiveWorker } from './jobs/arenaCompetitiveWorker.js';
 
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -82,6 +87,7 @@ await fastify.register(multipart, { limits: { fileSize: 50 * 1024 * 1024 } });
 await fastify.register(staticFiles, {
   root:   UPLOADS_DIR,
   prefix: '/uploads/',
+  allowedPath:publicUploadPathAllowed,
 });
 
 // ── Rotas públicas (sem auth) ─────────────────────────────────────────────────
@@ -111,6 +117,7 @@ fastify.addHook('onRequest', async (req, reply) => {
     path.startsWith('/nimrod/identity/') ||
     path.startsWith('/nimrod/missions') ||
     path.startsWith('/nimrod/sessions/') ||
+    path.startsWith('/nimrod/arena/currency/') || // authenticated by linked GM JWT in each route
     path === '/config'              ||
     path === '/ws'                  ||
     path.startsWith('/uploads/')    ||
@@ -158,10 +165,16 @@ await fastify.register(arcRoutes);
 await fastify.register(patchNoteRoutes);
 await fastify.register(calendarRoutes);
 await fastify.register(sideQuestRoutes);
+await fastify.register(arenaRoutes);
+await fastify.register(arenaCurrencyRoutes);
 
 // ── Start ─────────────────────────────────────────────────────────────────────
 try {
   await runMigrations();
+  const stopArena = startArenaWorker(fastify.log);
+  const stopCompetitive = startCompetitiveWorker(fastify.log);
+  fastify.addHook('onClose', stopCompetitive);
+  fastify.addHook('onClose', stopArena);
   startNotifierWorker();
   startCemeteryDecay();
   startFoundryActorSyncJob();

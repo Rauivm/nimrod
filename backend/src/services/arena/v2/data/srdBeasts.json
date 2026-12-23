@@ -1,0 +1,228 @@
+{
+  "provenance": {
+    "repository": "https://github.com/foundryvtt/dnd5e",
+    "commit": "8e67021c812a60327731dbb6df8c529484c3a3a9",
+    "rules": "2014",
+    "license": "CC-BY-4.0; Foundry dnd5e data MIT",
+    "attribution": "SRD-5.1-ATTRIBUTION.md"
+  },
+  "forms": {
+    "wolf": {
+      "id": "wolf",
+      "name": "Wolf",
+      "cr": 0.25,
+      "size": "med",
+      "ac": 13,
+      "maxHp": 11,
+      "abilities": {
+        "str": 12,
+        "dex": 15,
+        "con": 12,
+        "int": 3,
+        "wis": 12,
+        "cha": 6
+      },
+      "movement": {
+        "burrow": 0,
+        "climb": 0,
+        "fly": 0,
+        "swim": 0,
+        "walk": 40,
+        "units": "ft",
+        "hover": false
+      },
+      "skills": {
+        "prc": {
+          "ability": "wis",
+          "bonus": 3
+        },
+        "ste": {
+          "ability": "dex",
+          "bonus": 4
+        }
+      },
+      "attacks": [
+        {
+          "id": "bite",
+          "number": 2,
+          "sides": 4,
+          "type": "piercing",
+          "ability": "dex",
+          "bonus": 2,
+          "toHit": 4,
+          "rider": {
+            "condition": "prone",
+            "save": "str",
+            "dc": 11
+          }
+        }
+      ],
+      "features": [
+        "keen-hearing-and-smell",
+        "pack-tactics"
+      ],
+      "sourcePath": "packs/_source/monsters/beast/wolf.yml"
+    },
+    "crocodile": {
+      "id": "crocodile",
+      "name": "Crocodile",
+      "cr": 0.5,
+      "size": "lg",
+      "ac": 12,
+      "maxHp": 19,
+      "abilities": {
+        "str": 15,
+        "dex": 10,
+        "con": 13,
+        "int": 2,
+        "wis": 10,
+        "cha": 5
+      },
+      "movement": {
+        "burrow": 0,
+        "climb": 0,
+        "fly": 0,
+        "swim": 30,
+        "walk": 20,
+        "units": "ft",
+        "hover": false
+      },
+      "skills": {
+        "ste": {
+          "ability": "dex",
+          "bonus": 2
+        }
+      },
+      "attacks": [
+        {
+          "id": "bite",
+          "number": 1,
+          "sides": 10,
+          "type": "piercing",
+          "ability": "str",
+          "bonus": 2,
+          "toHit": 4,
+          "rider": {
+            "grappleDc": 12
+          }
+        }
+      ],
+      "features": [
+        "hold-breath"
+      ],
+      "sourcePath": "packs/_source/monsters/beast/crocodile.yml"
+    },
+    "brown-bear": {
+      "id": "brown-bear",
+      "name": "Brown Bear",
+      "cr": 1,
+      "size": "lg",
+      "ac": 11,
+      "maxHp": 34,
+      "abilities": {
+        "str": 19,
+        "dex": 10,
+        "con": 16,
+        "int": 2,
+        "wis": 13,
+        "cha": 7
+      },
+      "movement": {
+        "burrow": 0,
+        "climb": 30,
+        "fly": 0,
+        "swim": 0,
+        "walk": 40,
+        "units": "ft",
+        "hover": false
+      },
+      "skills": {
+        "prc": {
+          "ability": "wis",
+          "bonus": 3
+        }
+      },
+      "attacks": [
+        {
+          "id": "bite",
+          "number": 1,
+          "sides": 8,
+          "type": "piercing",
+          "ability": "str",
+          "bonus": 4,
+          "toHit": 6
+        },
+        {
+          "id": "claws",
+          "number": 2,
+          "sides": 6,
+          "type": "slashing",
+          "ability": "str",
+          "bonus": 4,
+          "toHit": 6
+        }
+      ],
+      "features": [
+        "keen-smell",
+        "multiattack"
+      ],
+      "sourcePath": "packs/_source/monsters/beast/brown-bear.yml"
+    },
+    "giant-eagle": {
+      "id": "giant-eagle",
+      "name": "Giant Eagle",
+      "cr": 1,
+      "size": "lg",
+      "ac": 13,
+      "maxHp": 26,
+      "abilities": {
+        "str": 16,
+        "dex": 17,
+        "con": 13,
+        "int": 8,
+        "wis": 14,
+        "cha": 10
+      },
+      "movement": {
+        "burrow": 0,
+        "climb": 0,
+        "fly": 80,
+        "swim": 0,
+        "walk": 10,
+        "units": "ft",
+        "hover": false
+      },
+      "skills": {
+        "prc": {
+          "ability": "wis",
+          "bonus": 4
+        }
+      },
+      "attacks": [
+        {
+          "id": "beak",
+          "number": 1,
+          "sides": 6,
+          "type": "piercing",
+          "ability": "dex",
+          "bonus": 3,
+          "toHit": 5
+        },
+        {
+          "id": "talons",
+          "number": 2,
+          "sides": 6,
+          "type": "slashing",
+          "ability": "dex",
+          "bonus": 3,
+          "toHit": 5
+        }
+      ],
+      "features": [
+        "keen-sight",
+        "multiattack"
+      ],
+      "sourcePath": "packs/_source/monsters/beast/giant-eagle.yml"
+    }
+  }
+}

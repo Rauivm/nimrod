@@ -8,24 +8,28 @@
     "migrate": "node src/db/migrate.js",
     "test": "vitest run --reporter=verbose",
     "test:hub": "vitest run --config vitest.social-hub.config.js",
+    "test:arena": "vitest run --config vitest.arena.config.js",
+    "test:arena:matrix": "node verification/arena-v2-matrix.mjs",
+    "test:arena:balance": "node verification/arena-balance.mjs",
     "test:watch": "vitest --reporter=verbose",
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-  "fastify": "^4.26.2",
-  "@fastify/cors": "^9.0.1",
-  "@fastify/multipart": "^8.1.0",
-  "@fastify/static": "^7.0.1",
-  "@fastify/websocket": "^8.3.1",
-  "dotenv": "^16.4.5",
-  "jsonwebtoken": "^9.0.3",
-  "level": "^10.0.0",
-  "node-cron": "^3.0.3",
-  "pg": "^8.11.3"
+    "@fastify/cors": "^9.0.1",
+    "@fastify/multipart": "^8.1.0",
+    "@fastify/static": "^7.0.1",
+    "@fastify/websocket": "^8.3.1",
+    "dotenv": "^16.4.5",
+    "fastify": "^4.26.2",
+    "jsonwebtoken": "^9.0.3",
+    "level": "^10.0.0",
+    "node-cron": "^3.0.3",
+    "pg": "^8.11.3",
+    "sharp": "0.35.5"
   },
   "devDependencies": {
-  "@vitest/coverage-v8": "^1.6.1",
-  "nodemon": "^3.1.0",
-  "vitest": "^1.6.1"
+    "@vitest/coverage-v8": "^1.6.1",
+    "nodemon": "^3.1.0",
+    "vitest": "^1.6.1"
   }
 }

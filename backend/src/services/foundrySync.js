@@ -4,6 +4,8 @@ import { createInterface } from 'readline';
 import cron from 'node-cron';
 import { query } from '../db/index.js';
 import { broadcast } from '../ws/broadcast.js';
+import { combatSource } from './arena/characterAdapter.js';
+import { normalizeCurrency } from './arena/currencyService.js';
 
 const DEFAULT_WORLD = process.env.FOUNDRY_WORLD || process.env.FOUNDRY_WORLD_ID || null;
 
@@ -110,7 +112,11 @@ export function normalizeFoundryActor(actor) {
     isDead: !!(actor.isDead ?? actor.dead ?? flags.isDead),
     isRetired: !!(actor.isRetired ?? actor.retired ?? flags.isRetired),
     abilities: pickAbilities(actor, system),
-    modifiedAt: actor._stats?.modifiedTime ?? actor.updatedAt ?? Date.now(),
+    arenaSource: combatSource(actor),
+    currency: normalizeCurrency(actor.currency ?? system.currency),
+    worldId: typeof actor.worldId==='string' && actor.worldId.length<=120 ? actor.worldId : null,
+    documentModifiedAt: Number.isSafeInteger(actor.documentModifiedAt)&&actor.documentModifiedAt>=0?actor.documentModifiedAt:null,
+    modifiedAt: actor.modifiedAt ?? actor._stats?.modifiedTime ?? actor.updatedAt ?? Date.now(),
   };
 }
 
@@ -148,6 +154,7 @@ export async function upsertFoundryActors(actors, { markMissingInactive = false 
   let upserted = 0;
   let skipped = 0;
   const ids = [];
+  const updatedUsers = new Set();
 
   for (const raw of actors) {
     const a = normalizeFoundryActor(raw);
@@ -162,9 +169,12 @@ export async function upsertFoundryActors(actors, { markMissingInactive = false 
       `INSERT INTO player_characters (
         foundry_actor_id, name, level, xp, xp_next, classe, race, biography,
         portrait_img, token_img, dead, retired, active, last_synced_at,
-        updated_at, created_at, origin, abilities
+        updated_at, created_at, origin, abilities, arena_source,foundry_currency,foundry_world_id,currency_synced_at,
+        foundry_observed_at,foundry_document_modified_at,arena_projection_modified_at,arena_projection_status
       )
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,TRUE,NOW(),NOW(),NOW(),'foundry', $14)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,TRUE,NOW(),NOW(),NOW(),'foundry', $14, $15,$16,$17,CASE WHEN $16::jsonb IS NOT NULL THEN to_timestamp($13::bigint/1000.0) ELSE NULL END,
+        $13::bigint,$18::bigint,CASE WHEN $15::jsonb->>'combatSchema'='2' THEN $18::bigint ELSE NULL END,
+        CASE WHEN $15::jsonb->>'combatSchema'='2' THEN 'ready' ELSE 'awaiting-sync' END)
       ON CONFLICT (foundry_actor_id)
       DO UPDATE SET
         name = EXCLUDED.name,
@@ -182,10 +192,39 @@ export async function upsertFoundryActors(actors, { markMissingInactive = false 
         last_synced_at = NOW(),
         updated_at = NOW(),
         origin = 'foundry',
-        abilities = EXCLUDED.abilities
-      WHERE player_characters.last_synced_at IS NULL
-         OR $13 >= EXTRACT(EPOCH FROM player_characters.last_synced_at) * 1000
-      RETURNING id`,
+        abilities = EXCLUDED.abilities,
+        -- Keep the last complete projection for diagnosis. A newer legacy/null
+        -- push may represent a real edit, so quarantine rather than approve the
+        -- retained snapshot as if it were current.
+        arena_source = CASE WHEN EXCLUDED.arena_source->>'combatSchema'='2'
+            AND (player_characters.foundry_document_modified_at IS NULL OR EXCLUDED.foundry_document_modified_at IS NOT NULL) THEN EXCLUDED.arena_source
+          WHEN player_characters.arena_source->>'combatSchema'='2' THEN player_characters.arena_source
+          ELSE EXCLUDED.arena_source END,
+        -- An identical old-client resend may preserve the known projection,
+        -- but cannot clear a quarantine or discard new first-class evidence.
+        arena_projection_status = CASE WHEN player_characters.foundry_document_modified_at IS NOT NULL AND EXCLUDED.foundry_document_modified_at IS NULL
+          THEN CASE WHEN (EXCLUDED.arena_source #- '{system,details,originalClass}')=(player_characters.arena_source #- '{system,details,originalClass}')
+            THEN player_characters.arena_projection_status ELSE 'awaiting-sync' END
+          ELSE EXCLUDED.arena_projection_status END,
+        arena_projection_modified_at = CASE WHEN EXCLUDED.arena_source->>'combatSchema'='2'
+            AND (player_characters.foundry_document_modified_at IS NULL OR EXCLUDED.foundry_document_modified_at IS NOT NULL) THEN EXCLUDED.foundry_document_modified_at ELSE player_characters.arena_projection_modified_at END,
+        foundry_observed_at = EXCLUDED.foundry_observed_at,
+        foundry_document_modified_at = COALESCE(EXCLUDED.foundry_document_modified_at,player_characters.foundry_document_modified_at),
+        foundry_world_id = COALESCE(EXCLUDED.foundry_world_id,player_characters.foundry_world_id),
+        foundry_currency = CASE WHEN EXCLUDED.foundry_currency IS NOT NULL AND
+          (player_characters.currency_synced_at IS NULL OR EXCLUDED.currency_synced_at>=player_characters.currency_synced_at)
+          THEN EXCLUDED.foundry_currency ELSE player_characters.foundry_currency END,
+        currency_synced_at = CASE WHEN EXCLUDED.foundry_currency IS NOT NULL AND
+          (player_characters.currency_synced_at IS NULL OR EXCLUDED.currency_synced_at>=player_characters.currency_synced_at)
+          THEN EXCLUDED.currency_synced_at ELSE player_characters.currency_synced_at END
+      WHERE (player_characters.foundry_world_id IS NULL OR EXCLUDED.foundry_world_id=player_characters.foundry_world_id)
+        AND CASE WHEN EXCLUDED.foundry_document_modified_at IS NOT NULL AND player_characters.foundry_document_modified_at IS NOT NULL
+          THEN EXCLUDED.foundry_document_modified_at>player_characters.foundry_document_modified_at
+            OR EXCLUDED.foundry_document_modified_at=player_characters.foundry_document_modified_at
+              AND EXCLUDED.foundry_observed_at>=COALESCE(player_characters.foundry_observed_at,0)
+          ELSE EXCLUDED.foundry_observed_at>=COALESCE(player_characters.foundry_observed_at,EXTRACT(EPOCH FROM player_characters.last_synced_at)*1000,0)
+        END
+      RETURNING id, user_id`,
       [
         a.id,
         a.name,
@@ -201,26 +240,43 @@ export async function upsertFoundryActors(actors, { markMissingInactive = false 
         a.isRetired,
         modifiedAt,
         JSON.stringify(a.abilities),
+        a.arenaSource ? JSON.stringify(a.arenaSource) : null,
+        a.currency ? JSON.stringify(a.currency) : null,
+        a.worldId,
+        a.documentModifiedAt,
       ],
     );
 
-    if (result.rowCount > 0) upserted++;
-    else skipped++;
+    if (result.rowCount > 0) {
+      upserted++;
+      if (result.rows[0]?.user_id) updatedUsers.add(result.rows[0].user_id);
+    } else skipped++;
   }
 
   let inactive = 0;
-  if (markMissingInactive && ids.length) {
+  const worlds=new Set(actors.map(a=>a.worldId));
+  const reconciliationWorld=worlds.size===1&&typeof actors[0]?.worldId==='string'&&actors[0].worldId?actors[0].worldId:null;
+  // Only a complete, explicitly world-scoped inventory may retire missing
+  // rows. A legacy file or a mixed-world/partial batch cannot retire players.
+  if (markMissingInactive && ids.length && reconciliationWorld) {
     const inactiveRes = await query(
       `UPDATE player_characters
        SET active = FALSE, updated_at = NOW()
        WHERE origin = 'foundry'
          AND foundry_actor_id IS NOT NULL
+         AND foundry_world_id = $2
          AND NOT (foundry_actor_id = ANY($1))
-       RETURNING id`,
-      [ids],
+       RETURNING id, user_id`,
+      [ids,reconciliationWorld],
     );
     inactive = inactiveRes.rowCount;
+    for (const row of inactiveRes.rows) if (row.user_id) updatedUsers.add(row.user_id);
   }
+
+  // Profiles already listen for this event, but pushes only persisted data.
+  // Notify each affected owner once, after the writes, without broadcasting
+  // their character sheet or refreshing every unrelated player's profile.
+  for (const userId of updatedUsers) broadcast('CHARACTER_UPDATED', { userId });
 
   return { upserted, skipped, inactive };
 }
