@@ -1,3 +1,5 @@
+import NotificationCenter from './NotificationCenter.jsx';
+import { NotificationProvider } from '../contexts/NotificationContext.jsx';
 import { Outlet, NavLink, Link, useLocation } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth, roleLabel, isGM } from '../contexts/AuthContext.jsx';
@@ -110,7 +112,7 @@ export default function Layout() {
   }, [menuOpen]);
   const closeMenu = () => { restoreMenuFocus.current = true; setMenuOpen(false); };
   const renderLink = ({ to, label, icon: Icon, mode, end }) => <NavLink key={to} to={to} end={end} className={({ isActive }) => isActive ? 'app-nav-link active' : 'app-nav-link'} onClick={() => { if (mode) chooseMode(mode); setMenuOpen(false); }}><Icon size={19} aria-hidden="true" /><span>{label}</span></NavLink>;
-  return <div className={`app-shell paper-shell${isClassicHome ? ' paper-home' : ''}`}>
+  return <NotificationProvider key={user?.id}><div className={`app-shell paper-shell${isClassicHome ? ' paper-home' : ''}`}>
     <a className="skip-link" href="#main-content">Pular para o conteúdo</a>
     <header className="app-topbar" inert={menuOpen ? '' : undefined}>
       <button ref={menuButton} className="ui-button ui-button-ghost ui-icon-button mobile-menu-button" aria-label="Abrir navegação" aria-expanded={menuOpen} aria-controls="app-navigation" onClick={() => setMenuOpen(true)}><Menu size={22} /></button>
@@ -118,6 +120,7 @@ export default function Layout() {
       <span className="app-page-label">{currentPage?.label || 'Nosso ponto de encontro'}</span>
       <div className="app-topbar-actions">
         <span className={connected ? 'connection-status is-connected' : 'connection-status'} role="status" title={connected ? 'Atualizações em tempo real conectadas' : 'Reconectando atualizações'}>{connected ? <Wifi size={15} /> : <WifiOff size={15} />}<span>{connected ? 'Ao vivo' : 'Reconectando'}</span></span>
+        <NotificationCenter />
         <Button variant="ghost" className="element-trigger" aria-label="Escolher tema elemental" data-tooltip={`Afinidade: ${theme.name}`} onClick={() => setShowThemes(true)}><ElementIcon icon={theme.icon} /><span>{theme.name}</span></Button>
         <Button variant="primary" className="app-foundry" aria-label={isGM(user) ? 'Entrar na mesa · Iniciar aventura' : 'Entrar na mesa · Entrar na aventura'} onClick={launch} disabled={loading}><Sword size={17} /><span className="app-foundry-label">{loading ? 'Abrindo…' : 'Entrar na mesa'}</span><span className="app-foundry-short" aria-hidden="true">{loading ? '…' : 'Entrar'}</span><ExternalLink size={14} /></Button>
       </div>
@@ -140,5 +143,5 @@ export default function Layout() {
     <div className="app-workspace" inert={menuOpen ? '' : undefined}><main id="main-content" className="site-main" tabIndex={-1}><Outlet /></main><footer className="app-footer"><span>NIMROD</span> Um mundo. Infinitas histórias.</footer></div>
     {showEdit && <EditDisplayNameModal onClose={() => setShowEdit(false)} />}
     {showThemes && <ElementThemePicker onClose={() => setShowThemes(false)} />}
-  </div>;
+  </div></NotificationProvider>;
 }
