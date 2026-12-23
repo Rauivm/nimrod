@@ -57,8 +57,8 @@ describe.runIf(enabled)('Mission board — real routes and PostgreSQL transactio
     const id = randomUUID();
     return (await db.query('INSERT INTO users(id,email,name,display_name,role) VALUES($1,$2,$3,$3,$4) RETURNING *', [id, `${id}@example.test`, 'Synthetic user', role])).rows[0];
   }
-  async function mission(overrides = {}) {
-    const res = await request(creator, 'POST', '/missions', {
+  async function mission(overrides = {}, author = creator) {
+    const res = await request(author, 'POST', '/missions', {
       title: 'Audit mission',
       description: 'Synthetic mission',
       minPlayers: 1,
@@ -80,6 +80,36 @@ describe.runIf(enabled)('Mission board — real routes and PostgreSQL transactio
       accept: true
     });
   }
+  it('prioritizes booked sessions before the home limit and keeps the regular board chronological', async () => {
+    const date = days => new Date(Date.now() + days * 86400000).toISOString();
+    const later = await mission({ datetime: date(5) });
+    const next = await mission({ datetime: date(2) });
+    await board.joinMission(later.id, players[0], {});
+    await board.joinMission(next.id, players[0], {});
+    await assign(next);
+    const pending = await mission({ datetime: date(1), approvalRequired: true });
+    await board.joinMission(pending.id, players[0], {});
+    const reserve = await mission({ datetime: date(1) });
+    await board.joinMission(reserve.id, players[1], {});
+    await board.joinMission(reserve.id, players[0], {});
+    const recommended = await mission({ minLevel: 4, maxLevel: 6, datetime: date(3) });
+    await db.query("INSERT INTO player_characters(user_id,name,level) VALUES($1,'Liora',5)", [players[0].id]);
+    await mission({ minLevel: 8 });
+    await mission({ registrationDeadline: date(-1) }, players[2]);
+    const newest = await mission({ kind: 'NOTICE' }, players[2]);
+    const home = async (user, limit) => {
+      const res = await request(user, 'GET', '/missions?view=home&status=OPEN,CLOSED,RUNNING,PAUSED&limit=' + limit);
+      expect(res.statusCode, res.body).toBe(200);
+      return res.json();
+    };
+    expect((await home(players[0], 2)).map(m => m.id)).toEqual([next.id, later.id]);
+    expect((await home(gm, 1))[0]).toMatchObject({ id: next.id, confirmed: true });
+    const rows = await home(players[0], 5);
+    expect(rows.slice(2,4).every(m => !m.confirmed && !m.recommended_character)).toBe(true);
+    expect(rows[4]).toMatchObject({ id: recommended.id, recommended_character: 'Liora' });
+    expect((await home(players[3], 10)).every(m => !m.recommended_character)).toBe(true);
+    expect((await request(players[0], 'GET', '/missions?limit=1')).json()[0].id).toBe(newest.id);
+  });
   it('creates for PLAYER without date, narrator or implicit enrollment; defaults two reserves', async () => {
     const m = await mission();
     expect(m.gm_id).toBeNull();
@@ -337,9 +367,11 @@ describe.runIf(enabled)('Mission board — real routes and PostgreSQL transactio
     await board.participantAction(m.id, players[0], players[0].id, 'LEAVE');
     const mine = await request(players[1], 'GET', '/notifications');
     expect(mine.json().items.length).toBe(1);
+    expect(mine.json().items[0]).toMatchObject({ mission_title: m.title, unread_count: 1 });
     expect((await request(players[2], 'GET', '/notifications')).json().items.length).toBe(0);
     expect((await request(players[2], 'PATCH', `/notifications/${mine.json().items[0].id}`, {})).statusCode).toBe(404);
     expect((await request(players[1], 'PATCH', `/notifications/${mine.json().items[0].id}`, {})).statusCode).toBe(200);
+    expect((await request(players[1], 'GET', '/notifications')).json().items[0].unread_count).toBe(0);
   });
   it('ratings never inflate counts and input is validated on the real API', async () => {
     const m = await mission();

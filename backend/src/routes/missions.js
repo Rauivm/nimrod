@@ -7,6 +7,38 @@ import { assertRateLimit } from '../middleware/rateLimit.js';
 import { isGM } from '../lib/roles.js';
 import { emailAvailable } from '../services/notifier/email.js';
 
+// Rank the whole board before pagination. A newer notice must never push an
+// older booking off the home page. This query does not grant registration.
+function homeBoard(sql) {
+  return `WITH board AS (${sql}), personal AS (
+    SELECT b.*,
+      (b.kind = 'MISSION' AND (b.gm_id IS NOT DISTINCT FROM $1 OR EXISTS (
+        SELECT 1 FROM mission_participants mine WHERE mine.mission_id=b.id
+        AND mine.user_id=$1 AND mine.type='PLAYER' AND mine.approval_status='APPROVED'
+      ))) AS confirmed,
+      (SELECT c.name FROM player_characters c
+        WHERE b.kind='MISSION' AND NOT b.user_joined AND b.gm_id IS DISTINCT FROM $1
+          AND b.status IN ('OPEN','CLOSED','PAUSED') AND b.registrations_open
+          AND (b.registration_deadline IS NULL OR b.registration_deadline > now())
+          AND (b.datetime IS NULL OR b.datetime > now()) AND b.player_count < b.max_players
+          AND c.user_id=$1 AND c.active AND NOT c.retired AND NOT COALESCE(c.dead,FALSE)
+          AND c.level >= b.min_level AND (b.max_level IS NULL OR c.level <= b.max_level)
+        ORDER BY c.updated_at DESC,c.id LIMIT 1) AS recommended_character
+    FROM board b
+  )
+  SELECT * FROM personal
+  ORDER BY CASE
+    WHEN confirmed AND status='RUNNING' THEN 0
+    WHEN confirmed AND datetime >= now() THEN 1
+    WHEN confirmed THEN 2
+    WHEN user_joined THEN 3
+    WHEN recommended_character IS NOT NULL THEN 4
+    ELSE 5 END,
+    CASE WHEN (confirmed OR user_joined OR recommended_character IS NOT NULL)
+      AND datetime >= now() THEN datetime END ASC NULLS LAST,
+    created_at DESC, id DESC`;
+}
+
 function isValidDateValue(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split('-').map(Number);
@@ -286,8 +318,10 @@ export async function missionRoutes(fastify) {
     if (before) { params.push(before); where.push(`m.created_at < $${params.length}`); }
     if (where.length) sql += ' WHERE ' + where.join(' AND ');
 
+    sql += ' GROUP BY m.id, u.id, u.name, u.display_name';
+    sql = req.query.view === 'home' ? homeBoard(sql) : sql + ' ORDER BY m.created_at DESC';
     params.push(limit);
-    sql += ` GROUP BY m.id, u.id, u.name, u.display_name ORDER BY m.created_at DESC LIMIT $${params.length}`;
+    sql += ` LIMIT $${params.length}`;
     const res = await query(sql, params);
     if (!res.rows.length) return [];
 

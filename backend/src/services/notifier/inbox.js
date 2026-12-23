@@ -1,9 +1,11 @@
 import { emailAvailable, deliverEmail } from './email.js';
 import { enqueueNotification } from './queue.js';
 import { query } from '../../db/index.js';
+import { sendToUser } from '../../ws/broadcast.js';
 export async function createUserNotification(client, userId, missionId, type, message, email = false) {
   const entry = (await client.query(`INSERT INTO user_notifications(user_id,mission_id,type,message,email_status)
     VALUES($1,$2,$3,$4,$5) RETURNING id`, [userId, missionId, type, message, email ? 'PENDING' : 'NOT_REQUESTED'])).rows[0];
+  client.afterCommit.push(() => sendToUser(userId, 'NOTIFICATIONS_CHANGED', {}));
   if (email) client.afterCommit.push(() => enqueueNotification({
     type: 'inbox-email',
     notificationId: entry.id

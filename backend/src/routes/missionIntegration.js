@@ -4,7 +4,7 @@ import { fail, requireUuid,validateRequestBody } from '../services/missionRules.
 import { createIdentityProof, approveIdentityProof, redeemIdentityProof, foundryClient } from '../services/foundryIdentity.js';
 import { transitionMission } from '../services/missionBoard.js';
 import { attendanceList, confirmAttendance, recordConnection } from '../services/missionAttendance.js';
-import { broadcast } from '../ws/broadcast.js';
+import { broadcast, sendToUser } from '../ws/broadcast.js';
 import { emailAvailable } from '../services/notifier/email.js';
 import { assertRateLimit } from '../middleware/rateLimit.js';
 export async function missionIntegrationRoutes(fastify) {
@@ -13,12 +13,16 @@ export async function missionIntegrationRoutes(fastify) {
     validateRequestBody(req.body);
   });
   fastify.get('/notifications', async req => ({
-    items: (await query('SELECT id,mission_id,type,message,read_at,created_at FROM user_notifications WHERE user_id=$1 ORDER BY created_at DESC LIMIT 100', [req.user.id])).rows,
+    items: (await query(`SELECT n.id,n.mission_id,n.type,n.message,n.read_at,n.created_at,m.title AS mission_title,
+        (count(*) FILTER (WHERE n.read_at IS NULL) OVER ())::int AS unread_count
+      FROM user_notifications n LEFT JOIN missions m ON m.id=n.mission_id
+      WHERE n.user_id=$1 ORDER BY n.read_at IS NULL DESC,n.created_at DESC,n.id DESC LIMIT 100`, [req.user.id])).rows,
     emailAvailable: emailAvailable()
   }));
   fastify.patch('/notifications/:id', async req => {
     const result = await query('UPDATE user_notifications SET read_at=COALESCE(read_at,NOW()) WHERE id=$1 AND user_id=$2 RETURNING id', [req.params.id, req.user.id]);
     if (!result.rows[0]) fail(404, 'Notificação não encontrada.');
+    sendToUser(req.user.id, 'NOTIFICATIONS_CHANGED', {});
     return {
       read: true
     };
