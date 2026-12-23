@@ -500,7 +500,9 @@ export async function foundryRoutes(fastify) {
       .send();
   });
 
-  fastify.post('/foundry/push-actors', async (req, reply) => {
+  // Combat projections contain the actor's items and can exceed Fastify's 1 MiB
+  // default. Keep the larger allowance confined to this authenticated endpoint.
+  fastify.post('/foundry/push-actors', { bodyLimit: 16 * 1024 * 1024 }, async (req, reply) => {
     reply.header('Access-Control-Allow-Origin', '*');
 
     if (!(await isFoundryRequest(req))) {

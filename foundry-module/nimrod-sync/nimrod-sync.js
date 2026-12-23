@@ -1,5 +1,7 @@
 // nimrod-sync.js
-import { SyncCollector } from './collector.js';
+import { SyncCollector } from './collector.js?v=4.3.0';
+import { startCurrencyWorker } from './currency.js';
+import { registerCurrencyIdentity, startCurrencyIdentity } from './currencyIdentity.js';
 
 async function syncAllActors() {
   const actors = game.actors?.filter(
@@ -8,7 +10,7 @@ async function syncAllActors() {
 
   if (!actors.length) {
     console.log('[nimrod-sync] No player-owned characters found.');
-    return;
+    return { ok: true, synced: 0, pending: 0 };
   }
 
   for (const actor of actors) {
@@ -17,12 +19,14 @@ async function syncAllActors() {
 
   // Cancela o debounce pendente e faz flush imediato
   SyncCollector.cancelPendingFlush();
-  await SyncCollector.flush();
+  const result = await SyncCollector.flush();
 
   console.log(`[nimrod-sync] Full sync triggered for ${actors.length} actors.`);
+  return result;
 }
 
 Hooks.once('init', () => {
+  registerCurrencyIdentity();
   game.settings.register('nimrod-sync', 'bridgeUrl', {
     name: 'Bridge URL',
     hint: 'URL do Nimrod Bridge. Em dev local: http://localhost:8081/bridge. Em produção: https://meu-servidor.com/bridge',
@@ -68,6 +72,19 @@ Hooks.once('ready', async () => {
     SyncCollector.collect(actor);
   });
 
+  // Embedded documents do not reliably emit updateActor. Arena snapshots must
+  // become stale when equipment, features or active effects change as well.
+  const collectParent = document => {
+    let actor = document.parent;
+    while(actor && actor.documentName!=='Actor') actor=actor.parent;
+    if (actor?.documentName === 'Actor' && actor.type === 'character' && actor.hasPlayerOwner) SyncCollector.collect(actor);
+  };
+  for (const event of ['createItem', 'updateItem', 'deleteItem', 'createActiveEffect', 'updateActiveEffect', 'deleteActiveEffect']) {
+    Hooks.on(event, collectParent);
+  }
+  const currencyPanel=startCurrencyIdentity();
+  startCurrencyWorker({collect:actor=>SyncCollector.collect(actor),onStatus:status=>currencyPanel?.setStatus(status)});
+
   // ── Botão na barra de cena (v13/v14: controls é um OBJETO, não array) ─────
   //
   // BREAKING CHANGE v13: controls.push() não existe mais.
@@ -96,8 +113,9 @@ Hooks.once('ready', async () => {
               return;
             }
             ui.notifications.info('[Nimrod] Starting full sync...');
-            await syncAllActors();
-            ui.notifications.info('[Nimrod] Full sync completed.');
+            const result = await syncAllActors();
+            if (result.ok) ui.notifications.info(`[Nimrod] ${result.synced} personagem(ns) enviado(s) para sincronização.`);
+            else ui.notifications.warn(`[Nimrod] ${result.pending} personagem(ns) pendente(s). Nova tentativa automática; consulte o console.`);
           },
         },
         'config-help': {

@@ -13,7 +13,8 @@
 
 import Fastify           from 'fastify';
 import cors              from '@fastify/cors';
-import { z }             from 'zod';
+import { syncRoutes } from './src/syncRoutes.js';
+import { currencyRoutes } from './src/currencyRoutes.js';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import dotenv            from 'dotenv';
@@ -47,78 +48,8 @@ await app.register(serverAdapter.registerPlugin(), {
   basePath: '/admin/queues',
 });
 
-// ── Schemas Zod ───────────────────────────────────────────────────────────────
-const ActorSchema = z.object({
-  id:         z.string().min(1),
-  name:       z.string().min(1),
-  img:        z.string().nullable().optional(),
-  tokenImg:   z.string().nullable().optional(),
-  level:      z.number().int().min(0).optional(),
-  xp:         z.number().int().min(0).optional(),
-  xpNext:     z.number().int().min(1).optional(),
-  classe:     z.string().nullable().optional(),
-  race:       z.string().nullable().optional(),
-  biography:  z.string().nullable().optional(),
-  isDead:     z.boolean().optional(),
-  isRetired:  z.boolean().optional(),
-  modifiedAt: z.number().optional(),
-});
-
-const IncrementalPayload = z.object({
-  actors: z.array(ActorSchema).min(1),
-});
-
-const FullPayload = z.object({
-  actors: z.array(ActorSchema).min(1),
-});
-
-// ── POST /sync — incremental ──────────────────────────────────────────────────
-app.post('/sync', async (req, reply) => {
-  const parsed = IncrementalPayload.safeParse(req.body);
-  if (!parsed.success) {
-    req.log.warn({ errors: parsed.error.issues }, '[bridge] /sync Zod rejected');
-    return reply.status(400).send({ ok: false, errors: parsed.error.issues });
-  }
-
-  await syncQueue.add(
-    'sync-actors',
-    { actors: parsed.data.actors, fullSync: false },
-    {
-      removeOnComplete: 100,
-      removeOnFail:     200,
-      attempts:         5,
-      backoff: { type: 'exponential', delay: 2_000 },
-    },
-  );
-
-  req.log.info({ queued: parsed.data.actors.length }, '[bridge] incremental queued');
-  return { ok: true, queued: parsed.data.actors.length };
-});
-
-// ── POST /sync/full — reconciliation ─────────────────────────────────────────
-app.post('/sync/full', async (req, reply) => {
-  const parsed = FullPayload.safeParse(req.body);
-  if (!parsed.success) {
-    req.log.warn({ errors: parsed.error.issues }, '[bridge] /sync/full Zod rejected');
-    return reply.status(400).send({ ok: false, errors: parsed.error.issues });
-  }
-
-  await syncQueue.add(
-    'sync-full',
-    { actors: parsed.data.actors, fullSync: true },
-    {
-      // Jobs de reconciliation têm prioridade mais alta
-      priority:         1,
-      removeOnComplete: 50,
-      removeOnFail:     100,
-      attempts:         5,
-      backoff: { type: 'exponential', delay: 2_000 },
-    },
-  );
-
-  req.log.info({ queued: parsed.data.actors.length }, '[bridge] full sync queued');
-  return { ok: true, queued: parsed.data.actors.length };
-});
+await app.register(syncRoutes, { queue: syncQueue });
+await app.register(currencyRoutes);
 
 // ── GET /health ───────────────────────────────────────────────────────────────
 app.get('/health', async () => ({ ok: true, ts: Date.now() }));
