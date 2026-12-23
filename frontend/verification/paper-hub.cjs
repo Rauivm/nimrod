@@ -16,12 +16,12 @@ const calendar = { season: 'SPRING', nextSeason: 'SUMMER', year: 1492, currentSe
 const fullText = 'O grupo voltou de Valdoria com novas histórias. Este texto de fixture deve aparecer inteiro, inclusive esta última frase sobre o mapa recuperado.';
 const post = (index = 0) => ({ id: `paper-post-${index}`, content: index ? `Publicação de teste ${index}` : fullText, author: player, createdAt: new Date(Date.UTC(2026, 11, 1, 12) - index * 60000).toISOString(), likeCount: 3, likedByMe: false, replyCount: 0 });
 const initialMissions = () => [
-  { ...template, id: 'paper-mission-1' },
-  { ...template, id: 'paper-mission-2', title: 'O último farol · QA', status: 'RUNNING', user_joined: true, datetime: null },
+  { ...template, id: 'paper-mission-1', recommended_character: character.name },
+  { ...template, id: 'paper-mission-2', title: 'O último farol · QA', status: 'RUNNING', confirmed: true, user_joined: true, datetime: null, participants: [{ userId: player.id, characterId: character.id, characterName: character.name, level: 5 }] },
   { ...template, id: 'paper-notice', title: 'Combinados da turma · QA', kind: 'NOTICE' },
 ];
 
-function fixtureState() { return { replies: new Map(), alerts: [], missions: initialMissions(), posts: [post()], failPath: '', failPost: false, paginated: false, sockets: new Set(), mutations: [] }; }
+function fixtureState() { return { replies: new Map(), notifications: [], alerts: [], missions: initialMissions(), posts: [post()], failPath: '', failPost: false, paginated: false, sockets: new Set(), mutations: [] }; }
 async function setup(context, state, role = 'PLAYER') {
   const me = role === 'PLAYER' ? player : { ...player, id: 'paper-gm', displayName: 'Rafael · QA', role };
   await context.addInitScript(({ id }) => {
@@ -42,7 +42,16 @@ async function setup(context, state, role = 'PLAYER') {
     else if (p === '/me/characters' || p === '/me/characters/available') json = [character];
     else if (p === '/online-users') json = [me, { id: 'paper-other', displayName: 'Nina · QA', role: 'PLAYER' }];
     else if (p === '/world/calendar') json = calendar;
-    else if (p === '/notifications') json = { items: [] };
+    else if (p === '/notifications') json = { items: state.notifications };
+    else if (p.startsWith('/notifications/') && method === 'PATCH') {
+      state.notifications.find(n => n.id === p.split('/')[2]).read_at = new Date().toISOString();
+      json = { read: true };
+    }
+    else if (p.endsWith('/dismiss') && method === 'POST') {
+      state.alerts.find(n => n.id === p.split('/')[4]).seen = true;
+      json = { dismissed: true };
+    }
+    else if (p === '/arena/community/highlights') json = [{ userId: 'paper-other', character: 'Nina', name: 'Primeira vitória', earnedAt: '2026-12-14T16:00:00Z' }];
     else if (p === '/arena/community/alerts') json = state.alerts;
     else if (p === '/posts/paper-post-0/like' && method === 'POST') {
       json = { liked: false, likeCount: 5 };
@@ -66,7 +75,8 @@ async function setup(context, state, role = 'PLAYER') {
       json = state.paginated ? (url.searchParams.has('before') ? [post(20)] : Array.from({ length: 20 }, (_, i) => post(i))) : state.posts;
     } else if (/^\/posts\/[^/]+\/replies$/.test(p)) json = state.replies.get(p.split('/')[2]) || [];
     else if (p === '/missions' && method === 'POST') { json = { ...template, ...body, id: 'paper-created-mission' }; state.missions.unshift(json); state.mutations.push({ p, method, body }); }
-    else if (p === '/missions') json = state.missions;
+    else if (p === '/missions') json = url.searchParams.get('view') === 'home'
+      ? [...state.missions].sort((a,b) => Number(!!b.confirmed) - Number(!!a.confirmed)) : state.missions;
     else if (/^\/missions\/[^/]+$/.test(p)) json = state.missions.find(m => m.id === p.split('/')[2]) || { ...template, id: p.split('/')[2] };
     else if (/^\/players\/.+\/profile$/.test(p)) json = { user: me, characters: [character], stats: { totalMissions: 8, activeMissions: 2 } };
     else if (p === '/config') json = { foundryUrl: 'http://example.invalid' };
@@ -87,7 +97,7 @@ async function go(page, route = '/') {
   await skip.click();
   await page.locator('.site-main').waitFor();
   await page.locator('.app-loading').waitFor({ state: 'detached' });
-  if (route === '/') await page.getByRole('heading', { name: 'Oi, turma. Bora jogar?' }).waitFor();
+  if (route === '/') await page.getByRole('heading', { name: /^Olá, / }).waitFor();
 }
 async function noOverflow(page, label) {
   const size = await page.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth }));
@@ -124,7 +134,7 @@ function listen(page) { page.on('pageerror', e => pageErrors.push(e.message)); }
       await page.locator('.home-root a[href="/calendar"]').first().waitFor();
       await noOverflow(page, 'desktop home');
       await audit(page, 'home desktop');
-      await page.screenshot({ path: path.join(output, 'home-desktop.png'), fullPage: true });
+      await page.screenshot({ path: path.join(output, 'home-desktop.png'), animations: 'disabled' });
     });
     await test('primary navigation is concise and all previous secondary routes remain reachable', async () => {
       const nav = page.getByRole('navigation', { name: 'Menu principal' });
@@ -286,6 +296,68 @@ function listen(page) { page.on('pageerror', e => pageErrors.push(e.message)); }
       send('ARENA_ALERTS_CHANGED', {});
       await result.waitFor({ state: 'detached' });
       state.replies.clear();
+    });
+    await test('personal home and notification center share private read state across pages', async () => {
+      await go(page);
+      await page.getByRole('heading', { name: 'Olá, Liora · QA!' }).waitFor();
+      await page.locator('.home-intro').getByText('O último farol · QA').waitFor();
+      await page.locator('.home-match').getByText('Para ' + character.name).waitFor();
+      assert.ok(requests.some(r => r.p === '/missions' && r.query.includes('view=home')));
+      state.notifications = [{ id: 'msg', mission_id: 'paper-mission-1', mission_title: template.title,
+        message: 'Sua inscrição foi aprovada.', created_at: '2026-12-14T15:00:00Z', read_at: null }];
+      state.alerts = [{ id: 'duel', opponent: 'Rival QA', character: 'Liora', level: 5, outcome: 'win', finishedAt: '2026-12-14T16:00:00Z' }];
+      const notify = type => { for (const socket of state.sockets) socket.send(JSON.stringify({ type, data: {} })); };
+      notify('NOTIFICATIONS_CHANGED'); notify('ARENA_ALERTS_CHANGED');
+      const dialog = page.getByRole('dialog', { name: 'Notificações' });
+      await page.getByRole('button', { name: '2 avisos não lidos' }).waitFor();
+      assert.equal(await page.locator('.home-honors a').getAttribute('href'), '/profile/paper-other');
+      await page.getByRole('button', { name: 'Notificações, 2 não lidas' }).click();
+      await dialog.getByText('Sua inscrição foi aprovada.').waitFor();
+      assert.match(await dialog.locator('li').first().innerText(), /Liora · Arena/);
+      await audit(page, 'notification center');
+      await page.screenshot({ path: path.join(output, 'inbox.png') });
+      await page.setViewportSize({ width: 360, height: 800 });
+      await page.screenshot({ path: path.join(output, 'inbox-mobile.png'), animations: 'disabled' });
+      await noOverflow(page, 'mobile notification center');
+      await audit(page, 'mobile notification center');
+      await dialog.getByRole('button', { name: 'Arena', exact: true }).click();
+      assert.equal(await dialog.locator('li').count(), 1);
+      await dialog.getByRole('button', { name: 'Marcar como lida' }).click();
+      await dialog.getByText('Lida', { exact: true }).waitFor();
+      await dialog.getByRole('button', { name: 'Não lidas (1)' }).click();
+      await dialog.getByRole('link', { name: 'Ver missão' }).click();
+      await dialog.waitFor({ state: 'detached' });
+      await page.getByRole('button', { name: 'Notificações, 0 não lidas' }).waitFor();
+      await page.getByRole('button', { name: /Notificações do quadro/ }).click();
+      await dialog.getByText('Lida', { exact: true }).waitFor();
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'detached' });
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      state.notifications = []; state.alerts = [];
+      await go(page);
+    });
+    await test('upcoming session, recommendation fallback, and independent inbox errors', async () => {
+      const [suggested, session] = initialMissions();
+      state.missions = [suggested, { ...session, status: 'OPEN', datetime: '2099-08-11T23:00:00Z' }];
+      state.failPath = '/notifications';
+      await go(page);
+      const intro = page.locator('.home-intro');
+      await intro.getByText(/20:00 .*Brasília/).waitFor();
+      assert.match(await intro.innerText(), /Sua próxima mesa/);
+      state.missions = [suggested];
+      for (const socket of state.sockets) socket.send(JSON.stringify({ type: 'MISSION_UPDATED', data: { id: session.id } }));
+      await intro.getByText(suggested.title, { exact: true }).waitFor();
+      assert.match(await intro.innerText(), /Há uma vaga para Liora/);
+      await page.getByRole('button', { name: /^Notificações,/ }).click();
+      const dialog = page.getByRole('dialog', { name: 'Notificações' });
+      const retry = dialog.getByRole('button', { name: 'Tentar novamente' });
+      await retry.waitFor();
+      state.failPath = '';
+      await retry.click();
+      await dialog.getByText('Nenhuma notificação por aqui.').waitFor();
+      await page.keyboard.press('Escape');
+      state.missions = initialMissions();
+      await go(page);
     });
     await test('all seven affinity preferences remain usable on the light home', async () => {
       for (const [id, name] of [['nimrod', 'NIMROD'], ['fire', 'Fogo'], ['water', 'Água'], ['earth', 'Terra'], ['air', 'Ar'], ['light', 'Luz'], ['shadow', 'Sombra']]) {

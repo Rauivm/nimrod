@@ -3,6 +3,8 @@ import { Button, StatePanel } from '../components/ui.jsx';
 import { CreateMissionModal } from '../components/CreateMissionModal.jsx';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { api } from '../lib/api.js';
+import { useNotifications } from '../contexts/NotificationContext.jsx';
+import { useAuth } from '../contexts/AuthContext.jsx';
 import { useWs } from '../contexts/WsContext.jsx';
 import { useExperience } from '../contexts/ExperienceContext.jsx';
 import { PostCard, PostComposer } from '../components/PostCard.jsx';
@@ -13,14 +15,25 @@ import { hubConfig } from '../features/social-hub/config/hubConfig';
 import '../styles/home-paper.css';
 import { OnlinePlayersPanel } from '../components/OnlinePlayersPanel.jsx';
 import { CalendarWidget } from '../components/CalendarWidget.jsx';
-import { ChevronDown, ChevronUp, Plus, ArrowRight, Sword, UserRound, Coffee } from 'lucide-react';
+import { ChevronDown, ChevronUp, Plus, ArrowRight, Sword, UserRound, Coffee, Medal, Bell } from 'lucide-react';
 
 const POSTS_PAGE_SIZE = 20;
 const MISSIONS_PAGE_SIZE = 12;
 
 export default function HomePage() {
   const { chooseMode } = useExperience();
-  const { on } = useWs();
+  const { on, connected } = useWs();
+  const { user } = useAuth();
+  const { unread, open } = useNotifications();
+  const [highlights, setHighlights] = useState([]);
+  useEffect(() => {
+    let active = true;
+    api.get('/arena/community/highlights').then(rows => {
+      if (active && Array.isArray(rows)) setHighlights(rows);
+    }).catch(() => { /* Optional widget, independent of the feed. */ });
+    return () => { active = false; };
+  }, []);
+  const missionRequest = useRef(0);
   const [posts, setPosts] = useState([]);
   const postsRef = useRef([]);
   const [missions, setMissions] = useState([]);
@@ -48,49 +61,53 @@ export default function HomePage() {
   }, []);
 
   const loadMissions = useCallback(async () => {
+    const version = ++missionRequest.current;
     setLoadingMissions(true);
-    try { const data = await api.get(`/missions?status=OPEN,CLOSED,RUNNING,PAUSED&limit=${MISSIONS_PAGE_SIZE}`); setMissions(data); setMissionsError(''); }
-    catch (error) { setMissionsError(error.message); }
-    finally { setLoadingMissions(false); }
+    try {
+      const rows = await api.get('/missions?view=home&status=OPEN,CLOSED,RUNNING,PAUSED&limit=' + MISSIONS_PAGE_SIZE);
+      if (version !== missionRequest.current) return;
+      setMissions(rows);
+      setMissionsError('');
+    } catch (error) {
+      if (version === missionRequest.current) setMissionsError(error.message);
+    } finally {
+      if (version === missionRequest.current) setLoadingMissions(false);
+    }
   }, []);
 
-  useEffect(() => { loadPosts(); loadMissions(); }, [loadPosts, loadMissions]);
+  useEffect(() => { loadPosts(); }, [loadPosts]);
+  useEffect(() => {
+    // Changes can move a mission across the page boundary. Re-rank on the server.
+    let timer;
+    const schedule = () => {
+      clearTimeout(timer);
+      timer = setTimeout(loadMissions, 150);
+    };
+    const visible = () => { if (document.visibilityState === 'visible') schedule(); };
+    const off = ['MISSION_CREATED', 'MISSION_UPDATED', 'MISSION_DELETED'].map(type => on(type, schedule));
+    off.push(on('CHARACTER_UPDATED', event => { if (event.userId === user?.id) schedule(); }));
+    document.addEventListener('visibilitychange', visible);
+    const interval = setInterval(visible, connected ? 300000 : 30000);
+    void loadMissions();
+    return () => {
+      clearInterval(interval);
+      clearTimeout(timer);
+      off.forEach(fn => fn());
+      document.removeEventListener('visibilitychange', visible);
+    };
+  }, [on, connected, loadMissions, user?.id]);
 
   const handlePostDeleted = useCallback(({ postId, parentId }) => {
     if (!parentId) setPosts(prev => prev.filter(p => p.id !== postId));
   }, []);
 
   useEffect(() => {
-    const upsertOpenMission = (mission) => {
-      if (!mission?.id) return;
-      const visible = ['OPEN', 'CLOSED', 'RUNNING', 'PAUSED'].includes(mission.status);
-      setMissions(prev => {
-        const idx = prev.findIndex(m => m.id === mission.id);
-        if (idx === -1) return visible ? [mission, ...prev] : prev;
-        if (!visible) return prev.filter(m => m.id !== mission.id);
-        const next = [...prev]; next[idx] = mission; return next;
-      });
-    };
     const offPostCreated = on('POST_CREATED', (post) => {
       if (!post?.parentId) setPosts(prev => prev.some(p => p.id === post.id) ? prev : [post, ...prev]);
     });
     const offPostDeleted = on('POST_DELETED', handlePostDeleted);
-    const hydrate=async ({id})=>{try{upsertOpenMission(await api.get(`/missions/${id}`));}catch{/* Keep current board and retry on next update. */}};
-    const offMissionCreated = on('MISSION_CREATED', hydrate);
-    const offMissionUpdated = on('MISSION_UPDATED', hydrate);
-    const offMissionDeleted = on('MISSION_DELETED', ({ missionId }) => {
-      setMissions(prev => prev.filter(m => m.id !== missionId));
-    });
-    return () => { offPostCreated(); offPostDeleted(); offMissionCreated(); offMissionUpdated(); offMissionDeleted(); };
+    return () => { offPostCreated(); offPostDeleted(); };
   }, [on, handlePostDeleted]);
-
-  const handleMissionCreated = useCallback((mission) => {
-    if (!mission?.id) return;
-    setMissions(prev => {
-      const next = prev.filter(m => m.id !== mission.id);
-      return ['OPEN','CLOSED','RUNNING','PAUSED'].includes(mission.status) ? [mission, ...next] : next;
-    });
-  }, []);
 
   const handlePostCreated = useCallback((post, replaceId, remove = false) => {
     if (remove && replaceId) {
@@ -109,31 +126,50 @@ export default function HomePage() {
     [missions, missionsExpanded],
   );
 
+  const next = missions.find(m => m.confirmed && (m.status === 'RUNNING' || Date.parse(m.datetime) >= Date.now()));
+  const recommended = missions.find(m => m.recommended_character);
+  const participant = next?.participants?.find(p => p.userId === user?.id && p.characterId);
+  const playerName = user?.displayName || user?.name || 'aventureiro';
+
   return <div className="home-root">
     <header className="home-welcome">
       <div className="home-welcome-copy">
-        <p className="home-eyebrow">Nosso ponto de encontro</p>
-        <h1>Oi, turma. Bora jogar?</h1>
-        <p className="home-intro">As aventuras, os personagens e as conversas da nossa mesa, tudo por aqui.</p>
+        <div className="home-day-heading">
+          <p className="home-eyebrow">Seu diário de aventuras</p>
+          {unread > 0 && <button onClick={() => open('unread')}><Bell size={13} aria-hidden="true" />
+            {unread === 1 ? '1 aviso não lido' : unread + ' avisos não lidos'}
+          </button>}
+        </div>
+        <h1>Olá, {playerName}!</h1>
+        {next ? <p className="home-intro">
+          {next.status === 'RUNNING' ? 'Mesa em andamento' : 'Sua próxima mesa'} · <Link to={'/missions#mission-' + next.id}>{next.title}</Link>
+          {next.status !== 'RUNNING' && <time dateTime={next.datetime}>{new Date(next.datetime).toLocaleString('pt-BR', {
+            weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo',
+          })} (Brasília)</time>}
+          {(next.gm_id === user?.id || participant) && <span className="home-seat">{next.gm_id === user?.id
+            ? 'Você narra esta aventura' : [participant.characterName, participant.level != null && 'Nível ' + participant.level].filter(Boolean).join(' · ')}</span>}
+        </p> : recommended ? <p className="home-intro">
+          Há uma vaga para {recommended.recommended_character} em <Link to={'/missions#mission-' + recommended.id}>{recommended.title}</Link>.
+        </p> : <p className="home-intro">Confira as aventuras da turma ou passe na taverna para combinar a próxima mesa.</p>}
         <nav className="home-shortcuts" aria-label="Acesso rápido">
           <Link to="/missions"><Sword size={18} aria-hidden="true" />Ver missões</Link>
           <Link to="/profile"><UserRound size={18} aria-hidden="true" />Meus personagens</Link>
           <Link to={hubConfig.routes.html5} onClick={() => chooseMode('game')}><Coffee size={18} aria-hidden="true" />Passar na taverna</Link>
         </nav>
       </div>
-      <div className="arena-home-feature"><HomeMapArtwork /><ArenaHomeResults /></div>
+      <HomeMapArtwork />
     </header>
 
     <div className="home-main">
       <section className="home-adventures" aria-labelledby="home-adventures-title">
         <div className="home-section-heading">
-          <div><h2 id="home-adventures-title">Próximas aventuras</h2><p>Missões e avisos que a turma está preparando.</p></div>
+          <div><h2 id="home-adventures-title">Próximas aventuras</h2><p>Suas mesas primeiro, depois as oportunidades para seus personagens.</p></div>
           <Button className="home-create-mission" onClick={() => setShowCreateMission(true)}><Plus size={16} aria-hidden="true" />Nova missão</Button>
         </div>
         {missionsError && <StatePanel kind="error" title="Não foi possível atualizar as missões" action={<Button onClick={loadMissions}>Tentar novamente</Button>}>{missionsError}</StatePanel>}
         {loadingMissions && !missions.length ? <div className="home-missions-loading" role="status"><span className="sr-only">Carregando aventuras…</span><div className="skeleton" /><div className="skeleton" /></div>
           : !missions.length && !missionsError ? <StatePanel title="A próxima aventura ainda está por vir">Quando alguém publicar uma missão ou um aviso, vai aparecer aqui.</StatePanel>
-          : <div className="home-mission-list" id="home-mission-list">{visibleMissions.map(mission => <HomeMissionSummary key={mission.id} mission={mission} />)}</div>}
+          : <div className="home-mission-list" id="home-mission-list">{visibleMissions.map(mission => <HomeMissionSummary key={mission.id} mission={mission} userId={user?.id} />)}</div>}
         <div className="home-adventures-footer">
           <Link to="/missions">Ver o mural completo<ArrowRight size={16} aria-hidden="true" /></Link>
           {missions.length > 2 && <Button variant="ghost" aria-expanded={missionsExpanded} aria-controls="home-mission-list" onClick={() => setMissionsExpanded(value => !value)}>
@@ -141,6 +177,8 @@ export default function HomePage() {
           </Button>}
         </div>
       </section>
+
+      <ArenaHomeResults />
 
       <section className="home-conversations" aria-labelledby="home-conversations-title">
         <div className="home-section-heading"><div><h2 id="home-conversations-title">O que rolou por aqui</h2><p>Histórias da sessão, ideias soltas ou só um oi pra turma.</p></div></div>
@@ -157,12 +195,20 @@ export default function HomePage() {
 
     <aside className="home-sidebar" aria-label="Por aqui no Nimrod">
       <OnlinePlayersPanel title="Quem está por aqui" />
+      {highlights.length > 0 && <section className="home-honors" aria-labelledby="home-honors-title">
+        <h2 id="home-honors-title">Conquistas da turma</h2>
+        <ul>{highlights.map(h => <li key={h.userId}>
+          <Medal size={22} aria-hidden="true" />
+          <div><Link to={'/profile/' + h.userId}>{h.character}</Link><span>{h.name}</span></div>
+          <time dateTime={h.earnedAt}>{new Date(h.earnedAt).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', timeZone: 'America/Sao_Paulo' })}</time>
+        </li>)}</ul>
+      </section>}
       <CalendarWidget />
       <section className="home-tavern-card" aria-labelledby="home-tavern-title">
         <TavernDoorArtwork />
         <div><h2 id="home-tavern-title">Um lugar na taverna</h2><p>Entre com seu personagem e encontre a turma.</p><Link to={hubConfig.routes.html5} onClick={() => chooseMode('game')}>Entrar na taverna<ArrowRight size={16} aria-hidden="true" /></Link></div>
       </section>
     </aside>
-    {showCreateMission && <CreateMissionModal onClose={() => setShowCreateMission(false)} onCreated={handleMissionCreated} />}
+    {showCreateMission && <CreateMissionModal onClose={() => setShowCreateMission(false)} onCreated={loadMissions} />}
   </div>;
 }

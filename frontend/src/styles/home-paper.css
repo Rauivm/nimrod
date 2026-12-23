@@ -45,6 +45,33 @@
 .home-root h1 { font: 600 clamp(1.8rem, 2.65vw, 2.7rem)/1.15 var(--font-display); letter-spacing: -.045em; color: var(--text); text-wrap: balance; }
 .home-root .home-intro { font-size: .9375rem; line-height: 1.7; color: var(--text-muted); margin-top: .75rem; max-width: 38rem; }
 .home-root .home-map-art { color: #9c783f; width: 10.5rem; flex-shrink: 0; }
+.home-root .home-welcome-copy, .home-root .home-match { overflow-wrap: anywhere; }
+.home-root .home-day-heading { display: flex; align-items: center; gap: .5rem 1rem; flex-wrap: wrap; margin-bottom: .65rem; }
+.home-root .home-day-heading p { margin: 0; }
+.home-root .home-day-heading button {
+  display: inline-flex; gap: .4rem; align-items: center; padding: .35rem .65rem;
+  color: #80351d; background: #f3e1d1; border: 1px solid #d9bca4;
+  font: 600 .75rem var(--font-body); border-radius: 1rem; cursor: pointer;
+}
+.home-root .home-day-heading button:hover { background: #edd2bd; }
+.home-root .home-seat { display: block; font-size: .85rem; }
+.home-root .home-honors { min-width: 0; padding: 1.2rem; border: 1px solid var(--border); border-radius: .65rem; background: var(--bg-card); }
+.home-root .home-honors h2 { font-size: 1.3rem; }
+.home-honors ul { margin: .5rem 0 0; padding: 0; list-style: none; }
+.home-honors li { display: flex; gap: .65rem; padding: .8rem 0; align-items: center; overflow-wrap: anywhere; font-size: .85rem; }
+.home-honors li + li { border-top: 1px solid var(--border); }
+.home-honors li:last-child { padding-bottom: 0; }
+.home-honors svg { flex-shrink: 0; color: #916127; }
+.home-honors a { font-weight: 600; text-decoration: underline; text-underline-offset: .16rem; }
+.home-honors span { display: block; margin-top: .25rem; color: var(--text-muted); }
+.home-honors time { margin-left: auto; white-space: nowrap; font-size: .73rem; color: var(--text-muted); }
+.home-root .home-intro a { color: var(--gold); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.home-root .home-intro time { display: block; font-size: .85rem; }
+.home-root .home-match { color: var(--gold); font-weight: 600; }
+.home-root .arena-home-results { margin-top: 0; padding: 1.2rem; }
+.home-root .arena-home-results h2 { margin-bottom: .75rem; }
+.home-root .arena-home-results li { padding: .75rem 0 0; font-size: .9rem; }
+.home-root .arena-home-results .arena-actions { align-items: center; font-size: .8rem; gap: .4rem .9rem; }
 .home-root .home-shortcuts { border: 0; padding: .85rem 0 0; gap: .25rem 1.25rem; }
 .home-root .home-shortcuts a { gap: .5rem; font-size: .8125rem; font-weight: 600; color: var(--gold); text-decoration: underline; text-underline-offset: 4px; }
 .app-workspace .home-root .home-main { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; gap: 2rem; min-width: 0; }

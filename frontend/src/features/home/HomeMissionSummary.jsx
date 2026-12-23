@@ -2,8 +2,9 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight, CalendarDays, Compass, Megaphone, UserRound } from 'lucide-react';
 import { MISSION_STATUSES, registrationSummary } from '../../lib/missionPresentation.js';
 
-export default function HomeMissionSummary({ mission }) {
-  const registration = registrationSummary(mission);
+export default function HomeMissionSummary({ mission, userId }) {
+  const registration = mission.gm_id && mission.gm_id === userId
+    ? { label: 'Você narra', tone: 'info' } : registrationSummary(mission);
   const notice = mission.kind === 'NOTICE';
   const Icon = notice ? Megaphone : Compass;
   const date = mission.datetime ? new Date(mission.datetime) : null;
@@ -19,6 +20,7 @@ export default function HomeMissionSummary({ mission }) {
     <div className="home-mission-copy">
       <div className="home-mission-labels">
         <span className={`home-status home-status-${registration.tone}`}>{registration.label}</span>
+        {mission.recommended_character && <span className="home-match">Para {mission.recommended_character}</span>}
         {!notice && <span className="home-mission-stage">{MISSION_STATUSES[mission.status] || mission.status}</span>}
       </div>
       <h3><Link to={destination}>{mission.title}</Link></h3>
