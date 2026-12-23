@@ -80,9 +80,31 @@ export async function updateShowcase(userId,ids,db={query}){
   return {featured:ids};
 }
 
-export async function opponentAlerts(userId,db={query}){
+// Only profile-visible achievements. Never return game reports or the GM's reason.
+export async function recentHighlights(userId) {
+  const {rows} = await query(`
+    SELECT * FROM (
+      SELECT DISTINCT ON (c.user_id) c.user_id AS "userId", c.name AS character,
+        b.code, b.earned_at AS "earnedAt"
+      FROM arena_badges b
+      JOIN player_characters c ON c.id=b.character_id
+      LEFT JOIN arena_profile_showcases s ON s.user_id=c.user_id
+      WHERE c.user_id<>$1 AND b.revoked_at IS NULL AND b.earned_at >= now() - interval '30 days'
+        AND (s.user_id IS NULL OR concat(c.id,':',b.code,':',b.season_id) = ANY(s.badge_ids))
+      ORDER BY c.user_id,b.earned_at DESC,b.code,c.id
+    ) recent ORDER BY "earnedAt" DESC,"userId" LIMIT 3
+  `, [userId]);
+  return rows.flatMap(({code, ...row}) => {
+    const badge = badgeDefinition(code);
+    return badge ? [{ ...row, name: badge.name }] : [];
+  });
+}
+
+export async function opponentAlerts(userId,db={query},inbox=false){
   const {rows}=await db.query(`
     SELECT m.id, COALESCE((m.snapshots->own.slot->'profile'->>'level')::int,m.level) AS level, (m.request_data->>'mode'='free-regulation' AND NOT (m.request_data ? 'tournamentId') AND m.result->>'winner'=rival.slot::text) AS "canRematch", m.finished_at AS "finishedAt",
+      ${inbox ? `d.match_id IS NOT NULL AS seen,
+        (count(*) FILTER (WHERE d.match_id IS NULL) OVER ())::int AS unread_count,` : ''}
       COALESCE(m.snapshots->own.slot->'profile'->>'name',c.name) AS character,
       COALESCE(m.snapshots->rival.slot->'profile'->>'name',op.name) AS opponent,
       CASE WHEN m.result->'winner'='null'::jsonb THEN 'draw'
@@ -92,11 +114,12 @@ export async function opponentAlerts(userId,db={query}){
     JOIN arena_participants rival ON rival.match_id=m.id AND rival.slot<>own.slot
     JOIN player_characters c ON c.id=own.character_id
     JOIN player_characters op ON op.id=rival.character_id
+    LEFT JOIN arena_home_dismissals d ON d.user_id=$1 AND d.match_id=m.id
     WHERE own.owner_id=$1 AND rival.owner_id IS NOT NULL AND rival.owner_id<>$1 AND m.requester_id<>$1
       AND m.status='completed' AND m.result ? 'winner' AND NOT (m.request_data ?| ARRAY['batchId','automatedTest'])
-      AND NOT EXISTS(SELECT 1 FROM arena_home_dismissals d WHERE d.user_id=$1 AND d.match_id=m.id)
-    ORDER BY m.finished_at DESC NULLS LAST,m.id DESC LIMIT 6
-  `,[userId]);
+      AND ($2 OR d.match_id IS NULL)
+    ORDER BY d.match_id IS NULL DESC,m.finished_at DESC NULLS LAST,m.id DESC LIMIT $3
+  `,[userId,inbox,inbox ? 100 : 6]);
   return rows;
 }
 export async function dismissResult(userId,matchId,db={query}){

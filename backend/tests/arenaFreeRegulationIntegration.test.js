@@ -81,10 +81,26 @@ describe.runIf(Boolean(connection))('Adapted Free Arena: real HTTP, consent, Pos
       const url = '/arena/community/alerts';
       const list = async () => (await req(other, 'GET', url)).json();
       expect(await list()).toContainEqual(expect.objectContaining({ id }));
+      const before = (await req(other, 'GET', url + '?view=inbox')).json();
+      expect(before).toContainEqual(expect.objectContaining({ id, seen: false }));
+      expect(before[0].unread_count).toEqual(before.filter(item => !item.seen).length);
       expect((await req(other, 'POST', url + '/' + id + '/dismiss', {})).statusCode).toBe(200);
       expect(sockets.map(s => s.alerts.length)).toEqual([0, 2, 2, 0]);
       expect(await list()).not.toContainEqual(expect.objectContaining({ id }));
+      const history = (await req(other, 'GET', url + '?view=inbox')).json();
+      expect(history).toContainEqual(expect.objectContaining({ id, seen: true, unread_count: before[0].unread_count - 1 }));
+      expect((await req(gm, 'GET', url + '?view=inbox')).json()).toEqual([]);
     } finally { sockets.forEach(s => s.emit('close')); }
+  });
+  it('limits community highlights to recent profile badges of other players and respects hidden showcases', async () => {
+    await db.query(`INSERT INTO arena_badges(character_id,code,reason) VALUES ($1,'sportsmanship','private text')`, [c2.id]);
+    const url = '/arena/community/highlights';
+    const list = async user => (await req(user, 'GET', url)).json();
+    const visible = (await list(player)).find(item => item.userId === other.id);
+    expect(visible).toEqual({ userId: other.id, character: c2.name, name: 'Espírito esportivo', earnedAt: expect.any(String) });
+    expect((await list(other)).some(item => item.userId === other.id)).toBe(false);
+    await req(other, 'PATCH', '/arena/community/showcase', { ids: [] });
+    expect((await list(player)).some(item => item.userId === other.id)).toBe(false);
   });
   it('matches exact-level active free NPCs through adaptation without editing their original profiles',async()=>{
     await npc(5);await npc(6,['tournament']);expect((await enroll()).statusCode).toBe(409);

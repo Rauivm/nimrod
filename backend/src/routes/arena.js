@@ -10,7 +10,7 @@ import {regulationDefinition} from '../services/arena/regulation/profile.js';
 import {enrollFreeRegulation,setFreeRegulationConsent} from '../services/arena/freeRegulationService.js';
 import {arenaCompetitiveRoutes} from './arenaCompetitive.js';
 import * as arenaV2 from '../services/arena/arenaV2Service.js';
-import {communityHistory,badgeProfile,updateShowcase,opponentAlerts,dismissResult,rematchPair} from '../services/arena/communityService.js';
+import {communityHistory,badgeProfile,updateShowcase,recentHighlights,opponentAlerts,dismissResult,rematchPair} from '../services/arena/communityService.js';
 import {processNextMatch} from '../jobs/arenaWorker.js';
 
 const uuid={type:'string',format:'uuid'};
@@ -51,7 +51,8 @@ export async function arenaRoutes(app) {
     scope:{enum:['all','mine'],default:'all'},result:{enum:['all','decided','draw','cancelled','victory','defeat'],default:'all'},
     opponentType:{enum:['all','pvp','npc'],default:'all'},level:{type:'integer',minimum:0,maximum:20,default:0},q:{type:'string',maxLength:80,default:''},page:{type:'integer',minimum:1,maximum:10000,default:1}
   },[])}},req=>communityHistory(req.user.id,req.query));
-  app.get('/arena/community/alerts',options(),req=>opponentAlerts(req.user.id));
+  app.get('/arena/community/highlights',options(),req=>recentHighlights(req.user.id));
+  app.get('/arena/community/alerts',options(),req=>opponentAlerts(req.user.id, undefined, req.query.view === 'inbox'));
   app.post('/arena/community/alerts/:id/dismiss',{...options(),schema:{params:object({id:uuid})}},req=>dismissResult(req.user.id,req.params.id));
   app.get('/arena/community/rematch/:id',{...options(),schema:{params:object({id:uuid})}},async req=>{
     const {characterId,opponent}=await rematchPair({query},req.user.id,req.params.id);return {characterId,opponent};
