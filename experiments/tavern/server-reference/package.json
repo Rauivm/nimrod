@@ -1,0 +1,18 @@
+{
+  "name": "@nimrod/tavern-server-reference",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Referencia minima do gateway WS autoritativo da Taverna, no stack do Nimrod (Fastify + @fastify/websocket). NAO e um servico standalone — e para ser mesclado no backend real (ver README).",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "fastify": "^4.28.1",
+    "@fastify/websocket": "^10.0.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4",
+    "@types/ws": "^8.5.12"
+  }
+}

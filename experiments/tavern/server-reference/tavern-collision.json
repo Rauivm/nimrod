@@ -1,0 +1,155 @@
+{
+  "mapId": "taverna-do-grifo-dourado-topdown",
+  "imageWidth": 1024,
+  "imageHeight": 1536,
+  "notes": "Mapa recalibrado",
+  "walkableArea": {
+    "type": "polygon",
+    "points": [
+      [0.195, 0.205],
+      [0.805, 0.205],
+      [0.905, 0.235],
+      [0.905, 0.835],
+      [0.875, 0.895],
+      [0.775, 0.905],
+      [0.235, 0.905],
+      [0.205, 0.860],
+      [0.190, 0.700],
+      [0.185, 0.520],
+      [0.185, 0.330]
+    ]
+  },
+  "obstacles": [
+    {
+      "id": "bar-left",
+      "type": "rect",
+      "x": 0.315,
+      "y": 0.155,
+      "width": 0.205,
+      "height": 0.060
+    },
+    {
+      "id": "bar-right",
+      "type": "rect",
+      "x": 0.560,
+      "y": 0.155,
+      "width": 0.205,
+      "height": 0.060
+    },
+    {
+      "id": "piano",
+      "type": "rect",
+      "x": 0.212,
+      "y": 0.328,
+      "width": 0.073,
+      "height": 0.155
+    },
+    {
+      "id": "billiard",
+      "type": "rect",
+      "x": 0.308,
+      "y": 0.639,
+      "width": 0.102,
+      "height": 0.137
+    },
+    {
+      "id": "fireplace",
+      "type": "rect",
+      "x": 0.842,
+      "y": 0.292,
+      "width": 0.055,
+      "height": 0.108
+    },
+    {
+      "id": "t1",
+      "type": "circle",
+      "cx": 0.392,
+      "cy": 0.340,
+      "radius": 0.040
+    },
+    {
+      "id": "t2",
+      "type": "circle",
+      "cx": 0.690,
+      "cy": 0.370,
+      "radius": 0.040
+    },
+    {
+      "id": "t3",
+      "type": "circle",
+      "cx": 0.492,
+      "cy": 0.437,
+      "radius": 0.043
+    },
+    {
+      "id": "t4",
+      "type": "circle",
+      "cx": 0.355,
+      "cy": 0.485,
+      "radius": 0.040
+    },
+    {
+      "id": "t5",
+      "type": "circle",
+      "cx": 0.830,
+      "cy": 0.500,
+      "radius": 0.038
+    },
+    {
+      "id": "t6",
+      "type": "circle",
+      "cx": 0.710,
+      "cy": 0.575,
+      "radius": 0.040
+    },
+    {
+      "id": "t7",
+      "type": "circle",
+      "cx": 0.445,
+      "cy": 0.535,
+      "radius": 0.040
+    },
+    {
+      "id": "t8",
+      "type": "circle",
+      "cx": 0.355,
+      "cy": 0.610,
+      "radius": 0.040
+    },
+    {
+      "id": "t9",
+      "type": "circle",
+      "cx": 0.665,
+      "cy": 0.615,
+      "radius": 0.040
+    },
+    {
+      "id": "t10",
+      "type": "circle",
+      "cx": 0.760,
+      "cy": 0.690,
+      "radius": 0.040
+    },
+    {
+      "id": "t11",
+      "type": "circle",
+      "cx": 0.615,
+      "cy": 0.775,
+      "radius": 0.040
+    },
+    {
+      "id": "t12",
+      "type": "circle",
+      "cx": 0.805,
+      "cy": 0.810,
+      "radius": 0.040
+    },
+    {
+      "id": "t13",
+      "type": "circle",
+      "cx": 0.355,
+      "cy": 0.845,
+      "radius": 0.040
+    }
+  ]
+}
