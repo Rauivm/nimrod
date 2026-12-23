@@ -399,7 +399,7 @@ function ReplyComposer({ parentId, onSubmit, onCancel }) {
 
 // ── PostComposer ──────────────────────────────────────────────────────────────
 // Agora carrega os personagens do usuário e exibe um seletor acima do textarea.
-export function PostComposer({ onPost }) {
+export function PostComposer({ onPost, placeholder }) {
   const notify = useToast();
   const { user } = useAuth();
   const [content, setContent]         = useState('');
@@ -494,11 +494,11 @@ export function PostComposer({ onPost }) {
         aria-label="Escrever uma publicação"
         value={content}
         onChange={e => setContent(e.target.value)}
-        placeholder={
+        placeholder={placeholder ?? (
           characterId
             ? `O que ${characters.find(c => c.id === characterId)?.name ?? 'seu personagem'} faz?`
             : 'O que aconteceu na aventura?'
-        }
+        )}
         maxLength={500}
         onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submit(); }}
         rows={3}

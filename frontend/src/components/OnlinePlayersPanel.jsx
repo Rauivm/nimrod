@@ -71,7 +71,7 @@ function RoleMenu({ player, onPromoted }) {
   );
 }
 
-export function OnlinePlayersPanel() {
+export function OnlinePlayersPanel({ title = 'Jogadores Online' }) {
   const { user } = useAuth();
   const { on, connected } = useWs();
   const [players, setPlayers] = useState([]);
@@ -102,7 +102,7 @@ export function OnlinePlayersPanel() {
   return (
     <aside className="op-panel">
       <div className="op-header">
-        <span className="op-title">Jogadores Online</span>
+        <h2 className="op-title">{title}</h2>
         <span className="op-count">{players.length}</span>
       </div>
 

@@ -1,46 +1,37 @@
 import { Link } from 'react-router-dom';
-import { PageHeader, Button, StatePanel } from '../components/ui.jsx';
+import { Button, StatePanel } from '../components/ui.jsx';
 import { CreateMissionModal } from '../components/CreateMissionModal.jsx';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { api } from '../lib/api.js';
 import { useWs } from '../contexts/WsContext.jsx';
-import { useAuth } from '../contexts/AuthContext.jsx';
+import { useExperience } from '../contexts/ExperienceContext.jsx';
 import { PostCard, PostComposer } from '../components/PostCard.jsx';
-import { MissionPoster } from '../components/MissionPoster.jsx';
+import ArenaHomeResults from '../modules/arena/ArenaHomeResults.jsx';
+import HomeMissionSummary from '../features/home/HomeMissionSummary.jsx';
+import { HomeMapArtwork, TavernDoorArtwork } from '../features/home/HomeArtwork.jsx';
+import { hubConfig } from '../features/social-hub/config/hubConfig';
+import '../styles/home-paper.css';
 import { OnlinePlayersPanel } from '../components/OnlinePlayersPanel.jsx';
 import { CalendarWidget } from '../components/CalendarWidget.jsx';
-import { ChevronDown, ChevronUp, Plus, Layers } from 'lucide-react';
+import { ChevronDown, ChevronUp, Plus, ArrowRight, Sword, UserRound, Coffee } from 'lucide-react';
 
 const POSTS_PAGE_SIZE = 20;
 const MISSIONS_PAGE_SIZE = 12;
 
-// ── Board theme: persisted to localStorage ────────────────────────────────────
-function useBoardTheme() {
-  const [theme, setTheme] = useState(() => {
-    try { return localStorage.getItem('boardTheme') || 'wood'; } catch { return 'wood'; }
-  });
-  const toggle = () => setTheme(t => {
-    const next = t === 'wood' ? 'neutral' : 'wood';
-    try { localStorage.setItem('boardTheme', next); } catch {}
-    return next;
-  });
-  return [theme, toggle];
-}
-
 export default function HomePage() {
-  const { user } = useAuth();
+  const { chooseMode } = useExperience();
   const { on } = useWs();
   const [posts, setPosts] = useState([]);
   const postsRef = useRef([]);
   const [missions, setMissions] = useState([]);
   const [postsError, setPostsError] = useState('');
   const [missionsError, setMissionsError] = useState('');
+  const [loadingMissions, setLoadingMissions] = useState(true);
   const [loadingPosts, setLoadingPosts] = useState(true);
   const [loadingMorePosts, setLoadingMorePosts] = useState(false);
   const [hasMorePosts, setHasMorePosts] = useState(false);
   const [missionsExpanded, setMissionsExpanded] = useState(false);
   const [showCreateMission, setShowCreateMission] = useState(false);
-  const [boardTheme, toggleBoardTheme] = useBoardTheme();
 
   useEffect(() => { postsRef.current = posts; }, [posts]);
 
@@ -57,8 +48,10 @@ export default function HomePage() {
   }, []);
 
   const loadMissions = useCallback(async () => {
+    setLoadingMissions(true);
     try { const data = await api.get(`/missions?status=OPEN,CLOSED,RUNNING,PAUSED&limit=${MISSIONS_PAGE_SIZE}`); setMissions(data); setMissionsError(''); }
     catch (error) { setMissionsError(error.message); }
+    finally { setLoadingMissions(false); }
   }, []);
 
   useEffect(() => { loadPosts(); loadMissions(); }, [loadPosts, loadMissions]);
@@ -117,216 +110,61 @@ export default function HomePage() {
     () => missionsExpanded ? missions : missions.slice(0, 2),
     [missions, missionsExpanded],
   );
-  const isWood = boardTheme === 'wood';
 
-  return (
-    <div className="home-root">
-      <div className="home-welcome"><PageHeader eyebrow="Seu ponto de encontro" title={`Boas-vindas, ${user?.displayName || user?.name || 'aventureiro'}`} description="Reencontre seu grupo, compartilhe histórias e descubra o que o próximo capítulo reserva." /><nav className="home-shortcuts" aria-label="Acesso rápido"><Link to="/missions">Encontrar uma missão →</Link><Link to="/profile">Meus personagens →</Link><Link to="/calendar">Calendário do mundo →</Link></nav></div>
-
-      {/* ── Main column ─────────────────────────────────── */}
-      <div className="home-main">
-        {missionsError && <StatePanel kind="error" title="Não foi possível atualizar as missões" action={<Button onClick={loadMissions}>Tentar novamente</Button>}>{missionsError}</StatePanel>}
-
-        {/* ── Quadro de Avisos ──────────────────────────── */}
-        {missions.length > 0 && (
-          <section className={`missions-panel ${isWood ? 'board-bronze' : 'board-graphite'}`}>
-
-            <div className="section-header">
-              <h2 className={`section-title ${isWood ? 'section-title-wood' : ''}`}>
-                📋 Quadro de Avisos
-              </h2>
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                {/* Theme toggle */}
-                <button
-                  onClick={toggleBoardTheme}
-                  className="theme-toggle-btn"
-                  title={isWood ? 'Usar acabamento grafite' : 'Usar acabamento bronze'}
-                >
-                  <Layers size={11} />
-                  {isWood ? 'Grafite' : 'Bronze'}
-                </button>
-                {(
-                  <button onClick={() => setShowCreateMission(true)} className="create-btn">
-                    <Plus size={13} /> Nova Missão
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="home-poster-grid">
-              {visibleMissions.map(m => (
-                <MissionPoster compact key={m.id} mission={m} onUpdate={handleMissionCreated} />
-              ))}
-            </div>
-
-            <Link className="home-board-link" to="/missions">Explorar o Quadro de Avisos →</Link>
-            {missions.length > 2 && (
-              <button onClick={() => setMissionsExpanded(v => !v)} className={`expand-btn ${isWood ? 'expand-btn-wood' : ''}`}>
-                {missionsExpanded
-                  ? <><ChevronUp size={13} /> Recolher</>
-                  : <><ChevronDown size={13} /> Ver todas ({missions.length})</>
-                }
-              </button>
-            )}
-          </section>
-        )}
-
-        {/* Feed */}
-        <section>
-          <div className="section-header">
-            <h2 className="section-title">📜 Taverna</h2>
-            {missions.length === 0 && (
-              <button onClick={() => setShowCreateMission(true)} className="create-btn">
-                <Plus size={13} /> Nova Missão
-              </button>
-            )}
-          </div>
-
-          <PostComposer onPost={handlePostCreated} />
-          {postsError && <StatePanel kind="error" title="Não foi possível atualizar a comunidade" action={<Button onClick={() => loadPosts()}>Tentar novamente</Button>}>{postsError}</StatePanel>}
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '16px' }}>
-            {loadingPosts ? (
-              [1, 2, 3].map(i => <div key={i} className="skeleton" style={{ height: '100px' }} />)
-            ) : posts.length === 0 && !postsError ? (
-              <div className="empty-state">
-                <span>A taverna está silenciosa...</span>
-                <span style={{ fontSize: '13px', color: 'var(--text-faint)' }}>Seja o primeiro a postar!</span>
-              </div>
-            ) : (
-              posts.map(p => <PostCard key={p.id} post={p} onUpdate={loadPosts} />)
-            )}
-          </div>
-          {!loadingPosts && hasMorePosts && (
-            <button className="load-more-btn" onClick={() => loadPosts({ append: true })} disabled={loadingMorePosts}>
-              {loadingMorePosts ? 'Carregando...' : 'Carregar mais'}
-            </button>
-          )}
-        </section>
+  return <div className="home-root">
+    <header className="home-welcome">
+      <div className="home-welcome-copy">
+        <p className="home-eyebrow">Nosso ponto de encontro</p>
+        <h1>Oi, turma. Bora jogar?</h1>
+        <p className="home-intro">As aventuras, os personagens e as conversas da nossa mesa, tudo por aqui.</p>
+        <nav className="home-shortcuts" aria-label="Acesso rápido">
+          <Link to="/missions"><Sword size={18} aria-hidden="true" />Ver missões</Link>
+          <Link to="/profile"><UserRound size={18} aria-hidden="true" />Meus personagens</Link>
+          <Link to={hubConfig.routes.html5} onClick={() => chooseMode('game')}><Coffee size={18} aria-hidden="true" />Passar na taverna</Link>
+        </nav>
       </div>
+      <div className="arena-home-feature"><HomeMapArtwork /><ArenaHomeResults /></div>
+    </header>
 
-      {/* ── Sidebar ─────────────────────────────────────── */}
-      <aside className="home-sidebar">
-        <OnlinePlayersPanel />
-        <CalendarWidget />
-      </aside>
+    <div className="home-main">
+      <section className="home-adventures" aria-labelledby="home-adventures-title">
+        <div className="home-section-heading">
+          <div><h2 id="home-adventures-title">Próximas aventuras</h2><p>Missões e avisos que a turma está preparando.</p></div>
+          <Button className="home-create-mission" onClick={() => setShowCreateMission(true)}><Plus size={16} aria-hidden="true" />Nova missão</Button>
+        </div>
+        {missionsError && <StatePanel kind="error" title="Não foi possível atualizar as missões" action={<Button onClick={loadMissions}>Tentar novamente</Button>}>{missionsError}</StatePanel>}
+        {loadingMissions && !missions.length ? <div className="home-missions-loading" role="status"><span className="sr-only">Carregando aventuras…</span><div className="skeleton" /><div className="skeleton" /></div>
+          : !missions.length && !missionsError ? <StatePanel title="A próxima aventura ainda está por vir">Quando alguém publicar uma missão ou um aviso, vai aparecer aqui.</StatePanel>
+          : <div className="home-mission-list" id="home-mission-list">{visibleMissions.map(mission => <HomeMissionSummary key={mission.id} mission={mission} />)}</div>}
+        <div className="home-adventures-footer">
+          <Link to="/missions">Ver o mural completo<ArrowRight size={16} aria-hidden="true" /></Link>
+          {missions.length > 2 && <Button variant="ghost" aria-expanded={missionsExpanded} aria-controls="home-mission-list" onClick={() => setMissionsExpanded(value => !value)}>
+            {missionsExpanded ? <><ChevronUp size={16} aria-hidden="true" />Recolher resumo</> : <><ChevronDown size={16} aria-hidden="true" />Mostrar mais ({missions.length - 2})</>}
+          </Button>}
+        </div>
+      </section>
 
-      {showCreateMission && (
-        <CreateMissionModal onClose={() => setShowCreateMission(false)} onCreated={handleMissionCreated} />
-      )}
-
-      <style>{`
-        .home-root {
-          display: grid;
-          grid-template-columns: 1fr 260px;
-          gap: 24px;
-          align-items: start;
-          max-width: 1020px;
-          margin: 0 auto;
-        }
-        .home-main { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
-        .home-sidebar { min-width: 0; display: flex; flex-direction: column; gap: 16px;}
-
-        /* ── Poster grid ─────────────────────────────────── */
-        .home-poster-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-          gap: 32px 20px;
-          padding: 16px 8px 8px;
-          /* Extra vertical space so rotated cards don't clip */
-          overflow: visible;
-        }
-
-        /* ── Board header ────────────────────────────────── */
-        .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; position: relative; z-index: 2; }
-        .section-title { font-family: var(--font-display); font-size: 15px; color: var(--gold); letter-spacing: 2px; text-transform: uppercase; }
-        /* Wood mode: title looks like carved/branded text */
-        .section-title-wood {
-          color: #e8c870;
-          text-shadow: 0 1px 3px rgba(0,0,0,0.8), 0 -1px 0 rgba(0,0,0,0.5);
-        }
-
-        /* ── Nails ───────────────────────────────────────── */
-        .board-nail {
-          position: absolute;
-          width: 14px; height: 14px;
-          border-radius: 50%;
-          background: radial-gradient(circle at 35% 35%, #c8a860, #6a4a10 50%, #3a2808 100%);
-          box-shadow: 0 1px 3px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.15);
-          z-index: 3;
-        }
-        .board-nail-tl { top: 12px; left: 12px; }
-        .board-nail-tr { top: 12px; right: 12px; }
-        .board-nail-bl { bottom: 12px; left: 12px; }
-        .board-nail-br { bottom: 12px; right: 12px; }
-
-        /* ── Theme toggle button ─────────────────────────── */
-        .theme-toggle-btn {
-          display: flex; align-items: center; gap: 5px;
-          background: rgba(0,0,0,0.25);
-          color: var(--text-muted);
-          font-family: var(--font-display); font-size: 10px; font-weight: 600;
-          letter-spacing: 0.8px; text-transform: uppercase;
-          padding: 5px 10px; border-radius: var(--radius);
-          border: 1px solid rgba(255,255,255,0.08);
-          transition: all 0.15s;
-        }
-        .theme-toggle-btn:hover { color: var(--gold); border-color: var(--gold-dim); background: rgba(0,0,0,0.4); }
-
-        /* ── Create button ───────────────────────────────── */
-        .create-btn {
-          display: flex; align-items: center; gap: 5px;
-          background: var(--crimson); color: #f0d0d0;
-          font-family: var(--font-display); font-size: 11px; font-weight: 600;
-          letter-spacing: 1px; text-transform: uppercase;
-          padding: 6px 14px; border-radius: var(--radius);
-          border: 1px solid rgba(196,48,48,0.3);
-          transition: all 0.15s;
-        }
-        .create-btn:hover { background: var(--crimson-bright); }
-
-        /* ── Expand button ───────────────────────────────── */
-        .expand-btn {
-          display: flex; align-items: center; gap: 5px;
-          background: none; color: var(--text-muted);
-          font-size: 12px; padding: 8px 0; margin-top: 8px;
-          border: none; transition: color 0.15s;
-          letter-spacing: 0.5px; font-family: var(--font-display); text-transform: uppercase;
-          position: relative; z-index: 2;
-        }
-        .expand-btn:hover { color: var(--gold); }
-        .expand-btn-wood { color: #a08040; }
-        .expand-btn-wood:hover { color: #e8c870; }
-
-        /* ── Feed empty state ────────────────────────────── */
-        .empty-state {
-          display: flex; flex-direction: column; align-items: center; gap: 6px;
-          padding: 48px 24px; color: var(--text-muted);
-          border: 1px dashed var(--border); border-radius: var(--radius-lg);
-          font-style: italic;
-        }
-        .load-more-btn {
-          margin: 14px auto 0; display: flex; align-items: center; justify-content: center;
-          background: transparent; color: var(--text-muted);
-          border: 1px solid var(--border); border-radius: var(--radius);
-          padding: 8px 18px; font-family: var(--font-display);
-          font-size: 12px; letter-spacing: 0.8px; text-transform: uppercase;
-        }
-        .load-more-btn:hover:not(:disabled) { color: var(--gold); border-color: var(--gold-dim); }
-        .load-more-btn:disabled { opacity: 0.5; }
-
-        @media (max-width: 720px) {
-          .home-root { grid-template-columns: 1fr; }
-          .home-sidebar { display: none; }
-          .section-header { align-items: stretch; flex-direction: column; gap: 10px; }
-          .section-header > div { width: 100%; flex-wrap: wrap; }
-          .create-btn, .theme-toggle-btn { min-height: 40px; justify-content: center; flex: 1; }
-          .home-poster-grid {
-            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-            gap: 24px 14px; padding: 12px 6px 8px;
-          }
-        }
-      `}</style>
+      <section className="home-conversations" aria-labelledby="home-conversations-title">
+        <div className="home-section-heading"><div><h2 id="home-conversations-title">O que rolou por aqui</h2><p>Histórias da sessão, ideias soltas ou só um oi pra turma.</p></div></div>
+        <PostComposer onPost={handlePostCreated} placeholder="Conta pra turma…" />
+        {postsError && <StatePanel kind="error" title="Não foi possível atualizar a comunidade" action={<Button onClick={() => loadPosts()}>Tentar novamente</Button>}>{postsError}</StatePanel>}
+        <div className="home-posts">
+          {loadingPosts ? <div className="home-posts-loading" role="status"><span className="sr-only">Carregando conversas…</span>{[1, 2, 3].map(i => <div key={i} className="skeleton" />)}</div>
+            : !posts.length && !postsError ? <StatePanel title="A turma ainda não puxou assunto">Conta como foi a última sessão ou chama o pessoal para a próxima.</StatePanel>
+            : posts.map(post => <PostCard key={post.id} post={post} onUpdate={loadPosts} />)}
+        </div>
+        {!loadingPosts && hasMorePosts && <Button className="home-load-more" onClick={() => loadPosts({ append: true })} disabled={loadingMorePosts}>{loadingMorePosts ? 'Carregando…' : 'Ver conversas anteriores'}</Button>}
+      </section>
     </div>
-  );
+
+    <aside className="home-sidebar" aria-label="Por aqui no Nimrod">
+      <OnlinePlayersPanel title="Quem está por aqui" />
+      <CalendarWidget />
+      <section className="home-tavern-card" aria-labelledby="home-tavern-title">
+        <TavernDoorArtwork />
+        <div><h2 id="home-tavern-title">Um lugar na taverna</h2><p>Entre com seu personagem e encontre a turma.</p><Link to={hubConfig.routes.html5} onClick={() => chooseMode('game')}>Entrar na taverna<ArrowRight size={16} aria-hidden="true" /></Link></div>
+      </section>
+    </aside>
+    {showCreateMission && <CreateMissionModal onClose={() => setShowCreateMission(false)} onCreated={handleMissionCreated} />}
+  </div>;
 }

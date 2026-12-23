@@ -128,7 +128,7 @@ async function test(name, fn) {
     });
     await test('launch failure is visible without a false success message', async () => {
       failPath = '/foundry/launch';
-      await page.getByRole('button', { name: 'Entrar na aventura', exact: true }).click();
+      await page.getByRole('button', { name: 'Entrar na mesa · Entrar na aventura', exact: true }).click();
       await page.locator('.ui-toast-error').getByText('Falha de leitura simulada').waitFor();
       failPath = '';
     });
