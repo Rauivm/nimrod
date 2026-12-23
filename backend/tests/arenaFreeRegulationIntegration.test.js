@@ -58,6 +58,34 @@ describe.runIf(Boolean(connection))('Adapted Free Arena: real HTTP, consent, Pos
     expect((await view(player,c1)).remaining).toBe(1);expect((await db.query('SELECT config FROM arena_settings')).rows[0].config).toEqual(config);
     const history=(await req(player,'GET','/arena/history')).json();expect(history.rows.find(h=>h.id===m.id).rules_version).toBe('NIMROD-ARENA-1');
   });
+  it('notifies only the challenged account after settlement and synchronizes dismissal across tabs', async () => {
+    const { registerClient } = await import('../src/ws/broadcast.js');
+    const { EventEmitter } = await import('node:events');
+    const sockets = [player, other, other, gm].map(user => {
+      const socket = Object.assign(new EventEmitter(), { readyState: 1, alerts: [] });
+      socket.send = raw => {
+        const msg = JSON.parse(raw);
+        if (msg.type === 'ARENA_ALERTS_CHANGED') socket.alerts.push(msg.data);
+      };
+      registerClient(socket, user.id);
+      return socket;
+    });
+    try {
+      await consent();
+      const response = await enroll();
+      expect(response.statusCode, response.body).toBe(202);
+      const { id } = response.json();
+      expect(sockets.every(s => !s.alerts.length)).toBe(true);
+      expect(await worker.processNextMatch()).toBe(true);
+      expect(sockets.map(s => s.alerts)).toEqual([[], [{}], [{}], []]);
+      const url = '/arena/community/alerts';
+      const list = async () => (await req(other, 'GET', url)).json();
+      expect(await list()).toContainEqual(expect.objectContaining({ id }));
+      expect((await req(other, 'POST', url + '/' + id + '/dismiss', {})).statusCode).toBe(200);
+      expect(sockets.map(s => s.alerts.length)).toEqual([0, 2, 2, 0]);
+      expect(await list()).not.toContainEqual(expect.objectContaining({ id }));
+    } finally { sockets.forEach(s => s.emit('close')); }
+  });
   it('matches exact-level active free NPCs through adaptation without editing their original profiles',async()=>{
     await npc(5);await npc(6,['tournament']);expect((await enroll()).statusCode).toBe(409);
     const n=await npc(),r=await enroll();expect(r.statusCode,r.body).toBe(202);expect(r.json().snapshots[1]).toMatchObject({npcId:n.id,profile:{format:4,level:6}});

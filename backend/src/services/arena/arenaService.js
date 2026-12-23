@@ -1,3 +1,4 @@
+import { sendToUser } from '../../ws/broadcast.js';
 import {randomUUID} from 'node:crypto';
 import { query, transaction } from '../../db/index.js';
 import { RULES_VERSION, CATEGORIES, ARMOR, WEAPONS, STYLES, STRATEGIES, arenaError } from './catalog.js';
@@ -136,6 +137,16 @@ export async function finishMatch(id,lease,result,error=null,durationMs=0) {
     const matchSummary=!error && result ? buildMatchSummary({events:result.events,snapshots:m.snapshots,result}) : null;
     await db.query(`UPDATE arena_matches SET status=$2,result=$3,error=$4,finished_at=now(),duration_ms=$5,summary=$6,lease=NULL,leased_until=NULL WHERE id=$1`,[id,error?'cancelled':'completed',summary ? JSON.stringify(summary) : null,error,durationMs,matchSummary ? JSON.stringify(matchSummary) : null]);
     await db.query('UPDATE arena_participants SET active=FALSE WHERE match_id=$1',[id]);
+    // Signal after commit only. The authenticated alerts query decides what is visible.
+    if (!error && m.requester_id && !('batchId' in m.request_data || 'automatedTest' in m.request_data)
+        && participants.length === 2 && participants.every(p => p.owner_id && p.character_id)
+        && participants[0].owner_id !== participants[1].owner_id) {
+      for (const { owner_id } of participants) {
+        if (owner_id !== m.requester_id) {
+          db.afterCommit.push(() => sendToUser(owner_id, 'ARENA_ALERTS_CHANGED', {}));
+        }
+      }
+    }
     return true;
   });
 }

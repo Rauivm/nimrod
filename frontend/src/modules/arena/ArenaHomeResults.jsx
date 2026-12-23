@@ -1,20 +1,54 @@
-import {useEffect,useState} from 'react';
+import {useCallback,useEffect,useRef,useState} from 'react';
+import {useWs} from '../../contexts/WsContext.jsx';
 import {Link} from 'react-router-dom';
 import {api} from '../../lib/api.js';
 import '../../styles/arena-community.css';
 export default function ArenaHomeResults(){
   const [alerts,setAlerts]=useState([]),[error,setError]=useState('');
-  useEffect(()=>{
-    let active=true;
-    const refresh=()=>api.get('/arena/community/alerts').then(x=>{if(active)setAlerts(x);}).catch(()=>{});
+  const {on, connected} = useWs();
+  const request = useRef(null);
+  const [retry, setRetry] = useState(false);
+  const refresh = useCallback(async () => {
+    const current = Symbol();
+    request.current = current;
+    try {
+      const items = await api.get('/arena/community/alerts');
+      if (current === request.current) {
+        setAlerts(items);
+        setRetry(false);
+      }
+    } catch {
+      if (current === request.current) setRetry(true);
+    }
+  }, []);
+  useEffect(() => {
+    if (connected && !retry) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh();
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [connected, retry, refresh]);
+
+  useEffect(() => {
+    const visible = () => { if (document.visibilityState === 'visible') void refresh(); };
+    const off = on('ARENA_ALERTS_CHANGED', refresh);
     void refresh();
-    const timer=setInterval(()=>{if(document.visibilityState==='visible')void refresh();},30000);
-    window.addEventListener('focus',refresh);
-    return()=>{active=false;clearInterval(timer);window.removeEventListener('focus',refresh);};
-  },[]);
-  const dismiss=async id=>{
-    try{await api.post('/arena/community/alerts/'+id+'/dismiss',{});setAlerts(items=>items.filter(a=>a.id!==id));setError('');}
-    catch{setError('Não foi possível marcar o aviso como visto. Tente de novo.');}
+    document.addEventListener('visibilitychange', visible);
+    window.addEventListener('focus', visible);
+    return () => {
+      request.current = null;
+      off();
+      document.removeEventListener('visibilitychange', visible);
+      window.removeEventListener('focus', visible);
+    };
+  }, [on, connected, refresh]);
+  const dismiss = async id => {
+    try {
+      await api.post('/arena/community/alerts/' + id + '/dismiss', {});
+      setAlerts(items => items.filter(a => a.id !== id));
+      setError('');
+      void refresh();
+    } catch { setError('Não foi possível marcar o aviso como visto. Tente de novo.'); }
   };
   if(!alerts.length)return null;
   return <section className="arena-home-results" aria-label="Resultados da Arena">

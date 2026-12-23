@@ -1,3 +1,4 @@
+import {sendToUser} from '../../ws/broadcast.js';
 import {query} from '../../db/index.js';
 import {arenaError} from './catalog.js';
 import {badgeDefinition} from './badgeService.js';
@@ -99,7 +100,7 @@ export async function opponentAlerts(userId,db={query}){
   return rows;
 }
 export async function dismissResult(userId,matchId,db={query}){
-  await db.query(`
+  const result = await db.query(`
     INSERT INTO arena_home_dismissals(user_id,match_id)
     SELECT $1,m.id FROM arena_matches m
     JOIN arena_participants own ON own.match_id=m.id AND own.owner_id=$1 AND own.character_id IS NOT NULL
@@ -108,6 +109,7 @@ export async function dismissResult(userId,matchId,db={query}){
       AND NOT (m.request_data ?| ARRAY['batchId','automatedTest'])
     ON CONFLICT DO NOTHING
   `,[userId,matchId]);
+  if (result.rowCount) sendToUser(userId, 'ARENA_ALERTS_CHANGED', {});
   return {dismissed:true};
 }
 export async function rematchPair(db,userId,matchId){
