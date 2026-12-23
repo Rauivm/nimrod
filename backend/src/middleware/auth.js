@@ -95,6 +95,12 @@ export async function cfAuthMiddleware(request, reply) {
 }
 
 async function upsertUser(email, name, role, forceRole) {
+  // Read current permissions on every request without writing an unchanged user.
+  // Repeated upserts serialize requests for the same account on WAL/disk flushes.
+  const existing = await query('SELECT * FROM users WHERE email = $1', [email]);
+  const user = existing.rows[0];
+  if (user && user.name === name && (!forceRole || user.role === role)) return user;
+
   const sql = forceRole
     ? `INSERT INTO users (email, name, role)
        VALUES ($1, $2, $3)
