@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { useAuth, roleLabel, isGM, isGMPrincipal } from '../contexts/AuthContext.jsx';
 import { useWs } from '../contexts/WsContext.jsx';
+import ProfileInsignias from '../modules/arena/ProfileInsignias.jsx';
 import CharacterCard from '../components/CharacterCard.jsx';
 import LinkCharacterModal from '../components/LinkCharacterModal.jsx';
 import { optimizeImageFile } from '../lib/imageOptimization.js';
@@ -500,6 +501,8 @@ export default function ProfilePage() {
           </div>
         )}
       </div>
+
+      <ProfileInsignias key={targetId} userId={targetId} editable={isOwn}/>
 
       {/* ── Active characters ─────────────────────────────────────────────── */}
       <section className="profile-section">

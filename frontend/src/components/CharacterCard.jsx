@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { ChevronDown, ChevronUp, Archive, Edit2, Check, X } from 'lucide-react';
+import ArenaBadges from '../modules/arena/ArenaBadges.jsx';
 
 // ── XP progress bar ───────────────────────────────────────────────────────────
 function XpBar({ xp, xpNext }) {
@@ -114,6 +115,8 @@ export default function CharacterCard({ character: initialChar, isOwn, isGM, onU
   const [char, setChar]           = useState(initialChar);
   const [expanded, setExpanded]   = useState(false);
   const [retiring, setRetiring]   = useState(false);
+  const [arenaBadges,setArenaBadges]=useState([]);
+  useEffect(()=>{let current=true;api.get(`/arena/characters/${initialChar.id}/badges`).then(r=>{if(current)setArenaBadges(r.badges);}).catch(()=>{});return()=>{current=false;};},[initialChar.id]);
 
   const canEdit = isOwn || isGM;
 
@@ -144,7 +147,7 @@ export default function CharacterCard({ character: initialChar, isOwn, isGM, onU
             <span className="char-name">{char.name}</span>
             {char.retired && <span className="retired-tag">Aposentado</span>}
           </div>
-
+          <ArenaBadges badges={arenaBadges}/>
           <div className="level-row">
             <span className="level-badge">Nível {char.level}</span>
             {char.lastSyncedAt && (

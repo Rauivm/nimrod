@@ -10,6 +10,7 @@
     "lint": "eslint src --max-warnings 0",
     "test": "node --test verification/*.test.mjs",
     "test:ui": "node verification/redesign.cjs",
+    "test:arena:ui": "node verification/arena.cjs",
     "test:hub:ui": "node verification/social-hub.cjs",
     "test:hub:multiplayer": "node verification/social-hub-multiplayer.cjs",
     "sync:hub-world": "node verification/sync-hub-world.mjs --write"

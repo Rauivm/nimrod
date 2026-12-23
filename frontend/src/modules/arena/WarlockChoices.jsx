@@ -1,0 +1,13 @@
+export const invocationCount=level=>level>=18?8:level>=15?7:level>=12?6:level>=9?5:level>=7?4:level>=5?3:level>=2?2:0;
+export default function WarlockChoices({level,value={},spells,invocations={},weapon,onChange}) {
+  const toggle=(key,id,checked)=>onChange({...value,[key]:checked?[...(value[key]||[]),id]:(value[key]||[]).filter(v=>v!==id)});
+  return <fieldset><legend>Bruxo · O Corruptor · SRD 2014</legend>
+    {level>=3&&<><label>Dádiva do Pacto<select value={value.pact||''} onChange={e=>onChange({...value,pact:e.target.value,pactWeapon:e.target.value==='blade'?weapon:undefined,tomeCantrips:[]})}><option value="">Selecione</option><option value="blade">Lâmina</option><option value="tome">Tomo</option></select></label>
+      {value.pact==='blade'&&<label>Arma de pacto<input value={weapon||''} readOnly/><span>A arma principal selecionada será validada como arma do pacto.</span></label>}
+      {value.pact==='tome'&&<details open><summary>Três truques do Tomo ({value.tomeCantrips?.length||0}/3)</summary><div className="arena-fields">{spells.filter(s=>s.level===0).map(s=><label className="arena-check" key={s.id}><input type="checkbox" checked={value.tomeCantrips?.includes(s.id)||false} onChange={e=>toggle('tomeCantrips',s.id,e.target.checked)}/>{s.name}</label>)}</div></details>}
+    </>}
+    {level>=2&&<details open><summary>Invocações ({value.invocations?.length||0}/{invocationCount(level)})</summary><div className="arena-fields">{Object.entries(invocations).filter(([,s])=>s.at<=level&&(!s.pact||s.pact===value.pact)).map(([id,s])=><label className="arena-check" key={id}><input type="checkbox" checked={value.invocations?.includes(id)||false} onChange={e=>toggle('invocations',id,e.target.checked)}/>{id}{s.cantrip?' · exige Eldritch Blast':''}</label>)}</div></details>}
+    {[[6,11],[7,13],[8,15],[9,17]].filter(([,at])=>level>=at).map(([power])=><label key={power}>Arcanum Místico · {power}º círculo<select value={value.arcanum?.[power]||''} onChange={e=>onChange({...value,arcanum:{...value.arcanum,[power]:e.target.value}})}><option value="">Selecione</option>{spells.filter(s=>s.classes.includes('warlock')&&s.level===power).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>)}
+    {level>=10&&<label>Resiliência do Corruptor<select value={value.fiendishResistance||''} onChange={e=>onChange({...value,fiendishResistance:e.target.value})}><option value="">Selecione</option>{['acid','bludgeoning','cold','fire','force','lightning','necrotic','piercing','poison','psychic','radiant','slashing','thunder'].map(id=><option key={id}>{id}</option>)}</select></label>}
+  </fieldset>;
+}
