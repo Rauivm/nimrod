@@ -1,0 +1,1057 @@
+{
+  "commit": "8e67021c812a60327731dbb6df8c529484c3a3a9",
+  "features": [
+    {
+      "classId": "barbarian",
+      "id": "fast-movement",
+      "item": {
+        "name": "Fast Movement",
+        "type": "feat",
+        "system": {
+          "identifier": "fast-movement",
+          "source": {
+            "custom": "",
+            "book": "",
+            "page": "",
+            "license": "CC-BY-4.0",
+            "rules": "2014"
+          }
+        },
+        "effects": [
+          {
+            "_id": "TIBmPKKnAAiWYuN4",
+            "changes": [
+              {
+                "key": "system.attributes.movement.walk",
+                "mode": 2,
+                "value": "10",
+                "priority": null
+              }
+            ],
+            "disabled": false,
+            "duration": {
+              "startTime": null,
+              "seconds": null,
+              "combat": null,
+              "rounds": null,
+              "turns": null,
+              "startRound": null,
+              "startTurn": null
+            },
+            "origin": "Item.Kl6zifJ5OmdHlOi2",
+            "transfer": true,
+            "flags": {},
+            "tint": "#ffffff",
+            "name": "Fast Movement",
+            "description": "",
+            "statuses": [],
+            "_stats": {
+              "compendiumSource": null,
+              "duplicateSource": null,
+              "coreVersion": "13.344",
+              "systemId": "dnd5e",
+              "systemVersion": "4.0.0",
+              "createdTime": null,
+              "modifiedTime": null,
+              "lastModifiedBy": null,
+              "exportSource": null
+            },
+            "img": "icons/skills/movement/feet-winged-boots-brown.webp",
+            "type": "base",
+            "system": {},
+            "sort": 0,
+            "_key": "!items.effects!Kl6zifJ5OmdHlOi2.TIBmPKKnAAiWYuN4"
+          }
+        ]
+      },
+      "sourcePath": "packs/_source/classfeatures/barbarian/barbarian-features/fast-movement.yml"
+    },
+    {
+      "classId": "barbarian",
+      "id": "feral-instinct",
+      "item": {
+        "name": "Feral Instinct",
+        "type": "feat",
+        "system": {
+          "identifier": "feral-instinct",
+          "source": {
+            "custom": "",
+            "book": "",
+            "page": "",
+            "license": "CC-BY-4.0",
+            "rules": "2014"
+          }
+        },
+        "effects": [
+          {
+            "_id": "q7TkJQX7PeVOzTQH",
+            "changes": [
+              {
+                "key": "system.attributes.init.roll.mode",
+                "mode": 2,
+                "value": "1",
+                "priority": null
+              }
+            ],
+            "disabled": false,
+            "duration": {
+              "startTime": null,
+              "seconds": null,
+              "combat": null,
+              "rounds": null,
+              "turns": null,
+              "startRound": null,
+              "startTurn": null
+            },
+            "origin": "Item.o1i0LwvZQPm0Bxpa",
+            "transfer": true,
+            "flags": {},
+            "tint": "#ffffff",
+            "name": "Feral Instinct",
+            "description": "",
+            "statuses": [],
+            "_stats": {
+              "compendiumSource": null,
+              "duplicateSource": null,
+              "coreVersion": "13.344",
+              "systemId": "dnd5e",
+              "systemVersion": "4.0.0",
+              "createdTime": null,
+              "modifiedTime": null,
+              "lastModifiedBy": null,
+              "exportSource": null
+            },
+            "img": "icons/creatures/mammals/wolf-howl-moon-forest-blue.webp",
+            "type": "base",
+            "system": {},
+            "sort": 0,
+            "_key": "!items.effects!NlXslw4yAqmKZWtN.q7TkJQX7PeVOzTQH"
+          }
+        ]
+      },
+      "sourcePath": "packs/_source/classfeatures/barbarian/barbarian-features/feral-instinct.yml"
+    },
+    {
+      "classId": "barbarian",
+      "id": "unarmored-defense-barbarian",
+      "item": {
+        "name": "Unarmored Defense (Barbarian)",
+        "type": "feat",
+        "system": {
+          "identifier": "unarmored-defense-barbarian",
+          "source": {
+            "custom": "",
+            "book": "",
+            "page": "",
+            "license": "CC-BY-4.0",
+            "rules": "2014"
+          }
+        },
+        "effects": [
+          {
+            "_id": "hEgUnQNVxtBo2zkK",
+            "changes": [
+              {
+                "key": "system.attributes.ac.calc",
+                "mode": 5,
+                "value": "unarmoredBarb",
+                "priority": null
+              }
+            ],
+            "disabled": false,
+            "duration": {
+              "startTime": null,
+              "seconds": null,
+              "combat": null,
+              "rounds": null,
+              "turns": null,
+              "startRound": null,
+              "startTurn": null
+            },
+            "origin": "Item.aIMXb43ACIxMItbh",
+            "transfer": true,
+            "flags": {},
+            "tint": "#ffffff",
+            "name": "Unarmored Defense",
+            "description": "",
+            "statuses": [],
+            "_stats": {
+              "compendiumSource": null,
+              "duplicateSource": null,
+              "coreVersion": "13.344",
+              "systemId": "dnd5e",
+              "systemVersion": "4.0.0",
+              "createdTime": null,
+              "modifiedTime": null,
+              "lastModifiedBy": null,
+              "exportSource": null
+            },
+            "img": "icons/magic/control/silhouette-hold-change-blue.webp",
+            "type": "base",
+            "system": {},
+            "sort": 0,
+            "_key": "!items.effects!SZbsNbaxFFGwBpNK.hEgUnQNVxtBo2zkK"
+          }
+        ]
+      },
+      "sourcePath": "packs/_source/classfeatures/barbarian/barbarian-features/unarmored-defense-barbarian.yml"
+    },
+    {
+      "classId": "bard",
+      "id": "jack-of-all-trades",
+      "item": {
+        "name": "Jack of All Trades",
+        "type": "feat",
+        "system": {
+          "identifier": "jack-of-all-trades",
+          "source": {
+            "custom": "",
+            "book": "",
+            "page": "",
+            "license": "CC-BY-4.0",
+            "rules": "2014"
+          }
+        },
+        "effects": [
+          {
+            "_id": "K4xQzXl1Z4zMnyOa",
+            "changes": [
+              {
+                "key": "flags.dnd5e.jackOfAllTrades",
+                "mode": 5,
+                "value": "true",
+                "priority": null
+              }
+            ],
+            "disabled": false,
+            "duration": {
+              "startTime": null,
+              "seconds": null,
+              "combat": null,
+              "rounds": null,
+              "turns": null,
+              "startRound": null,
+              "startTurn": null
+            },
+            "origin": "Item.LaQuQ37mInXH6TiR",
+            "transfer": true,
+            "flags": {},
+            "tint": "#ffffff",
+            "name": "Jack of All Trades",
+            "description": "",
+            "statuses": [],
+            "_stats": {
+              "compendiumSource": null,
+              "duplicateSource": null,
+              "coreVersion": "13.344",
+              "systemId": "dnd5e",
+              "systemVersion": "4.0.0",
+              "createdTime": null,
+              "modifiedTime": null,
+              "lastModifiedBy": null,
+              "exportSource": null
+            },
+            "img": "icons/commodities/tech/cog-steel.webp",
+            "type": "base",
+            "system": {},
+            "sort": 0,
+            "_key": "!items.effects!ezWijmCnlnQ9ZRX2.K4xQzXl1Z4zMnyOa"
+          }
+        ]
+      },
+      "sourcePath": "packs/_source/classfeatures/bard/bard-features/jack-of-all-trades.yml"
+    },
+    {
+      "classId": "druid",
+      "id": "natures-ward",
+      "item": {
+        "name": "Nature's Ward",
+        "type": "feat",
+        "system": {
+          "identifier": "natures-ward",
+          "source": {
+            "custom": "",
+            "book": "",
+            "page": "",
+            "license": "CC-BY-4.0",
+            "rules": "2014"
+          }
+        },
+        "effects": [
+          {
+            "_id": "Jxpz4MZmgTy7z7cm",
+            "changes": [
+              {
+                "key": "system.traits.ci.value",
+                "mode": 2,
+                "value": "diseased",
+                "priority": null
+              },
+              {
+                "key": "system.traits.ci.value",
+                "mode": 2,
+                "value": "poisoned",
+                "priority": null
+              }
+            ],
+            "disabled": false,
+            "duration": {
+              "startTime": null,
+              "seconds": null,
+              "combat": null,
+              "rounds": null,
+              "turns": null,
+              "startRound": null,
+              "startTurn": null
+            },
+            "origin": "Item.OTvrJSJSUgAwXrWX",
+            "transfer": true,
+            "flags": {},
+            "tint": "#ffffff",
+            "name": "Nature's Ward",
+            "description": "",
+            "statuses": [],
+            "_stats": {
+              "compendiumSource": null,
+              "duplicateSource": null,
+              "coreVersion": "13.344",
+              "systemId": "dnd5e",
+              "systemVersion": "4.0.0",
+              "createdTime": null,
+              "modifiedTime": null,
+              "lastModifiedBy": null,
+              "exportSource": null
+            },
+            "img": "icons/commodities/flowers/lotus-pink.webp",
+            "type": "base",
+            "system": {},
+            "sort": 0,
+            "_key": "!items.effects!OTvrJSJSUgAwXrWX.Jxpz4MZmgTy7z7cm"
+          }
+        ]
+      },
+      "sourcePath": "packs/_source/classfeatures/druid/circle-of-the-land-features/natures-ward.yml"
+    },
+    {
+      "classId": "monk",
+      "id": "disciplined-survivor",
+      "item": {
+        "name": "Diamond Soul",
+        "type": "feat",
+        "system": {
+          "identifier": "disciplined-survivor",
+          "source": {
+            "custom": "",
+            "book": "",
+            "page": "",
+            "license": "CC-BY-4.0",
+            "rules": "2014"
+          }
+        },
+        "effects": [
+          {
+            "_id": "v6jhyPoAYRIIXBG1",
+            "changes": [
+              {
+                "key": "flags.dnd5e.diamondSoul",
+                "mode": 5,
+                "value": "true",
+                "priority": null
+              }
+            ],
+            "disabled": false,
+            "duration": {
+              "startTime": null,
+              "seconds": null,
+              "combat": null,
+              "rounds": null,
+              "turns": null,
+              "startRound": null,
+              "startTurn": null
+            },
+            "origin": "Item.PRME1bZBvnc2E0iH",
+            "transfer": true,
+            "flags": {},
+            "tint": "#ffffff",
+            "name": "Diamond Soul",
+            "description": "",
+            "statuses": [],
+            "_stats": {
+              "compendiumSource": null,
+              "duplicateSource": null,
+              "coreVersion": "13.344",
+              "systemId": "dnd5e",
+              "systemVersion": "4.0.0",
+              "createdTime": null,
+              "modifiedTime": null,
+              "lastModifiedBy": null,
+              "exportSource": null
+            },
+            "img": "icons/magic/water/projectile-icecicle.webp",
+            "type": "base",
+            "system": {},
+            "sort": 0,
+            "_key": "!items.effects!7D2EkLdISwShEDlN.v6jhyPoAYRIIXBG1"
+          }
+        ]
+      },
+      "sourcePath": "packs/_source/classfeatures/monk/monk-features/diamond-soul.yml"
+    },
+    {
+      "classId": "monk",
+      "id": "unarmored-defense",
+      "item": {
+        "name": "Unarmored Defense",
+        "type": "feat",
+        "system": {
+          "identifier": "unarmored-defense",
+          "source": {
+            "custom": "",
+            "book": "",
+            "page": "",
+            "license": "CC-BY-4.0",
+            "rules": "2014"
+          }
+        },
+        "effects": [
+          {
+            "_id": "R5ro4AuNjcdWD56O",
+            "changes": [
+              {
+                "key": "system.attributes.ac.calc",
+                "mode": 5,
+                "value": "unarmoredMonk",
+                "priority": null
+              }
+            ],
+            "disabled": false,
+            "duration": {
+              "startTime": null,
+              "seconds": null,
+              "combat": null,
+              "rounds": null,
+              "turns": null,
+              "startRound": null,
+              "startTurn": null
+            },
+            "origin": "Item.cOdcNWy4hII029DT",
+            "transfer": true,
+            "flags": {},
+            "tint": "#ffffff",
+            "name": "Unarmored Defense",
+            "description": "",
+            "statuses": [],
+            "_stats": {
+              "compendiumSource": null,
+              "duplicateSource": null,
+              "coreVersion": "13.344",
+              "systemId": "dnd5e",
+              "systemVersion": "4.0.0",
+              "createdTime": null,
+              "modifiedTime": null,
+              "lastModifiedBy": null,
+              "exportSource": null
+            },
+            "img": "icons/magic/control/silhouette-hold-change-blue.webp",
+            "type": "base",
+            "system": {},
+            "sort": 0,
+            "_key": "!items.effects!UAvV7N7T4zJhxdfI.R5ro4AuNjcdWD56O"
+          }
+        ]
+      },
+      "sourcePath": "packs/_source/classfeatures/monk/monk-features/unarmored-defense.yml"
+    },
+    {
+      "classId": "monk",
+      "id": "unarmored-movement",
+      "item": {
+        "name": "Unarmored Movement",
+        "type": "feat",
+        "system": {
+          "identifier": "unarmored-movement",
+          "source": {
+            "custom": "",
+            "book": "",
+            "page": "",
+            "license": "CC-BY-4.0",
+            "rules": "2014"
+          }
+        },
+        "effects": [
+          {
+            "_id": "Veg0vXI93A0qlxZn",
+            "flags": {
+              "dnd5e": {
+                "riders": {
+                  "statuses": []
+                }
+              }
+            },
+            "changes": [
+              {
+                "key": "system.attributes.movement.walk",
+                "mode": 2,
+                "value": "@scale.monk.unarmored-movement",
+                "priority": null
+              }
+            ],
+            "disabled": false,
+            "duration": {
+              "startTime": null,
+              "seconds": null,
+              "rounds": null,
+              "turns": null,
+              "startRound": null,
+              "startTurn": null,
+              "combat": null
+            },
+            "origin": "Item.zCeqyQ8uIPNdYJSW",
+            "tint": "#ffffff",
+            "transfer": true,
+            "name": "Unarmored Movement",
+            "description": "",
+            "statuses": [],
+            "_stats": {
+              "compendiumSource": null,
+              "duplicateSource": null,
+              "coreVersion": "13.350",
+              "systemId": "dnd5e",
+              "systemVersion": "5.2.0",
+              "createdTime": null,
+              "modifiedTime": 1759793290437,
+              "lastModifiedBy": "dnd5ebuilder0000",
+              "exportSource": null
+            },
+            "img": "icons/magic/nature/root-vine-entangle-foot-green.webp",
+            "type": "base",
+            "system": {},
+            "sort": 0,
+            "_key": "!items.effects!zCeqyQ8uIPNdYJSW.Veg0vXI93A0qlxZn"
+          }
+        ]
+      },
+      "sourcePath": "packs/_source/classfeatures/monk/monk-features/unarmored-movement.yml"
+    },
+    {
+      "classId": "paladin",
+      "id": "radiant-strikes",
+      "item": {
+        "name": "Improved Divine Smite",
+        "type": "feat",
+        "system": {
+          "identifier": "radiant-strikes",
+          "source": {
+            "custom": "",
+            "book": "",
+            "page": "",
+            "license": "CC-BY-4.0",
+            "rules": "2014"
+          }
+        },
+        "effects": [
+          {
+            "_id": "yvLL91omI6kHMHau",
+            "changes": [
+              {
+                "key": "system.bonuses.mwak.damage",
+                "mode": 2,
+                "value": "+1d8[Radiant]",
+                "priority": null
+              }
+            ],
+            "disabled": false,
+            "duration": {
+              "startTime": null,
+              "seconds": null,
+              "combat": null,
+              "rounds": null,
+              "turns": null,
+              "startRound": null,
+              "startTurn": null
+            },
+            "origin": "Item.FAk41RPCTcvCk6KI",
+            "transfer": true,
+            "flags": {},
+            "tint": "#ffffff",
+            "name": "Improved Divine Smite",
+            "description": "",
+            "statuses": [],
+            "_stats": {
+              "compendiumSource": null,
+              "duplicateSource": null,
+              "coreVersion": "13.344",
+              "systemId": "dnd5e",
+              "systemVersion": "4.0.0",
+              "createdTime": null,
+              "modifiedTime": null,
+              "lastModifiedBy": null,
+              "exportSource": null
+            },
+            "img": "icons/magic/symbols/cog-shield-white-blue.webp",
+            "type": "base",
+            "system": {},
+            "sort": 0,
+            "_key": "!items.effects!FAk41RPCTcvCk6KI.yvLL91omI6kHMHau"
+          }
+        ]
+      },
+      "sourcePath": "packs/_source/classfeatures/paladin/paladin-features/improved-divine-smite.yml"
+    },
+    {
+      "classId": "rogue",
+      "id": "reliable-talent",
+      "item": {
+        "name": "Reliable Talent",
+        "type": "feat",
+        "system": {
+          "identifier": "reliable-talent",
+          "source": {
+            "custom": "",
+            "book": "",
+            "page": "",
+            "license": "CC-BY-4.0",
+            "rules": "2014"
+          }
+        },
+        "effects": [
+          {
+            "_id": "vMMZHZQ0qT7MT4I4",
+            "changes": [
+              {
+                "key": "flags.dnd5e.reliableTalent",
+                "mode": 5,
+                "value": "true",
+                "priority": null
+              }
+            ],
+            "disabled": false,
+            "duration": {
+              "startTime": null,
+              "seconds": null,
+              "combat": null,
+              "rounds": null,
+              "turns": null,
+              "startRound": null,
+              "startTurn": null
+            },
+            "origin": "Item.YN9xm6MCvse4Y60u",
+            "transfer": true,
+            "flags": {},
+            "tint": "#ffffff",
+            "name": "Reliable Talent",
+            "description": "",
+            "statuses": [],
+            "_stats": {
+              "compendiumSource": null,
+              "duplicateSource": null,
+              "coreVersion": "13.344",
+              "systemId": "dnd5e",
+              "systemVersion": "4.0.0",
+              "createdTime": null,
+              "modifiedTime": null,
+              "lastModifiedBy": null,
+              "exportSource": null
+            },
+            "img": "icons/skills/ranged/target-bullseye-arrow-glowing.webp",
+            "type": "base",
+            "system": {},
+            "sort": 0,
+            "_key": "!items.effects!YN9xm6MCvse4Y60u.vMMZHZQ0qT7MT4I4"
+          }
+        ]
+      },
+      "sourcePath": "packs/_source/classfeatures/rogue/rogue-features/reliable-talent.yml"
+    },
+    {
+      "classId": "shared-features",
+      "id": "archery",
+      "item": {
+        "name": "Archery",
+        "type": "feat",
+        "system": {
+          "identifier": "archery",
+          "source": {
+            "custom": "",
+            "book": "",
+            "page": "",
+            "license": "CC-BY-4.0",
+            "rules": "2014"
+          }
+        },
+        "effects": [
+          {
+            "_id": "F0Bh4n8Tu1ZZnwSr",
+            "flags": {},
+            "changes": [
+              {
+                "key": "system.bonuses.rwak.attack",
+                "mode": 2,
+                "value": "+2",
+                "priority": null
+              }
+            ],
+            "disabled": false,
+            "duration": {
+              "startTime": null,
+              "seconds": null,
+              "combat": null,
+              "rounds": null,
+              "turns": null,
+              "startRound": null,
+              "startTurn": null
+            },
+            "origin": "Item.SDsWYh0xtS6nWuH8",
+            "tint": "#ffffff",
+            "transfer": true,
+            "name": "Fighting Style: Archery",
+            "description": "",
+            "statuses": [],
+            "_stats": {
+              "compendiumSource": null,
+              "duplicateSource": null,
+              "coreVersion": "13.344",
+              "systemId": "dnd5e",
+              "systemVersion": "4.0.0",
+              "createdTime": null,
+              "modifiedTime": null,
+              "lastModifiedBy": null,
+              "exportSource": null
+            },
+            "img": "icons/weapons/bows/shortbow-recurve-yellow.webp",
+            "type": "base",
+            "system": {},
+            "sort": 0,
+            "_key": "!items.effects!8YwPFv3UAPjWVDNf.F0Bh4n8Tu1ZZnwSr"
+          }
+        ]
+      },
+      "sourcePath": "packs/_source/classfeatures/shared-features/fighting-styles/archery.yml"
+    },
+    {
+      "classId": "shared-features",
+      "id": "defense",
+      "item": {
+        "name": "Defense",
+        "type": "feat",
+        "system": {
+          "identifier": "defense",
+          "source": {
+            "custom": "",
+            "book": "",
+            "page": "",
+            "license": "CC-BY-4.0",
+            "rules": "2014"
+          }
+        },
+        "effects": [
+          {
+            "_id": "U3so0zDcVt4sIBRz",
+            "flags": {},
+            "changes": [
+              {
+                "key": "system.attributes.ac.bonus",
+                "value": "+1",
+                "mode": 2,
+                "priority": null
+              }
+            ],
+            "disabled": false,
+            "duration": {
+              "startTime": null,
+              "seconds": null,
+              "combat": null,
+              "rounds": null,
+              "turns": null,
+              "startRound": null,
+              "startTurn": null
+            },
+            "origin": "Item.4mQUDmiDBePkQD6Y",
+            "tint": "#ffffff",
+            "transfer": true,
+            "name": "Fighting Style: Defense",
+            "description": "",
+            "statuses": [],
+            "_stats": {
+              "compendiumSource": null,
+              "duplicateSource": null,
+              "coreVersion": "13.344",
+              "systemId": "dnd5e",
+              "systemVersion": "4.0.0",
+              "createdTime": null,
+              "modifiedTime": null,
+              "lastModifiedBy": null,
+              "exportSource": null
+            },
+            "img": "icons/equipment/shield/heater-stone-orange.webp",
+            "type": "base",
+            "system": {},
+            "sort": 0,
+            "_key": "!items.effects!zSlV0O2rQMdoq6pB.U3so0zDcVt4sIBRz"
+          }
+        ]
+      },
+      "sourcePath": "packs/_source/classfeatures/shared-features/fighting-styles/defense.yml"
+    },
+    {
+      "classId": "shared-features",
+      "id": "dueling",
+      "item": {
+        "name": "Dueling",
+        "type": "feat",
+        "system": {
+          "identifier": "dueling",
+          "source": {
+            "custom": "",
+            "book": "",
+            "page": "",
+            "license": "CC-BY-4.0",
+            "rules": "2014"
+          }
+        },
+        "effects": [
+          {
+            "_id": "B5KM6oYsKC7vRMgG",
+            "flags": {},
+            "changes": [
+              {
+                "key": "system.bonuses.mwak.damage",
+                "mode": 2,
+                "value": "+2",
+                "priority": null
+              }
+            ],
+            "disabled": false,
+            "duration": {
+              "startTime": null,
+              "seconds": null,
+              "combat": null,
+              "rounds": null,
+              "turns": null,
+              "startRound": null,
+              "startTurn": null
+            },
+            "origin": "Item.UOgk9fNed1qugAqH",
+            "tint": "#ffffff",
+            "transfer": true,
+            "name": "Fighting Style: Dueling",
+            "description": "",
+            "statuses": [],
+            "_stats": {
+              "compendiumSource": null,
+              "duplicateSource": null,
+              "coreVersion": "13.344",
+              "systemId": "dnd5e",
+              "systemVersion": "4.0.0",
+              "createdTime": null,
+              "modifiedTime": null,
+              "lastModifiedBy": null,
+              "exportSource": null
+            },
+            "img": "icons/skills/melee/hand-grip-sword-orange.webp",
+            "type": "base",
+            "system": {},
+            "sort": 0,
+            "_key": "!items.effects!hCop9uJrWhF1QPb4.B5KM6oYsKC7vRMgG"
+          }
+        ]
+      },
+      "sourcePath": "packs/_source/classfeatures/shared-features/fighting-styles/dueling.yml"
+    },
+    {
+      "classId": "sorcerer",
+      "id": "draconic-resilience",
+      "item": {
+        "name": "Draconic Resilience",
+        "type": "feat",
+        "system": {
+          "identifier": "draconic-resilience",
+          "source": {
+            "custom": "",
+            "book": "",
+            "page": "",
+            "license": "CC-BY-4.0",
+            "rules": "2014"
+          }
+        },
+        "effects": [
+          {
+            "_id": "Pu89Tsgy2FJjYPQi",
+            "changes": [
+              {
+                "key": "system.attributes.ac.calc",
+                "mode": 5,
+                "value": "draconic",
+                "priority": null
+              }
+            ],
+            "disabled": false,
+            "duration": {
+              "startTime": null,
+              "seconds": null,
+              "combat": null,
+              "rounds": null,
+              "turns": null,
+              "startRound": null,
+              "startTurn": null
+            },
+            "origin": "Item.MW1ExvBLm8Hg82aA",
+            "transfer": true,
+            "flags": {},
+            "tint": "#ffffff",
+            "name": "Draconic Resilience",
+            "description": "",
+            "statuses": [],
+            "_stats": {
+              "compendiumSource": null,
+              "duplicateSource": null,
+              "coreVersion": "13.344",
+              "systemId": "dnd5e",
+              "systemVersion": "4.0.0",
+              "createdTime": null,
+              "modifiedTime": null,
+              "lastModifiedBy": null,
+              "exportSource": null
+            },
+            "img": "icons/creatures/claws/claw-scaled-red.webp",
+            "type": "base",
+            "system": {},
+            "sort": 0,
+            "_key": "!items.effects!MW1ExvBLm8Hg82aA.Pu89Tsgy2FJjYPQi"
+          }
+        ]
+      },
+      "sourcePath": "packs/_source/classfeatures/sorcerer/draconic-bloodline-features/draconic-resilience.yml"
+    },
+    {
+      "classId": "warlock",
+      "id": "devils-sight",
+      "item": {
+        "name": "Devil's Sight",
+        "type": "feat",
+        "system": {
+          "identifier": "devils-sight",
+          "source": {
+            "custom": "",
+            "book": "",
+            "page": "",
+            "license": "CC-BY-4.0",
+            "rules": "2014"
+          }
+        },
+        "effects": [
+          {
+            "_id": "3JYlSTG0olbm1FQC",
+            "changes": [
+              {
+                "key": "system.attributes.senses.darkvision",
+                "mode": 4,
+                "value": "120",
+                "priority": null
+              }
+            ],
+            "disabled": false,
+            "duration": {
+              "startTime": null,
+              "seconds": null,
+              "combat": null,
+              "rounds": null,
+              "turns": null,
+              "startRound": null,
+              "startTurn": null
+            },
+            "origin": "Item.3sN91lT1R3oxcDKd",
+            "transfer": true,
+            "flags": {},
+            "tint": "#ffffff",
+            "name": "Devil's Sight",
+            "description": "",
+            "statuses": [],
+            "_stats": {
+              "compendiumSource": null,
+              "duplicateSource": null,
+              "coreVersion": "13.344",
+              "systemId": "dnd5e",
+              "systemVersion": "4.0.0",
+              "createdTime": null,
+              "modifiedTime": null,
+              "lastModifiedBy": null,
+              "exportSource": null
+            },
+            "img": "icons/magic/perception/silhouette-stealth-shadow.webp",
+            "type": "base",
+            "system": {},
+            "sort": 0,
+            "_key": "!items.effects!3sN91lT1R3oxcDKd.3JYlSTG0olbm1FQC"
+          }
+        ]
+      },
+      "sourcePath": "packs/_source/classfeatures/warlock/eldritch-invocations/devils-sight.yml"
+    },
+    {
+      "classId": "warlock",
+      "id": "fiendish-resilience",
+      "item": {
+        "name": "Fiendish Resilience",
+        "type": "feat",
+        "system": {
+          "identifier": "fiendish-resilience",
+          "source": {
+            "custom": "",
+            "book": "",
+            "page": "",
+            "license": "CC-BY-4.0",
+            "rules": "2014"
+          }
+        },
+        "effects": [
+          {
+            "_id": "reg3sjReHspgkd0I",
+            "flags": {},
+            "changes": [
+              {
+                "key": "system.traits.dr.custom",
+                "value": "Fiendish Resilience",
+                "mode": 2,
+                "priority": null
+              }
+            ],
+            "disabled": false,
+            "duration": {
+              "startTime": null,
+              "seconds": null,
+              "rounds": null,
+              "turns": null,
+              "startRound": null,
+              "startTurn": null,
+              "combat": null
+            },
+            "origin": "Item.C2lYHOGH2UpEifk7",
+            "tint": "#ffffff",
+            "transfer": true,
+            "name": "Fiendish Resilience",
+            "description": "",
+            "statuses": [],
+            "_stats": {
+              "compendiumSource": null,
+              "duplicateSource": null,
+              "coreVersion": "13.344",
+              "systemId": "dnd5e",
+              "systemVersion": "4.0.0",
+              "createdTime": null,
+              "modifiedTime": null,
+              "lastModifiedBy": null,
+              "exportSource": null
+            },
+            "img": "icons/magic/defensive/armor-stone-skin.webp",
+            "type": "base",
+            "system": {},
+            "sort": 0,
+            "_key": "!items.effects!9UZ2WjUF2k58CQug.reg3sjReHspgkd0I"
+          }
+        ]
+      },
+      "sourcePath": "packs/_source/classfeatures/warlock/the-fiend-features/fiendish-resilience.yml"
+    }
+  ]
+}

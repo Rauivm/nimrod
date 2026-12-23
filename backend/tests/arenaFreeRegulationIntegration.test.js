@@ -1,0 +1,88 @@
+import {beforeAll,beforeEach,afterAll,describe,it,expect,vi} from 'vitest';
+import {readFileSync} from 'node:fs';
+import {randomUUID} from 'node:crypto';
+import Fastify from 'fastify';
+import {buildNpcTemplate} from '../src/services/arena/npcTemplates.js';
+
+const connection=process.env.ARENA_TEST_DATABASE_URL;
+if(connection){const u=new URL(connection);if(u.hostname!=='127.0.0.1'||u.port!=='55439'||u.pathname!=='/arena_test')throw Error('Disposable Arena database required.');}
+describe.runIf(Boolean(connection))('Adapted Free Arena: real HTTP, consent, PostgreSQL and worker',()=>{
+  let db,app,worker,gm,player,other,c1,c2,config;
+  const corpus=JSON.parse(readFileSync(new URL('./fixtures/arena-corpus-20261030.json',import.meta.url),'utf8')).characters;
+  const req=(user,method,url,payload)=>app.inject({method,url,payload,headers:{'x-test-user':user?.id||''}});
+  const view=async(user,c)=>(await req(user,'GET','/arena')).json().characters.find(row=>row.id===c.id);
+  const enroll=async(c=c1,user=player,extra={})=>req(user,'POST','/arena/regulation/free/matches',{characterId:c.id,strategy:'balanced',requestKey:randomUUID(),quoteHash:(await view(user,c))?.regulation.free.quoteHash,acceptPackage:true,...extra});
+  const consent=async(c=c2,user=other,extra={})=>req(user,'POST','/arena/regulation/free/consent',{characterId:c.id,strategy:'defensive',active:true,quoteHash:(await view(user,c))?.regulation.free.quoteHash,acceptPackage:true,...extra});
+  const npc=async(level=6,modes=['free'])=>{
+    const model=buildNpcTemplate('fighter-bulwark',level);
+    return (await db.query(`INSERT INTO arena_npcs(name,profile,strategy,active,categories,created_by,modes) VALUES($1,$2,'balanced',TRUE,$3,$4,$5) RETURNING *`,[model.name,JSON.stringify(model.profile),model.categories,gm.id,modes])).rows[0];
+  };
+  beforeAll(async()=>{
+    const {default:pg}=await import('pg'),setup=new pg.Client({connectionString:connection});await setup.connect();const schema='arena_free_regulation_'+randomUUID().replaceAll('-','');await setup.query('CREATE SCHEMA '+schema);await setup.end();
+    const url=new URL(connection);url.searchParams.set('options','-csearch_path='+schema);vi.stubEnv('DATABASE_URL',url.toString());db=await import('../src/db/index.js');await db.runMigrations();worker=await import('../src/jobs/arenaWorker.js');
+    const user=async role=>(await db.query('INSERT INTO users(id,email,name,display_name,role) VALUES($1,$2,$3,$3,$4) RETURNING *',[randomUUID(),randomUUID()+'@arena.invalid','Adapted free test',role])).rows[0];gm=await user('GM');player=await user('PLAYER');other=await user('PLAYER');
+    config={...(await db.query('SELECT config FROM arena_settings')).rows[0].config,currencyMode:'foundry-gp',entryGold:7,winGold:13,winXp:9,winReputation:4,lossReputation:2,dailyLimit:1,allowCasual:false,items:[{name:'official prize',quantity:1}]};await db.query('UPDATE arena_settings SET config=$1',[JSON.stringify(config)]);
+    app=Fastify();app.setErrorHandler((e,_req,reply)=>reply.code(e.statusCode||500).send({error:e.message}));app.addHook('preHandler',async r=>{r.user=(await db.query('SELECT * FROM users WHERE id::text=$1',[r.headers['x-test-user']||''])).rows[0];});await app.register((await import('../src/routes/arena.js')).arenaRoutes);
+  });
+  beforeEach(async()=>{
+    await db.query('UPDATE arena_npcs SET active=FALSE');await db.query('UPDATE arena_regulation_registrations SET active=FALSE');await db.query('UPDATE arena_registrations SET active=FALSE');
+    const add=async(classId,user)=>{
+      const source=corpus.find(c=>c.level===6&&c.arena_source?.items.filter(i=>i.type==='class').length===1&&c.arena_source.items.some(i=>i.type==='class'&&i.system.identifier===classId));
+      return (await db.query(`INSERT INTO player_characters(id,user_id,name,level,gold,arena_source,foundry_actor_id,foundry_world_id) VALUES($1,$2,$3,6,37,$4,$5,'free-regulation-test') RETURNING *`,[randomUUID(),user.id,'Adapted '+classId,JSON.stringify(source.arena_source),randomUUID()])).rows[0];
+    };c1=await add('barbarian',player);c2=await add('wizard',other);
+  });
+  afterAll(async()=>{await app?.close();await db?.pool.end();vi.unstubAllEnvs();});
+  it('requires authentication, current ownership and explicit acceptance, and rejects injected profiles',async()=>{
+    const body={characterId:c1.id,strategy:'balanced',requestKey:randomUUID(),quoteHash:(await view(player,c1)).regulation.free.quoteHash,acceptPackage:true};
+    expect((await req(null,'POST','/arena/regulation/free/matches',body)).statusCode).toBe(401);
+    expect((await req(other,'POST','/arena/regulation/free/matches',body)).statusCode).toBe(403);
+    for(const change of [{acceptPackage:false},{acceptPackage:undefined},{profile:{format:4,maxHp:999}},{ranked:true},{entryGold:0}])expect((await req(player,'POST','/arena/regulation/free/matches',{...body,...change})).statusCode).toBe(400);
+    expect((await consent(c2,other,{acceptPackage:false})).statusCode).toBe(400);
+    expect((await consent(c2,other,{quoteHash:'a'.repeat(64)})).statusCode).toBe(409);
+    expect((await db.query('SELECT 1 FROM arena_regulation_registrations WHERE active')).rowCount).toBe(0);
+  });
+  it('does not reuse official opponent consent and reports the lack of an eligible opponent',async()=>{
+    const {sourceHash}=await import('../src/services/arena/canonical.js');
+    await db.query(`INSERT INTO arena_registrations(character_id,owner_id,strategy,active,settings_hash) VALUES($1,$2,'balanced',TRUE,$3)`,[c2.id,other.id,sourceHash(config)]);
+    const r=await enroll();expect(r.statusCode,r.body).toBe(409);expect(r.json().error).toContain('Nenhum adversário do regulamento');
+    expect((await db.query('SELECT 1 FROM arena_participants WHERE character_id=$1',[c1.id])).rowCount).toBe(0);
+  });
+  it('runs two unsupported official characters with adapted snapshots and leaves sources, economy and official ranking intact',async()=>{
+    const official=(await view(player,c1));expect(official.profile).toBeNull();expect(official.regulation.profile.format).toBe(4);
+    expect((await consent()).statusCode).toBe(200);const r=await enroll();expect(r.statusCode,r.body).toBe(202);const m=r.json();
+    expect(m.snapshots[1].characterId).toBe(c2.id);expect(m).toMatchObject({rules_version:'NIMROD-ARENA-1',engine_version:'arena-regulation-1.0.0',ranked:false,settings:{entryGold:0,winGold:0,winXp:0,winReputation:0,lossReputation:0,items:[]}});
+    expect(m.snapshots.every(s=>s.profile.format===4&&s.profile.level===6)).toBe(true);
+    expect(await worker.processNextMatch()).toBe(true);const report=await req(player,'GET',`/arena/matches/${m.id}`);expect(report.statusCode).toBe(200);expect(report.json().status).toBe('completed');expect(report.json().events.length).toBeGreaterThan(0);
+    for(const table of ['arena_currency_operations','arena_reward_ledger','arena_rankings','arena_combatants'])expect((await db.query('SELECT 1 FROM '+table)).rowCount).toBe(0);
+    for(const c of [c1,c2])expect((await db.query('SELECT gold,arena_source FROM player_characters WHERE id=$1',[c.id])).rows[0]).toEqual({gold:37,arena_source:c.arena_source});
+    expect((await view(player,c1)).remaining).toBe(1);expect((await db.query('SELECT config FROM arena_settings')).rows[0].config).toEqual(config);
+    const history=(await req(player,'GET','/arena/history')).json();expect(history.rows.find(h=>h.id===m.id).rules_version).toBe('NIMROD-ARENA-1');
+  });
+  it('matches exact-level active free NPCs through adaptation without editing their original profiles',async()=>{
+    await npc(5);await npc(6,['tournament']);expect((await enroll()).statusCode).toBe(409);
+    const n=await npc(),r=await enroll();expect(r.statusCode,r.body).toBe(202);expect(r.json().snapshots[1]).toMatchObject({npcId:n.id,profile:{format:4,level:6}});
+    expect((await db.query('SELECT profile FROM arena_npcs WHERE id=$1',[n.id])).rows[0].profile).toEqual(n.profile);expect(await worker.processNextMatch()).toBe(true);
+  });
+  it('keeps retries idempotent across concurrent calls and refuses reuse through official enrollment',async()=>{
+    await npc();const requestKey=randomUUID();const responses=await Promise.all([enroll(c1,player,{requestKey}),enroll(c1,player,{requestKey})]);expect(responses.map(r=>r.statusCode)).toEqual([202,202]);expect(responses[0].json().id).toBe(responses[1].json().id);
+    const conflict=await enroll(c1,player,{requestKey,strategy:'aggressive'});expect(conflict.statusCode).toBe(409);
+    const official=await req(player,'POST','/arena/matches',{characterId:c1.id,strategy:'balanced',requestKey,quoteHash:(await req(player,'GET','/arena')).json().quoteHash});expect(official.statusCode).toBe(409);
+    expect((await enroll()).statusCode).toBe(409);expect(await worker.processNextMatch()).toBe(true);
+  });
+  it('invalidates source-specific acceptance and opponent consent when a package changes',async()=>{
+    await consent();const oldQuote=(await view(player,c1)).regulation.free.quoteHash;
+    await db.query('UPDATE player_characters SET name=$2 WHERE id=$1',[c1.id,'Changed package name']);expect((await enroll(c1,player,{quoteHash:oldQuote})).statusCode).toBe(409);
+    await db.query('UPDATE player_characters SET name=$2 WHERE id=$1',[c2.id,'Changed opponent name']);expect((await view(other,c2)).regulation.free.registration.active).toBe(false);
+    expect((await enroll()).statusCode).toBe(409);expect((await consent()).statusCode).toBe(200);const r=await enroll();expect(r.statusCode,r.body).toBe(202);expect(await worker.processNextMatch()).toBe(true);
+  });
+  it('allows withdrawal without a new package, and excludes inactive, transferred or same-owner opponents',async()=>{
+    await consent();await db.query('UPDATE player_characters SET active=FALSE WHERE id=$1',[c2.id]);
+    const withdraw=await req(other,'POST','/arena/regulation/free/consent',{characterId:c2.id,strategy:'balanced',active:false});expect(withdraw.statusCode).toBe(200);
+    await db.query('UPDATE player_characters SET active=TRUE WHERE id=$1',[c2.id]);expect((await enroll()).statusCode).toBe(409);
+    await consent();await db.query('UPDATE player_characters SET user_id=$2 WHERE id=$1',[c2.id,player.id]);expect((await enroll()).statusCode).toBe(409);
+  });
+  it('keeps incomplete and unsynchronized identities blocked before submitting any adapted duel',async()=>{
+    await npc();await db.query('UPDATE player_characters SET arena_source=NULL WHERE id=$1',[c1.id]);const r=await enroll(c1,player,{quoteHash:'a'.repeat(64)});expect(r.statusCode,r.body).toBe(400);expect(r.json().error).toContain('projeção oficial v2');
+    expect((await db.query('SELECT 1 FROM arena_participants WHERE character_id=$1',[c1.id])).rowCount).toBe(0);
+  });
+});

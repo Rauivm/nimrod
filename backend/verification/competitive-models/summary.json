@@ -1,0 +1,26 @@
+[
+  {
+    "mode": "2014",
+    "id": "e32bb22b73482d2b9f4a1859b994b919becc348d1a0292e15fb3d139f0595a45",
+    "engine": "arena-competitive-2014-1.0.0",
+    "games": 1200,
+    "brier": 0.18643659702435908,
+    "holdout": 240
+  },
+  {
+    "mode": "2024",
+    "id": "8130920ca334287ceeadd57d32bdc61fb7b694a5ea62b7d16f4a8f1410ee7da7",
+    "engine": "arena-competitive-2024-1.0.0",
+    "games": 1200,
+    "brier": 0.09690469432011753,
+    "holdout": 240
+  },
+  {
+    "mode": "regulation",
+    "id": "95e1ea626b5ac0cd5e7a451b4483ae8eb0ed0eefef3f4ae8ef89c6f3d43bbc29",
+    "engine": "arena-competitive-regulation-1.0.0",
+    "games": 1200,
+    "brier": 0.22940874845959972,
+    "holdout": 240
+  }
+]
