@@ -1,0 +1,481 @@
+{
+  "publication": {
+    "status": "PUBLISHED_AND_VERIFIED",
+    "at": "2026-11-28T16:47:53.954884+00:00",
+    "testsLinux": 139,
+    "assets": 153,
+    "historicalReplays": 83,
+    "protectedRuntimeFiles": 318,
+    "protectedTables": 18,
+    "protectedDataUnchanged": true,
+    "officialEngine": "arena-3.0.0",
+    "competitiveEnabled": false,
+    "automaticSeasonReset": false,
+    "seasons": 0,
+    "calibratedModels": 3,
+    "publicTestMatches": 0,
+    "personalConsentsWritten": 0,
+    "rankingChanged": false,
+    "foundryUnchanged": true,
+    "unrelatedServicesUnchanged": true,
+    "http": [
+      {
+        "root": "http://127.0.0.1:3001",
+        "health": 200,
+        "authenticationRequired": true
+      },
+      {
+        "root": "http://frontend",
+        "health": 200,
+        "authenticationRequired": true
+      },
+      {
+        "root": "http://nginx",
+        "health": 200,
+        "authenticationRequired": true
+      }
+    ],
+    "images": {
+      "stage": "arena-competitive-20261128-c73b9d2e",
+      "testDbName": "nimrod-competitive-test-c73b9d2e",
+      "postgresImage": "sha256:4e6e670bb069649261c9c18031f0aded7bb249a5b6664ddec29c013a89310d50",
+      "backendBase": "sha256:5d68dabc232d4e0bf03fcb2a8cccf96188e1374670bf98bc148a0c60763c1d69",
+      "backendBackupTag": "nimrod-backend:before-competitive-20261128-c73b9d2e",
+      "backendTag": "nimrod-backend:arena-competitive-20261128-c73b9d2e",
+      "frontendBase": "sha256:33a0c2d9e14266451788dbee74617d565928a4823c8a1dab836437736a79bbdf",
+      "frontendBackupTag": "nimrod-frontend:before-competitive-20261128-c73b9d2e",
+      "frontendTag": "nimrod-frontend:arena-competitive-20261128-c73b9d2e",
+      "backendImage": "sha256:4e1e8f1eae4dbb4ce77c692d60508c8665a602c379b0d409639e086d7752c9e2",
+      "frontendImage": "sha256:9b265fd073e0042df97796c5c4f1d34ebb96367365f428a32ccb41aa634423e1"
+    }
+  },
+  "publicHttp": {
+    "status": "ACCESS_REQUIRED",
+    "at": "2026-11-28T16:51:05.212263+00:00",
+    "origin": "https://nimrod.raui.uk",
+    "path": "/arena",
+    "cliHttpStatus": 403,
+    "cliCloudflareCode": 1010,
+    "browserObservation": "Cloudflare Access: Log in to raui.uk; Google sign-in",
+    "authenticatedPublicApplicationVerified": false,
+    "accessControlsUnchanged": true
+  },
+  "protectedBefore": {
+    "player_characters": {
+      "count": 64,
+      "hash": "106b4433edfdd00d2fe2eb1fa230559b"
+    },
+    "arena_matches": {
+      "count": 83,
+      "hash": "54f95fa84f6c356cdd978466523306ae"
+    },
+    "arena_participants": {
+      "count": 166,
+      "hash": "560b36d8bef674cc5390f0bc2a9be1b9"
+    },
+    "arena_match_events": {
+      "count": 9924,
+      "hash": "14ec6604e483916cbb3d8414b1f47d18"
+    },
+    "arena_rankings": {
+      "count": 1,
+      "hash": "adca7aa70279a3cab96f67182c39b2f1"
+    },
+    "arena_combatants": {
+      "count": 3,
+      "hash": "667527d203cf9831a7c6530ece6a02d4"
+    },
+    "arena_registrations": {
+      "count": 1,
+      "hash": "1e2bd792a2ffc29515944e45d4f775d5"
+    },
+    "arena_reward_ledger": {
+      "count": 25,
+      "hash": "7bc3340e4b113187092cdebcc9f4bc83"
+    },
+    "arena_currency_operations": {
+      "count": 1,
+      "hash": "994133773ae37aa43c05792c76720fdc"
+    },
+    "arena_tournaments": {
+      "count": 21,
+      "hash": "18dbaed21975b773328699639635bcab"
+    },
+    "arena_tournament_entries": {
+      "count": 59,
+      "hash": "8894f898c7a80b697893dabfb0a5c91e"
+    },
+    "arena_tournament_attempts": {
+      "count": 38,
+      "hash": "c10e0a2a133aedfb42fda9ce5c91fd21"
+    },
+    "arena_character_choices": {
+      "count": 2,
+      "hash": "195948d57b69d975d25c7701fa221a5a"
+    },
+    "arena_npcs": {
+      "count": 584,
+      "hash": "6e01f3d3357d892dd0fed6bba9d7ad39"
+    },
+    "arena_settings": {
+      "count": 1,
+      "hash": "e62cef6846e16ef97209b704fa0b1d53"
+    },
+    "arena_media": {
+      "count": 30,
+      "hash": "e779a2710cc25fd77191162951be37aa"
+    },
+    "arena_seasons": {
+      "count": 1,
+      "hash": "0289acdea249a4ad41b99f7c424b86a2"
+    },
+    "arena_regulation_registrations": {
+      "count": 1,
+      "hash": "dc3ae446272f6668bf89c73fb049f787"
+    }
+  },
+  "protectedAfter": {
+    "player_characters": {
+      "count": 64,
+      "hash": "106b4433edfdd00d2fe2eb1fa230559b"
+    },
+    "arena_matches": {
+      "count": 83,
+      "hash": "54f95fa84f6c356cdd978466523306ae"
+    },
+    "arena_participants": {
+      "count": 166,
+      "hash": "560b36d8bef674cc5390f0bc2a9be1b9"
+    },
+    "arena_match_events": {
+      "count": 9924,
+      "hash": "14ec6604e483916cbb3d8414b1f47d18"
+    },
+    "arena_rankings": {
+      "count": 1,
+      "hash": "adca7aa70279a3cab96f67182c39b2f1"
+    },
+    "arena_combatants": {
+      "count": 3,
+      "hash": "667527d203cf9831a7c6530ece6a02d4"
+    },
+    "arena_registrations": {
+      "count": 1,
+      "hash": "1e2bd792a2ffc29515944e45d4f775d5"
+    },
+    "arena_reward_ledger": {
+      "count": 25,
+      "hash": "7bc3340e4b113187092cdebcc9f4bc83"
+    },
+    "arena_currency_operations": {
+      "count": 1,
+      "hash": "994133773ae37aa43c05792c76720fdc"
+    },
+    "arena_tournaments": {
+      "count": 21,
+      "hash": "18dbaed21975b773328699639635bcab"
+    },
+    "arena_tournament_entries": {
+      "count": 59,
+      "hash": "8894f898c7a80b697893dabfb0a5c91e"
+    },
+    "arena_tournament_attempts": {
+      "count": 38,
+      "hash": "c10e0a2a133aedfb42fda9ce5c91fd21"
+    },
+    "arena_character_choices": {
+      "count": 2,
+      "hash": "195948d57b69d975d25c7701fa221a5a"
+    },
+    "arena_npcs": {
+      "count": 584,
+      "hash": "6e01f3d3357d892dd0fed6bba9d7ad39"
+    },
+    "arena_settings": {
+      "count": 1,
+      "hash": "e62cef6846e16ef97209b704fa0b1d53"
+    },
+    "arena_media": {
+      "count": 30,
+      "hash": "e779a2710cc25fd77191162951be37aa"
+    },
+    "arena_seasons": {
+      "count": 1,
+      "hash": "0289acdea249a4ad41b99f7c424b86a2"
+    },
+    "arena_regulation_registrations": {
+      "count": 1,
+      "hash": "dc3ae446272f6668bf89c73fb049f787"
+    }
+  },
+  "backups": {
+    "database-before.dump": {
+      "bytes": 2581371,
+      "sha256": "84048f94f9a08c37f05db64f9e0516925a4babdd3ccaac083b18acc6854545e1"
+    },
+    "database-activation.dump": {
+      "bytes": 2581326,
+      "sha256": "04c23a69b0e69877c040a4d9ee4a133b0ab05bdf5c9a14661a55287d85950bbc"
+    },
+    "sources-before.tgz": {
+      "bytes": 40787804,
+      "sha256": "69762ab406976466cb5486e91e5ffd16a866a8e2221281a265712635eaf94315"
+    }
+  },
+  "npcPoolAdaptedFree": {
+    "activeFreeNpcs": 43,
+    "levels": [
+      {
+        "level": 1,
+        "eligible": 8,
+        "classes": [
+          "fighter",
+          "paladin",
+          "sorcerer",
+          "cleric",
+          "barbarian",
+          "monk",
+          "bard",
+          "rogue"
+        ]
+      },
+      {
+        "level": 2,
+        "eligible": 10,
+        "classes": [
+          "fighter",
+          "barbarian",
+          "monk",
+          "ranger",
+          "wizard",
+          "paladin"
+        ]
+      },
+      {
+        "level": 3,
+        "eligible": 7,
+        "classes": [
+          "ranger",
+          "paladin",
+          "druid",
+          "fighter"
+        ]
+      },
+      {
+        "level": 4,
+        "eligible": 6,
+        "classes": [
+          "fighter",
+          "druid",
+          "barbarian",
+          "ranger"
+        ]
+      },
+      {
+        "level": 5,
+        "eligible": 1,
+        "classes": [
+          "paladin"
+        ]
+      },
+      {
+        "level": 6,
+        "eligible": 3,
+        "classes": [
+          "sorcerer",
+          "monk",
+          "paladin"
+        ]
+      },
+      {
+        "level": 7,
+        "eligible": 1,
+        "classes": [
+          "monk"
+        ]
+      },
+      {
+        "level": 8,
+        "eligible": 3,
+        "classes": [
+          "rogue",
+          "barbarian",
+          "fighter"
+        ]
+      },
+      {
+        "level": 9,
+        "eligible": 1,
+        "classes": [
+          "rogue"
+        ]
+      },
+      {
+        "level": 10,
+        "eligible": 0,
+        "classes": []
+      },
+      {
+        "level": 11,
+        "eligible": 1,
+        "classes": [
+          "paladin"
+        ]
+      },
+      {
+        "level": 12,
+        "eligible": 0,
+        "classes": []
+      },
+      {
+        "level": 13,
+        "eligible": 0,
+        "classes": []
+      },
+      {
+        "level": 14,
+        "eligible": 1,
+        "classes": [
+          "cleric"
+        ]
+      },
+      {
+        "level": 15,
+        "eligible": 1,
+        "classes": [
+          "rogue"
+        ]
+      },
+      {
+        "level": 16,
+        "eligible": 0,
+        "classes": []
+      },
+      {
+        "level": 17,
+        "eligible": 0,
+        "classes": []
+      },
+      {
+        "level": 18,
+        "eligible": 0,
+        "classes": []
+      },
+      {
+        "level": 19,
+        "eligible": 0,
+        "classes": []
+      },
+      {
+        "level": 20,
+        "eligible": 0,
+        "classes": []
+      }
+    ]
+  },
+  "testDatabaseRemoved": true,
+  "ui": {
+    "actualApiAndWorker": true,
+    "manualBadgeAudited": true,
+    "explicitAcceptance": true,
+    "actualCompetitiveMatch": true,
+    "publicRanking": true,
+    "privateRatingsHidden": true,
+    "audits": [
+      {
+        "name": "admin-badges",
+        "viewport": {
+          "width": 1440,
+          "height": 1100
+        },
+        "violations": 0
+      },
+      {
+        "name": "admin-badges",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "violations": 0
+      },
+      {
+        "name": "competitive-queue",
+        "viewport": {
+          "width": 1440,
+          "height": 1100
+        },
+        "violations": 0
+      },
+      {
+        "name": "competitive-queue",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "violations": 0
+      },
+      {
+        "name": "competitive-ranking",
+        "viewport": {
+          "width": 1440,
+          "height": 1100
+        },
+        "violations": 0
+      },
+      {
+        "name": "competitive-ranking",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "violations": 0
+      }
+    ]
+  },
+  "verificationNotes": {
+    "releaseTests": 139,
+    "testFiles": 19,
+    "initialLinuxAttempt": "109 tests passed; arenaIntegration beforeAll exceeded 30000ms. Final run used hookTimeout 120000 and passed all 139 tests.",
+    "historicalReplays": 83,
+    "charactersVerified": 64,
+    "unchangedHistoricalRuntimeFiles": 318,
+    "artifactSha256": "53a20d640461b8c00812239e58f85b1493a4cbde6d0fe21ca3cccdf39af99e5f",
+    "selectivePublication": true,
+    "officialMigration045Applied": false,
+    "existingNpcsChanged": false,
+    "consentsForged": false,
+    "realMatchesCreated": 0
+  },
+  "cleanup": {
+    "testEnvironmentRemoved": true,
+    "testDatabaseRemoved": true,
+    "rollbackBackupsRetained": true,
+    "at": "2026-11-28T16:51:24.670826+00:00"
+  },
+  "authenticatedBrowserVerification": {
+    "at": "2026-11-28T17:38:24.572117+00:00",
+    "status": "AUTHENTICATED_BROWSER_VERIFIED",
+    "browser": "Brave",
+    "roleObserved": "Mestre",
+    "publicApiHealth": "ok",
+    "pages": [
+      "/arena",
+      "/arena/ranking"
+    ],
+    "observed": {
+      "adaptedFreeArenaLoaded": true,
+      "existingHistoryVisible": true,
+      "competitiveRankingVisible": true,
+      "badgeGrantAndRevokeControlsVisible": true,
+      "competitiveEnabled": false,
+      "openSeasons": 0,
+      "calibrationModels": 3,
+      "residualCarrySetting": 0.75,
+      "liveConnectionRestored": true
+    },
+    "mutationsPerformed": false,
+    "matchesCreated": 0,
+    "badgesGranted": 0,
+    "notes": "An initial data loading delay and reconnecting indicator resolved; the Arena, master panel and live indicator subsequently loaded. Only navigation and observation were performed."
+  }
+}

@@ -1,0 +1,297 @@
+{
+  "date": "2026-11-28",
+  "timezone": "America/Sao_Paulo",
+  "status": "implemented-and-locally-verified",
+  "productionDeployment": false,
+  "productionDataWrites": 0,
+  "competitiveDefaultEnabled": false,
+  "arenaTests": {
+    "files": 59,
+    "total": 462,
+    "passed": 462,
+    "failed": 0,
+    "skipped": 0
+  },
+  "finalCompetitiveRerun": {
+    "total": 13,
+    "passed": 13
+  },
+  "frontendBuild": true,
+  "frontendTypecheck": true,
+  "strictMathTypecheck": true,
+  "changedFrontendLint": true,
+  "ui": {
+    "actualApiAndWorker": true,
+    "manualBadgeAudited": true,
+    "explicitAcceptance": true,
+    "actualCompetitiveMatch": true,
+    "publicRanking": true,
+    "privateRatingsHidden": true,
+    "audits": [
+      {
+        "name": "admin-badges",
+        "viewport": {
+          "width": 1440,
+          "height": 1100
+        },
+        "violations": 0
+      },
+      {
+        "name": "admin-badges",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "violations": 0
+      },
+      {
+        "name": "competitive-queue",
+        "viewport": {
+          "width": 1440,
+          "height": 1100
+        },
+        "violations": 0
+      },
+      {
+        "name": "competitive-queue",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "violations": 0
+      },
+      {
+        "name": "competitive-ranking",
+        "viewport": {
+          "width": 1440,
+          "height": 1100
+        },
+        "violations": 0
+      },
+      {
+        "name": "competitive-ranking",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "violations": 0
+      }
+    ]
+  },
+  "simulationCounts": {
+    "calibration": 3600,
+    "powerMeasurements": 2808,
+    "independentHoldout": 1800,
+    "total": 8208
+  },
+  "files": [
+    {
+      "path": "backend/migrations/048_arena_badges.sql",
+      "sha256": "f008e1d2e9bdebdbf32a00d6e0e5ef8071d6753271cbb673b205d8c53b566f3b"
+    },
+    {
+      "path": "backend/migrations/049_arena_competitive.sql",
+      "sha256": "8d5dc8fb490be5282f70cb214c6ba61215ba43be8f6b854f555a4c97a49ddc98"
+    },
+    {
+      "path": "backend/src/services/arena/npcSelection.js",
+      "sha256": "0e57f26ab2519a80ac70037180dda425966c816eeb99606ccefdd5c05cf41935"
+    },
+    {
+      "path": "backend/src/services/arena/matchmakingService.js",
+      "sha256": "6a81524f84b3f54312760bc1c0f936a2ed0a1d0fc2e7ed393d934af2720f698d"
+    },
+    {
+      "path": "backend/src/services/arena/freeRegulationService.js",
+      "sha256": "c458d0a7764d4ae0a1895e24d254d0f2408e5ceec61df9f994c55edae67f0f5d"
+    },
+    {
+      "path": "backend/src/services/arena/matchSubmission.js",
+      "sha256": "1f866aee74e66d73a1babbc4edff3442903788971f69af805f4e41cd7dad1843"
+    },
+    {
+      "path": "backend/src/services/arena/badgeService.js",
+      "sha256": "de0eec95d2b11610926805826db425fc74e38600952a651bf568ade1160f8b01"
+    },
+    {
+      "path": "backend/src/services/arena/rewardService.js",
+      "sha256": "6855a77aa7999d60faab9793892fd1cf271af910eb51bf10273c5fbfaaf59dfd"
+    },
+    {
+      "path": "backend/src/services/arena/arenaService.js",
+      "sha256": "78cdcb6bd4c54aa2b1287fd45223df4dd2174718571129e25fe30efcfd1e7fa9"
+    },
+    {
+      "path": "backend/src/services/arena/rankingService.js",
+      "sha256": "9a04087fca6cd351aef36224e4dfa8f70559470be04b1b33a39dc2400aaac43f"
+    },
+    {
+      "path": "backend/src/services/arena/tournamentService.js",
+      "sha256": "73aafcb365f97e6e6754170b477b32fe42e80fafb115a2633fcf14b013e57883"
+    },
+    {
+      "path": "backend/src/services/arena/duelEngine.js",
+      "sha256": "85556f94f5329a5a49037f57f4a8507172b86b4e965b66400dc43d7167b46ff6"
+    },
+    {
+      "path": "backend/src/services/arena/engineDispatcher.js",
+      "sha256": "e0d7ac2a25b394bcdff3375b7143b84e8e9d49d95e74b33cad490d3ffca02742"
+    },
+    {
+      "path": "backend/src/services/arena/simulationRunner.js",
+      "sha256": "779dd3823e8e7eb083d70f510ee9c30a3d862c76b358f209c16221aa3926d5fa"
+    },
+    {
+      "path": "backend/src/services/arena/v2/engine.js",
+      "sha256": "2c2fa43430de93f2244b1811c2461c0e418ec93609cc84ee300f240f56f8f58d"
+    },
+    {
+      "path": "backend/src/services/arena/rules2024/engine.js",
+      "sha256": "a53511b94b5da93c5ac1a4f351672657ff70fedfc1dddac45c1d561575c490e1"
+    },
+    {
+      "path": "backend/src/services/arena/regulation/engine.js",
+      "sha256": "c77d4ca98723f9e18921eea0fbc28b9b5e1000e83ea379ad531998c462511d02"
+    },
+    {
+      "path": "backend/src/services/arena/competitive/math.js",
+      "sha256": "6126a7807cac3ad1678833cdcaa2d83608f82f3313a60d3998f4e532271cbd3a"
+    },
+    {
+      "path": "backend/src/services/arena/competitive/config.js",
+      "sha256": "5bcb787661c35639a5780bf5e7dfee47b93a58b24997876dac1bbee622590ee8"
+    },
+    {
+      "path": "backend/src/services/arena/competitive/power.js",
+      "sha256": "8a09716538a364301bd72f5c910009750109ab917f83b982b730ebf8be5eca70"
+    },
+    {
+      "path": "backend/src/services/arena/competitive/service.js",
+      "sha256": "3052a21b2f16aaa7963ff683d4a4981059878ca133ba8fca08fd3d9b8059c1cc"
+    },
+    {
+      "path": "backend/src/services/arena/competitive/versions.js",
+      "sha256": "4211f8987e8c149d42fdfd87663089eeaee5e2205492f58905ba864fd0e85f88"
+    },
+    {
+      "path": "backend/src/jobs/arenaWorker.js",
+      "sha256": "18f84702be1a122bd3f78bde019912006b7c3921e1a451ebab6e8145ad524e75"
+    },
+    {
+      "path": "backend/src/jobs/arenaCompetitiveWorker.js",
+      "sha256": "484deef3581e28c3b269b540b6e42bdf7d7378b4837d9b4f992c866f5808cd98"
+    },
+    {
+      "path": "backend/src/routes/arena.js",
+      "sha256": "d5829a18f6447ca950b9901657c59b6a53a7c38551eef629f4dc0734be96d928"
+    },
+    {
+      "path": "backend/src/routes/arenaCompetitive.js",
+      "sha256": "8579d6b89ea0e9272bebd30a75938b35649f6569a02749e7a9c6d8dc1211e0b7"
+    },
+    {
+      "path": "backend/src/index.js",
+      "sha256": "b291dcc06587f1f30b137823180e1f08907573a81e3bceec8eb0670590a8921c"
+    },
+    {
+      "path": "frontend/src/modules/arena/ArenaBadges.jsx",
+      "sha256": "2595e9782a98f1771f9af61b107f00aa8c3693a35616eb862efdef8443fdc0c9"
+    },
+    {
+      "path": "frontend/src/modules/arena/LeagueBadge.jsx",
+      "sha256": "0f2ecd6f11b2997388c1216dfc62000e1a654f22aacfccf36be392f2437bd3b9"
+    },
+    {
+      "path": "frontend/src/modules/arena/CompetitivePanel.jsx",
+      "sha256": "8eafda2a6a4db8b4072d35bb74accb3a4d5b6dd8fd1ddf0adcb0b1b5a94aadc3"
+    },
+    {
+      "path": "frontend/src/modules/arena/CompetitiveRanking.jsx",
+      "sha256": "8d2b766ef3ccc90e99d02aec1319469bf0f5e43090bdd7603f0ccff145af7da2"
+    },
+    {
+      "path": "frontend/src/modules/arena/CompetitiveAdmin.jsx",
+      "sha256": "c95047df61e91570212c2a716cf891d8b4f1b3a852292216bb2b4a4c8d57a027"
+    },
+    {
+      "path": "frontend/src/modules/arena/ArenaAdmin.jsx",
+      "sha256": "323d86e338d35f7e88fccbd52124437d4fbfa91b34ed946c4a1c529b4268caea"
+    },
+    {
+      "path": "frontend/src/modules/arena/CombatReport.jsx",
+      "sha256": "ca02f1ccff3a1a7c7b3246d3be47c156ab1e9aa018c72c5e0ceeeedbc1066c03"
+    },
+    {
+      "path": "frontend/src/pages/ArenaPage.jsx",
+      "sha256": "8ff6ff49cec40f49e246fe41a89bd13a6ea19609e6fc66109ed114f053f39b19"
+    },
+    {
+      "path": "frontend/src/pages/ArenaRankingPage.jsx",
+      "sha256": "cdd521ef680710e81bc889905fe6b80ad40cffb732c37c2b59c49fceca9b94cc"
+    },
+    {
+      "path": "frontend/src/components/CharacterCard.jsx",
+      "sha256": "e634ead746f615acabd12b135c4be09b107d05df91851be7452bd6e90a25c6a0"
+    },
+    {
+      "path": "frontend/src/styles/arena.css",
+      "sha256": "26afab42d900bda441e6dd1cc42964c029b141201fe344c065a500232c195ce5"
+    },
+    {
+      "path": "backend/tests/arenaCompetitiveMath.test.js",
+      "sha256": "2fa7ef6a50ad54bc2f15d8d311ea1fd024fd7caf6427347f97393e6035317284"
+    },
+    {
+      "path": "backend/tests/arenaCompetitivePower.test.js",
+      "sha256": "2ff4d69633f9ad3a0f035de242eb5dd7dfa5d93b66f9e411544f8997c56190ea"
+    },
+    {
+      "path": "backend/tests/arenaCompetitiveIntegration.test.js",
+      "sha256": "b907f4dc441b7f26eae294a7a98c961f0626263831a160cc32f7d50b41ab71dd"
+    },
+    {
+      "path": "backend/tsconfig.arena-competitive.json",
+      "sha256": "1b404562486100b4064559f5f58f5edac6a12f1a92f1668b20dfd9156ff7768f"
+    },
+    {
+      "path": "backend/verification/arena-competitive-calibrate.mjs",
+      "sha256": "15d478cc12a17e2e22b87ce267c5f1dbde2c518a9263f8e424593fc0561b0619"
+    },
+    {
+      "path": "backend/verification/arena-competitive-evaluate.mjs",
+      "sha256": "b1357807681293d1cedd42c51cb1218dae4757bdb5cec55a01db06153281b637"
+    },
+    {
+      "path": "backend/verification/arena-competitive-server.mjs",
+      "sha256": "c83020fcd24ac34d4481e364f21af4412b58a9a0680703b5bbd435c70307f463"
+    },
+    {
+      "path": "frontend/verification/arena-competitive.cjs",
+      "sha256": "b62d6656230e8b85549a23dc2a9258f0b766b0636afdbea01574769cb89e2c2c"
+    },
+    {
+      "path": "backend/verification/competitive-models/2014.json",
+      "sha256": "2ad7498100212731564e4675de48f007eb1a9c24b5eacabb7ebb5a7dba2549ea"
+    },
+    {
+      "path": "backend/verification/competitive-models/2024.json",
+      "sha256": "81165af27e03064d4cf6741ae2fef9a0f387aea96c86c02584b3169fd6cc3105"
+    },
+    {
+      "path": "backend/verification/competitive-models/regulation.json",
+      "sha256": "9dae6d97019d8a0841ea6f6e4ca52cb5a40823b2fce0d76d8f738c58acc86245"
+    },
+    {
+      "path": "backend/verification/competitive-models/summary.json",
+      "sha256": "aab00e84f36cc1fb556b612d80d9f16f578a05a23ead093a3d0475e8cbf16335"
+    },
+    {
+      "path": "docs/operations/arena-competitive-20261128.md",
+      "sha256": "caea44543cdce92ce2d8ccfbd48f4cd593f804f91abc68bf6786b481fba91768"
+    },
+    {
+      "path": "docs/verification/arena-competitive-simulation-20261128.json",
+      "sha256": "49992b4319031e2cd92766fc6b6b38372e3bee81fcd29bab27cb8677ca778b5d"
+    }
+  ]
+}

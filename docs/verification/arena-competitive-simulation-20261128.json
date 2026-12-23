@@ -1,0 +1,250 @@
+{
+  "version": "competitive-independent-audit-1",
+  "seed": "nimrod-independent-20261128",
+  "productionWrites": 0,
+  "modes": [
+    {
+      "mode": "2014",
+      "modelId": "e32bb22b73482d2b9f4a1859b994b919becc348d1a0292e15fb3d139f0595a45",
+      "profiles": 60,
+      "classes": 12,
+      "levels": [
+        1,
+        5,
+        11,
+        17,
+        20
+      ],
+      "powerSimulations": 936,
+      "holdoutGames": 600,
+      "brier": 0.0657245181126548,
+      "acceptedPairs": 79,
+      "acceptedBrier": 0.2268877492982035,
+      "crossLevelAccepted": 12,
+      "byClass": {
+        "fighter": {
+          "games": 50,
+          "wins": 27,
+          "draws": 0
+        },
+        "barbarian": {
+          "games": 50,
+          "wins": 30,
+          "draws": 0
+        },
+        "rogue": {
+          "games": 50,
+          "wins": 16,
+          "draws": 0
+        },
+        "monk": {
+          "games": 50,
+          "wins": 32,
+          "draws": 0
+        },
+        "wizard": {
+          "games": 50,
+          "wins": 22,
+          "draws": 0
+        },
+        "cleric": {
+          "games": 50,
+          "wins": 24,
+          "draws": 0
+        },
+        "paladin": {
+          "games": 50,
+          "wins": 27,
+          "draws": 0
+        },
+        "ranger": {
+          "games": 50,
+          "wins": 26,
+          "draws": 0
+        },
+        "bard": {
+          "games": 50,
+          "wins": 21,
+          "draws": 0
+        },
+        "sorcerer": {
+          "games": 50,
+          "wins": 29,
+          "draws": 0
+        },
+        "warlock": {
+          "games": 50,
+          "wins": 25,
+          "draws": 0
+        },
+        "druid": {
+          "games": 50,
+          "wins": 20,
+          "draws": 0
+        }
+      }
+    },
+    {
+      "mode": "2024",
+      "modelId": "8130920ca334287ceeadd57d32bdc61fb7b694a5ea62b7d16f4a8f1410ee7da7",
+      "profiles": 60,
+      "classes": 12,
+      "levels": [
+        1,
+        5,
+        11,
+        17,
+        20
+      ],
+      "powerSimulations": 936,
+      "holdoutGames": 600,
+      "brier": 0.05990376432248295,
+      "acceptedPairs": 33,
+      "acceptedBrier": 0.23386447219177994,
+      "crossLevelAccepted": 5,
+      "byClass": {
+        "fighter": {
+          "games": 50,
+          "wins": 32,
+          "draws": 0
+        },
+        "barbarian": {
+          "games": 50,
+          "wins": 39,
+          "draws": 0
+        },
+        "rogue": {
+          "games": 50,
+          "wins": 25,
+          "draws": 0
+        },
+        "monk": {
+          "games": 50,
+          "wins": 33,
+          "draws": 0
+        },
+        "wizard": {
+          "games": 50,
+          "wins": 22,
+          "draws": 0
+        },
+        "cleric": {
+          "games": 50,
+          "wins": 16,
+          "draws": 0
+        },
+        "paladin": {
+          "games": 50,
+          "wins": 31,
+          "draws": 0
+        },
+        "ranger": {
+          "games": 50,
+          "wins": 34,
+          "draws": 0
+        },
+        "bard": {
+          "games": 50,
+          "wins": 22,
+          "draws": 0
+        },
+        "sorcerer": {
+          "games": 50,
+          "wins": 28,
+          "draws": 0
+        },
+        "warlock": {
+          "games": 50,
+          "wins": 15,
+          "draws": 0
+        },
+        "druid": {
+          "games": 50,
+          "wins": 21,
+          "draws": 0
+        }
+      }
+    },
+    {
+      "mode": "regulation",
+      "modelId": "95e1ea626b5ac0cd5e7a451b4483ae8eb0ed0eefef3f4ae8ef89c6f3d43bbc29",
+      "profiles": 60,
+      "classes": 12,
+      "levels": [
+        1,
+        5,
+        11,
+        17,
+        20
+      ],
+      "powerSimulations": 936,
+      "holdoutGames": 600,
+      "brier": 0.08910547094468908,
+      "acceptedPairs": 122,
+      "acceptedBrier": 0.2315418323331335,
+      "crossLevelAccepted": 28,
+      "byClass": {
+        "fighter": {
+          "games": 50,
+          "wins": 28,
+          "draws": 0
+        },
+        "barbarian": {
+          "games": 50,
+          "wins": 26,
+          "draws": 0
+        },
+        "rogue": {
+          "games": 50,
+          "wins": 28,
+          "draws": 0
+        },
+        "monk": {
+          "games": 50,
+          "wins": 24,
+          "draws": 0
+        },
+        "wizard": {
+          "games": 50,
+          "wins": 22,
+          "draws": 0
+        },
+        "cleric": {
+          "games": 50,
+          "wins": 25,
+          "draws": 0
+        },
+        "paladin": {
+          "games": 50,
+          "wins": 28,
+          "draws": 0
+        },
+        "ranger": {
+          "games": 50,
+          "wins": 26,
+          "draws": 0
+        },
+        "bard": {
+          "games": 50,
+          "wins": 26,
+          "draws": 0
+        },
+        "sorcerer": {
+          "games": 50,
+          "wins": 25,
+          "draws": 0
+        },
+        "warlock": {
+          "games": 50,
+          "wins": 21,
+          "draws": 0
+        },
+        "druid": {
+          "games": 50,
+          "wins": 26,
+          "draws": 0
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,953 @@
+{
+  "batchId": "arena-real-round-20261127-7a89d3c1",
+  "matches": 29,
+  "counts": {
+    "completed": 29
+  },
+  "errors": [],
+  "validCharacters": 49,
+  "linkedCharacters": 16,
+  "unlinkedCharacters": 33,
+  "playerAccounts": 11,
+  "protectedDataUnchanged": true,
+  "ownerHistoriesVerified": true,
+  "completedAt": "2026-11-27T13:49:03.945Z",
+  "results": [
+    {
+      "id": "b7b9ad94-098e-4c30-a27a-1dd36273ff82",
+      "level": 1,
+      "participants": [
+        {
+          "characterId": "f036c876-bc7a-4004-b9cd-ddd513b4dbcd",
+          "npcId": null,
+          "name": "Alistar Vance",
+          "outcome": "loss"
+        },
+        {
+          "characterId": null,
+          "npcId": "342bffa1-08d2-4360-a757-c415bf892a77",
+          "name": "Guardião da Arena — nível 1",
+          "outcome": "win"
+        }
+      ],
+      "result": {
+        "winner": 1,
+        "reason": null,
+        "rounds": 6,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "0263b53c-cddc-4853-a329-78d31d08ff59",
+      "level": 2,
+      "participants": [
+        {
+          "characterId": "0e15bc76-abc3-4216-b717-2361587e47d8",
+          "npcId": null,
+          "name": "eddy",
+          "outcome": "loss"
+        },
+        {
+          "characterId": "1268a1ff-509e-44ff-8051-19505160fcd9",
+          "npcId": null,
+          "name": "Arthur Dent",
+          "outcome": "win"
+        }
+      ],
+      "result": {
+        "winner": 1,
+        "reason": null,
+        "rounds": 8,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "34568fcd-4a3d-48a3-871b-88f96c2eb2cd",
+      "level": 4,
+      "participants": [
+        {
+          "characterId": "d61e967a-713b-49aa-aa5c-ae7f0a930198",
+          "npcId": null,
+          "name": "\"Grilo\"",
+          "outcome": "loss"
+        },
+        {
+          "characterId": null,
+          "npcId": "1d392824-f964-4d41-ad1b-ecc39b1e2531",
+          "name": "Guardião do Inverno · Nível 4",
+          "outcome": "win"
+        }
+      ],
+      "result": {
+        "winner": 1,
+        "reason": null,
+        "rounds": 21,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "5133c2a4-11b6-457f-a594-612f16e72b84",
+      "level": 5,
+      "participants": [
+        {
+          "characterId": "54fcec9b-ffc2-45b8-8ee9-43acb088f847",
+          "npcId": null,
+          "name": "Apfel Morninggraw",
+          "outcome": "loss"
+        },
+        {
+          "characterId": "5f59cccf-df5d-4981-a64a-6e0af577c71a",
+          "npcId": null,
+          "name": "Valerian Vhalor",
+          "outcome": "win"
+        }
+      ],
+      "result": {
+        "winner": 1,
+        "reason": null,
+        "rounds": 9,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "1e009c80-ae03-45aa-a8ad-4ecabeee8c18",
+      "level": 5,
+      "participants": [
+        {
+          "characterId": "af2b8299-4d47-41bf-848d-01ec868ad07b",
+          "npcId": null,
+          "name": "Gulliver Edrick Harrow",
+          "outcome": "loss"
+        },
+        {
+          "characterId": "b52c016a-a388-4a99-9100-50ab4eae2b79",
+          "npcId": null,
+          "name": "Light",
+          "outcome": "win"
+        }
+      ],
+      "result": {
+        "winner": 1,
+        "reason": null,
+        "rounds": 1,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "74e8ca47-ed28-4339-b061-c70d4ffb739d",
+      "level": 5,
+      "participants": [
+        {
+          "characterId": "b99e5c7e-8684-4cfb-8e21-249ce826b519",
+          "npcId": null,
+          "name": "Cedric Frostmind",
+          "outcome": "win"
+        },
+        {
+          "characterId": null,
+          "npcId": "61384315-e9b8-42f7-a09a-c42e2b7f8366",
+          "name": "Cavaleiro da Devoção · Nível 5",
+          "outcome": "loss"
+        }
+      ],
+      "result": {
+        "winner": 0,
+        "reason": null,
+        "rounds": 5,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "784d7617-1e27-4ee2-b3ca-ac1d5fe6fa2c",
+      "level": 6,
+      "participants": [
+        {
+          "characterId": "09fea1ae-0712-42f8-9e6e-6fa208b1e5fa",
+          "npcId": null,
+          "name": "Sansão",
+          "outcome": "loss"
+        },
+        {
+          "characterId": "10c9d7e9-b01f-4c1e-b529-047a62cd6269",
+          "npcId": null,
+          "name": "Deimos",
+          "outcome": "win"
+        }
+      ],
+      "result": {
+        "winner": 1,
+        "reason": null,
+        "rounds": 5,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "80a32369-0e3c-41a2-b4a4-274b27753029",
+      "level": 6,
+      "participants": [
+        {
+          "characterId": "1fe06a74-04f6-4190-ba35-71602bbe9cbd",
+          "npcId": null,
+          "name": "Sir Zé",
+          "outcome": "win"
+        },
+        {
+          "characterId": "2ad6d1fb-078b-46fe-822e-965b539a7b53",
+          "npcId": null,
+          "name": "Sansão",
+          "outcome": "loss"
+        }
+      ],
+      "result": {
+        "winner": 0,
+        "reason": null,
+        "rounds": 11,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "05b37057-587a-4101-8c5c-1edab61ae7c2",
+      "level": 6,
+      "participants": [
+        {
+          "characterId": "c09d94ee-046a-4c41-89e1-6726d5c8b01d",
+          "npcId": null,
+          "name": "Thorkkir Trovamarte",
+          "outcome": "win"
+        },
+        {
+          "characterId": "e4368cbf-ab7d-4992-8388-af26a264847b",
+          "npcId": null,
+          "name": "Ricardo Minos",
+          "outcome": "loss"
+        }
+      ],
+      "result": {
+        "winner": 0,
+        "reason": null,
+        "rounds": 8,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "4115954b-b0cb-4728-b19f-075e33ec8fcf",
+      "level": 6,
+      "participants": [
+        {
+          "characterId": "a636a538-83ca-4d11-9f8e-d754a4865e70",
+          "npcId": null,
+          "name": "Kytara",
+          "outcome": "loss"
+        },
+        {
+          "characterId": "dab43e93-3563-4c65-9f6e-4d6b6f87e1ec",
+          "npcId": null,
+          "name": "velegar",
+          "outcome": "win"
+        }
+      ],
+      "result": {
+        "winner": 1,
+        "reason": null,
+        "rounds": 3,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "9b3c0fdd-df5c-4f79-90a3-525598c41385",
+      "level": 6,
+      "participants": [
+        {
+          "characterId": "fbaeaf44-993c-4324-b41f-4df27dc0881f",
+          "npcId": null,
+          "name": "Pacificador",
+          "outcome": "win"
+        },
+        {
+          "characterId": null,
+          "npcId": "14007cf4-b8c1-4f5f-af56-108419a946ca",
+          "name": "Escama Arcana · Nível 6",
+          "outcome": "loss"
+        }
+      ],
+      "result": {
+        "winner": 0,
+        "reason": null,
+        "rounds": 8,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "45592b94-033f-4d46-b323-5dcc2fcc4c43",
+      "level": 7,
+      "participants": [
+        {
+          "characterId": "6cb47571-96ff-4a54-8ec5-9d6a1ff6dfff",
+          "npcId": null,
+          "name": "Inuk, Presas do Inverno",
+          "outcome": "loss"
+        },
+        {
+          "characterId": null,
+          "npcId": "4784df1a-4d41-454f-a6fb-48ba8c3dc133",
+          "name": "Punho do Amanhecer · Nível 7",
+          "outcome": "win"
+        }
+      ],
+      "result": {
+        "winner": 1,
+        "reason": null,
+        "rounds": 4,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "c9f24d45-0c34-490c-92e5-b19b3e32e88d",
+      "level": 3,
+      "participants": [
+        {
+          "characterId": "42debab4-ef91-4b65-901b-e99420f2321c",
+          "npcId": null,
+          "name": "Kong",
+          "outcome": "loss"
+        },
+        {
+          "characterId": "6e96d893-8972-458e-a5de-23badb4b74d7",
+          "npcId": null,
+          "name": "Daiana",
+          "outcome": "win"
+        }
+      ],
+      "result": {
+        "winner": 1,
+        "reason": null,
+        "rounds": 19,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "df79a6b6-ae12-4196-b5d9-cccfb091a037",
+      "level": 8,
+      "participants": [
+        {
+          "characterId": "3667fa17-3dc1-4bf8-87d9-64d8ab0b8f2a",
+          "npcId": null,
+          "name": "Aizan Persival (Copy)",
+          "outcome": "loss"
+        },
+        {
+          "characterId": "64de6b50-b38f-418f-9afa-df2569f72fd9",
+          "npcId": null,
+          "name": "Aizan Persival",
+          "outcome": "win"
+        }
+      ],
+      "result": {
+        "winner": 1,
+        "reason": null,
+        "rounds": 8,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "0984e4e3-8cc2-4b7d-84c8-7bae4ccac36a",
+      "level": 8,
+      "participants": [
+        {
+          "characterId": "5c06d7b0-b41a-4fca-9b5f-b4e304cd567a",
+          "npcId": null,
+          "name": "Kurogane  Masanori",
+          "outcome": "loss"
+        },
+        {
+          "characterId": "b83b142d-8664-4328-b5a4-f525113eae2f",
+          "npcId": null,
+          "name": "Eloise",
+          "outcome": "win"
+        }
+      ],
+      "result": {
+        "winner": 1,
+        "reason": null,
+        "rounds": 6,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "d87bb276-a4eb-4c27-8c7e-9c4a9c872e67",
+      "level": 10,
+      "participants": [
+        {
+          "characterId": "0af33591-6e4f-4dd5-8eef-c5bcd7314363",
+          "npcId": null,
+          "name": "Kael Moonshine",
+          "outcome": "loss"
+        },
+        {
+          "characterId": "cf76536c-fd6f-4ecd-bc85-bd2e3d4e94bb",
+          "npcId": null,
+          "name": "Ben Wolfgar",
+          "outcome": "win"
+        }
+      ],
+      "result": {
+        "winner": 1,
+        "reason": null,
+        "rounds": 10,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "77d33c9b-6e2b-455b-a023-ed16f73d6004",
+      "level": 11,
+      "participants": [
+        {
+          "characterId": "9ca54373-f7c2-443e-8635-ab4f3a65942d",
+          "npcId": null,
+          "name": "Zukroi De Dispater",
+          "outcome": "loss"
+        },
+        {
+          "characterId": "dbc0aaa9-281c-4501-9f06-2940e2514cdb",
+          "npcId": null,
+          "name": "Veronica",
+          "outcome": "win"
+        }
+      ],
+      "result": {
+        "winner": 1,
+        "reason": null,
+        "rounds": 3,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "95ddf112-90af-4901-8dcf-d65c1d89541e",
+      "level": 13,
+      "participants": [
+        {
+          "characterId": "66594132-91c0-4d12-a930-b49b74ef8351",
+          "npcId": null,
+          "name": "Einar Galhund (Spirit Guardian)",
+          "outcome": "win"
+        },
+        {
+          "characterId": "f22c15d5-e5aa-4482-821d-94291692fbe9",
+          "npcId": null,
+          "name": "Midas, o Dragão",
+          "outcome": "loss"
+        }
+      ],
+      "result": {
+        "winner": 0,
+        "reason": null,
+        "rounds": 7,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "703951e5-5fd4-494d-be4b-7043178e0c0c",
+      "level": 14,
+      "participants": [
+        {
+          "characterId": "a8e0ab24-5f20-44f8-ad81-b480fc9ec543",
+          "npcId": null,
+          "name": "Selene Kafka",
+          "outcome": "loss"
+        },
+        {
+          "characterId": null,
+          "npcId": "c44d972b-46bd-4c7c-8a36-e773c06df5ae",
+          "name": "Arauto Radiante · Nível 14",
+          "outcome": "win"
+        }
+      ],
+      "result": {
+        "winner": 1,
+        "reason": null,
+        "rounds": 4,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "92df95d2-bf90-4a66-976e-2936fe6f168d",
+      "level": 15,
+      "participants": [
+        {
+          "characterId": "9c987225-c6ed-49e0-bde9-6a1ce5ec13b7",
+          "npcId": null,
+          "name": "Tom Potter",
+          "outcome": "win"
+        },
+        {
+          "characterId": null,
+          "npcId": "7caff3c9-3ed1-49c9-96ba-68e33454e166",
+          "name": "Sombra do Arco · Nível 15",
+          "outcome": "loss"
+        }
+      ],
+      "result": {
+        "winner": 0,
+        "reason": null,
+        "rounds": 9,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "4d17a52a-c4b8-4499-be5d-2de933e429db",
+      "level": 16,
+      "participants": [
+        {
+          "characterId": "8a72fd9a-676b-43ee-a721-eb8c883dda6b",
+          "npcId": null,
+          "name": "Einar 16",
+          "outcome": "win"
+        },
+        {
+          "characterId": "d32d4a0c-6616-4150-949e-339d10e32929",
+          "npcId": null,
+          "name": "Rhovak Presas do Inverno",
+          "outcome": "loss"
+        }
+      ],
+      "result": {
+        "winner": 0,
+        "reason": null,
+        "rounds": 15,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "f14f8d10-0883-4b1f-bf44-c4e80c7bb6ad",
+      "level": 16,
+      "participants": [
+        {
+          "characterId": "0c395026-bc9a-4a0a-9879-ac5f6a3965ff",
+          "npcId": null,
+          "name": "Ablon the red",
+          "outcome": "loss"
+        },
+        {
+          "characterId": null,
+          "npcId": "ce7a389d-13f5-445e-891b-3820d3cdc6fc",
+          "name": "Oponente da rodada do mestre · N16",
+          "outcome": "win"
+        }
+      ],
+      "result": {
+        "winner": 1,
+        "reason": null,
+        "rounds": 9,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "48b7ceaf-23bb-4d23-b4e2-49e3e4f3ac09",
+      "level": 3,
+      "participants": [
+        {
+          "characterId": "7b5df4b1-278a-4c0b-b1a9-fa934bcb73fa",
+          "npcId": null,
+          "name": "Nyra Morn",
+          "outcome": "loss"
+        },
+        {
+          "characterId": "c69a055d-5b98-435a-81e1-c920988d0590",
+          "npcId": null,
+          "name": "Ulisses Agrippa",
+          "outcome": "win"
+        }
+      ],
+      "result": {
+        "winner": 1,
+        "reason": null,
+        "rounds": 9,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "4ba421fd-258c-45e2-9f96-41a4b8388369",
+      "level": 3,
+      "participants": [
+        {
+          "characterId": "dc4e6ab1-0ab1-41bc-9e9e-6295ae72bf12",
+          "npcId": null,
+          "name": "Bram Bloomberg",
+          "outcome": "loss"
+        },
+        {
+          "characterId": null,
+          "npcId": "3350cb26-6318-4279-b7bf-0cef8169cac5",
+          "name": "Cavaleiro da Devoção · Nível 3",
+          "outcome": "win"
+        }
+      ],
+      "result": {
+        "winner": 1,
+        "reason": null,
+        "rounds": 22,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "79f27f06-e683-4893-ab87-972d744eda57",
+      "level": 4,
+      "participants": [
+        {
+          "characterId": "27db313b-a36f-4fd5-895a-db458213264f",
+          "npcId": null,
+          "name": "\"Grilo\" (Copy)",
+          "outcome": "win"
+        },
+        {
+          "characterId": "799093b7-a5cd-4c11-9285-07f2fc84f693",
+          "npcId": null,
+          "name": "Bjorn Frostvarg",
+          "outcome": "loss"
+        }
+      ],
+      "result": {
+        "winner": 0,
+        "reason": null,
+        "rounds": 8,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "37687a24-c5ba-4321-aac2-dbb574c3f3a9",
+      "level": 4,
+      "participants": [
+        {
+          "characterId": "8e3715ef-d84e-443a-ac04-7df678d3db07",
+          "npcId": null,
+          "name": "Kammir",
+          "outcome": "loss"
+        },
+        {
+          "characterId": "a2547039-2554-4e9f-b1cf-6cd60ae3a282",
+          "npcId": null,
+          "name": "Javert Lumière",
+          "outcome": "win"
+        }
+      ],
+      "result": {
+        "winner": 1,
+        "reason": null,
+        "rounds": 4,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "ddef0fb4-336f-415b-8bae-2c033227f202",
+      "level": 4,
+      "participants": [
+        {
+          "characterId": "ae25596b-9034-4503-a0af-24f4d81fe085",
+          "npcId": null,
+          "name": "Player Character (10)",
+          "outcome": "loss"
+        },
+        {
+          "characterId": "e6a6b21e-0a10-42a4-a3a0-51d482d3bc8d",
+          "npcId": null,
+          "name": "Joana Cruz dos Anjos",
+          "outcome": "win"
+        }
+      ],
+      "result": {
+        "winner": 1,
+        "reason": null,
+        "rounds": 8,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "af528530-892e-409e-9389-589e161522c7",
+      "level": 4,
+      "participants": [
+        {
+          "characterId": "6b1e6926-b0c3-45e1-a0df-34b4fdb5dbc6",
+          "npcId": null,
+          "name": "Kitsune (Yuki)",
+          "outcome": "win"
+        },
+        {
+          "characterId": "792004aa-d87e-4c05-9475-b4b2ad3ec885",
+          "npcId": null,
+          "name": "Bloom Ali Maylive",
+          "outcome": "loss"
+        }
+      ],
+      "result": {
+        "winner": 0,
+        "reason": null,
+        "rounds": 5,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    },
+    {
+      "id": "4820f949-e5a1-4ae8-b9d8-3db09cd428da",
+      "level": 4,
+      "participants": [
+        {
+          "characterId": "9097d8a6-92eb-4b58-a302-54044341c496",
+          "npcId": null,
+          "name": "Sindorak Stormdiver",
+          "outcome": "loss"
+        },
+        {
+          "characterId": "ca45a04e-246b-4b06-8454-9d78dab4dd00",
+          "npcId": null,
+          "name": "Indecente",
+          "outcome": "win"
+        }
+      ],
+      "result": {
+        "winner": 1,
+        "reason": null,
+        "rounds": 3,
+        "engineVersion": "arena-regulation-1.0.0",
+        "rulesVersion": "NIMROD-ARENA-1"
+      }
+    }
+  ],
+  "blocked": [
+    {
+      "id": "09f6d5c6-94f5-4265-91d1-772b2901165e",
+      "name": "Player Character (8)",
+      "reason": "Classe e nível oficiais válidos são necessários ao regulamento."
+    },
+    {
+      "id": "5a2eb19d-7537-488e-9491-85be5863bcfe",
+      "name": "Player Character (7)",
+      "reason": "Classe e nível oficiais válidos são necessários ao regulamento."
+    },
+    {
+      "id": "69653bd1-43a9-44af-9726-fac9c7dd4ecd",
+      "name": "Player Character (11)",
+      "reason": "Classe e nível oficiais válidos são necessários ao regulamento."
+    },
+    {
+      "id": "6bc7e3b2-101c-463e-b237-e20f595ee41a",
+      "name": "Player Character (3) (Copy)",
+      "reason": "Classe e nível oficiais válidos são necessários ao regulamento."
+    },
+    {
+      "id": "9cc88482-2ef1-426f-b5b9-d9b57447fb41",
+      "name": "Player Character (6)",
+      "reason": "Classe e nível oficiais válidos são necessários ao regulamento."
+    },
+    {
+      "id": "b8fa538b-68fe-4f75-a39e-bfd3397b31e4",
+      "name": "Player Character (5)",
+      "reason": "Classe e nível oficiais válidos são necessários ao regulamento."
+    },
+    {
+      "id": "bc79cdad-dd24-4dc8-bc73-a2ccbf349226",
+      "name": "Guliver",
+      "reason": "Classe e nível oficiais válidos são necessários ao regulamento."
+    },
+    {
+      "id": "cb6cb575-8d21-4bdf-aeba-648cd1c841f2",
+      "name": "Player Character (6)",
+      "reason": "Classe e nível oficiais válidos são necessários ao regulamento."
+    },
+    {
+      "id": "dc86edf9-c0d8-490f-8a1c-63d4d569791f",
+      "name": "Mini Uanderson",
+      "reason": "Classes, níveis ou edições oficiais inconsistentes."
+    },
+    {
+      "id": "2e2c9a57-25ff-4d4e-95fb-27ac42ac74a8",
+      "name": "Nyra",
+      "reason": "Aguardando projeção oficial v2 para identificar classes e níveis."
+    },
+    {
+      "id": "fe62bcb8-2e60-4eb8-9e59-0c9b2ac297ca",
+      "name": "Nikandros Agripa",
+      "reason": "Aguardando projeção oficial v2 para identificar classes e níveis."
+    },
+    {
+      "id": "1c12d3be-8676-40a7-b50a-29c8d61dcd41",
+      "name": "Viviane Le Fay",
+      "reason": "Classes, níveis ou edições oficiais inconsistentes."
+    },
+    {
+      "id": "0c3e8165-2529-4423-96c6-938f86862ba9",
+      "name": "Veronica",
+      "reason": "Aguardando projeção oficial v2 para identificar classes e níveis."
+    },
+    {
+      "id": "3a95cfc8-918a-438c-8679-bb41b4916738",
+      "name": "V",
+      "reason": "Classes, níveis ou edições oficiais inconsistentes."
+    },
+    {
+      "id": "89ab7601-e424-408b-927e-f7504f1a3432",
+      "name": "Sairon Namaris",
+      "reason": "Classes, níveis ou edições oficiais inconsistentes."
+    }
+  ],
+  "unlinked": [
+    {
+      "id": "42debab4-ef91-4b65-901b-e99420f2321c",
+      "name": "Kong"
+    },
+    {
+      "id": "6e96d893-8972-458e-a5de-23badb4b74d7",
+      "name": "Daiana"
+    },
+    {
+      "id": "7b5df4b1-278a-4c0b-b1a9-fa934bcb73fa",
+      "name": "Nyra Morn"
+    },
+    {
+      "id": "c69a055d-5b98-435a-81e1-c920988d0590",
+      "name": "Ulisses Agrippa"
+    },
+    {
+      "id": "27db313b-a36f-4fd5-895a-db458213264f",
+      "name": "\"Grilo\" (Copy)"
+    },
+    {
+      "id": "799093b7-a5cd-4c11-9285-07f2fc84f693",
+      "name": "Bjorn Frostvarg"
+    },
+    {
+      "id": "8e3715ef-d84e-443a-ac04-7df678d3db07",
+      "name": "Kammir"
+    },
+    {
+      "id": "a2547039-2554-4e9f-b1cf-6cd60ae3a282",
+      "name": "Javert Lumière"
+    },
+    {
+      "id": "ae25596b-9034-4503-a0af-24f4d81fe085",
+      "name": "Player Character (10)"
+    },
+    {
+      "id": "e6a6b21e-0a10-42a4-a3a0-51d482d3bc8d",
+      "name": "Joana Cruz dos Anjos"
+    },
+    {
+      "id": "54fcec9b-ffc2-45b8-8ee9-43acb088f847",
+      "name": "Apfel Morninggraw"
+    },
+    {
+      "id": "5f59cccf-df5d-4981-a64a-6e0af577c71a",
+      "name": "Valerian Vhalor"
+    },
+    {
+      "id": "af2b8299-4d47-41bf-848d-01ec868ad07b",
+      "name": "Gulliver Edrick Harrow"
+    },
+    {
+      "id": "b52c016a-a388-4a99-9100-50ab4eae2b79",
+      "name": "Light"
+    },
+    {
+      "id": "b99e5c7e-8684-4cfb-8e21-249ce826b519",
+      "name": "Cedric Frostmind"
+    },
+    {
+      "id": "09fea1ae-0712-42f8-9e6e-6fa208b1e5fa",
+      "name": "Sansão"
+    },
+    {
+      "id": "10c9d7e9-b01f-4c1e-b529-047a62cd6269",
+      "name": "Deimos"
+    },
+    {
+      "id": "1fe06a74-04f6-4190-ba35-71602bbe9cbd",
+      "name": "Sir Zé"
+    },
+    {
+      "id": "2ad6d1fb-078b-46fe-822e-965b539a7b53",
+      "name": "Sansão"
+    },
+    {
+      "id": "c09d94ee-046a-4c41-89e1-6726d5c8b01d",
+      "name": "Thorkkir Trovamarte"
+    },
+    {
+      "id": "e4368cbf-ab7d-4992-8388-af26a264847b",
+      "name": "Ricardo Minos"
+    },
+    {
+      "id": "fbaeaf44-993c-4324-b41f-4df27dc0881f",
+      "name": "Pacificador"
+    },
+    {
+      "id": "6cb47571-96ff-4a54-8ec5-9d6a1ff6dfff",
+      "name": "Inuk, Presas do Inverno"
+    },
+    {
+      "id": "3667fa17-3dc1-4bf8-87d9-64d8ab0b8f2a",
+      "name": "Aizan Persival (Copy)"
+    },
+    {
+      "id": "64de6b50-b38f-418f-9afa-df2569f72fd9",
+      "name": "Aizan Persival"
+    },
+    {
+      "id": "b83b142d-8664-4328-b5a4-f525113eae2f",
+      "name": "Eloise"
+    },
+    {
+      "id": "0af33591-6e4f-4dd5-8eef-c5bcd7314363",
+      "name": "Kael Moonshine"
+    },
+    {
+      "id": "9ca54373-f7c2-443e-8635-ab4f3a65942d",
+      "name": "Zukroi De Dispater"
+    },
+    {
+      "id": "dbc0aaa9-281c-4501-9f06-2940e2514cdb",
+      "name": "Veronica"
+    },
+    {
+      "id": "66594132-91c0-4d12-a930-b49b74ef8351",
+      "name": "Einar Galhund (Spirit Guardian)"
+    },
+    {
+      "id": "9c987225-c6ed-49e0-bde9-6a1ce5ec13b7",
+      "name": "Tom Potter"
+    },
+    {
+      "id": "8a72fd9a-676b-43ee-a721-eb8c883dda6b",
+      "name": "Einar 16"
+    },
+    {
+      "id": "d32d4a0c-6616-4150-949e-339d10e32929",
+      "name": "Rhovak Presas do Inverno"
+    }
+  ]
+}
