@@ -3,6 +3,7 @@ import { api } from '../../lib/api.js';
 import { StatePanel } from '../../components/ui.jsx';
 import ArenaAvatar from './ArenaAvatar.jsx';
 import RegulationPreview from './RegulationPreview.jsx';
+import { combatHighlight } from './combatHighlights.js';
 
 const strategies={aggressive:'Agressivo',balanced:'Equilibrado',defensive:'Defensivo'};
 const classes={barbarian:'Bárbaro',bard:'Bardo',cleric:'Clérigo',druid:'Druida',fighter:'Guerreiro',monk:'Monge',paladin:'Paladino',ranger:'Patrulheiro',rogue:'Ladino',sorcerer:'Feiticeiro',warlock:'Bruxo',wizard:'Mago',artificer:'Artífice'};
@@ -70,10 +71,11 @@ export function eventText(event,names) {
     case 'regulation-rally':return `${name} usa a proteção contra nocaute do regulamento e fica com ${event.remainingHp} PV.`;
     case 'regulation-damage':return `${name}: multiplicador do regulamento ${event.multiplier.toLocaleString('pt-BR')}× aplicado ao dano contra ${names[event.target]}.`;
     case 'result':return event.winner===null?'Empate pelo limite de rodadas.':`${names[event.winner]} venceu por nocaute.`;
-    default:return `${name}: ${event.type} · ${JSON.stringify(Object.fromEntries(Object.entries(event).filter(([key])=>!['sequence','round','type','actor'].includes(key))))}.`;
+    default:return combatHighlight(event, names);
   }
 }
 export default function CombatReport({id}) {
+  const [auditOpen, setAuditOpen] = useState(false);
   const [match,setMatch]=useState(null),[error,setError]=useState('');
   useEffect(()=> {
     let active=true,timer;
@@ -105,6 +107,6 @@ export default function CombatReport({id}) {
     {match.result && <StatePanel title={match.result.winner===null?'Empate':`${names[match.result.winner]} venceu`}>{match.result.rounds} rodadas · {match.duration_ms} ms de execução · {match.competitive?'Competitiva':match.ranked?'Ranqueada':'Casual'}</StatePanel>}
     {rounds.map(round=><section key={round}><h3>{round===0?'Iniciativa':`Rodada ${round}`}</h3><ol>{match.events.filter(e=>e.round===round).map(e=><li key={e.sequence}>{eventText(e,names)}</li>)}</ol></section>)}
     <h3>Carteira e recompensas</h3>{!match.rewards.length?<p>Nenhum lançamento registrado.</p>:<ul>{match.rewards.map(r=><li key={r.id}>{names[match.snapshots.findIndex(s=>s.characterId===r.character_id)]}: {r.kind} · {r.amount} {r.details?.currency==='gp'?'PO':r.details?.name || ''} — {r.status==='failed'?'Não aplicado no Foundry':r.status==='pending'?'Pendente de confirmação no Foundry':r.details?.destination==='foundry'?'Confirmado na ficha do Foundry':'Confirmado no Nimrod'}</li>)}</ul>}
-    <details><summary>Dados para reprodução e auditoria</summary><p>ID: {match.id}<br/>Motor: {match.engine_version}<br/>Regras: {match.rules_version}<br/>Semente: <code>{match.seed}</code><br/>Início: {match.started_at ? new Date(match.started_at).toLocaleString('pt-BR'):'Aguardando'}</p><pre>{JSON.stringify({snapshots:match.snapshots,maxRounds:match.settings.maxRounds},null,2)}</pre></details>
+    <details onToggle={e => setAuditOpen(e.currentTarget.open)}><summary>Dados para reprodução e auditoria</summary><p>ID: {match.id}<br/>Motor: {match.engine_version}<br/>Regras: {match.rules_version}<br/>Semente: <code>{match.seed}</code><br/>Início: {match.started_at ? new Date(match.started_at).toLocaleString('pt-BR'):'Aguardando'}</p><pre>{auditOpen && JSON.stringify({snapshots:match.snapshots,maxRounds:match.settings.maxRounds,events:match.events},null,2)}</pre></details>
   </div>;
 }
