@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../lib/api.js';
-import { StatePanel } from '../../components/ui.jsx';
+import { Play, ScrollText } from 'lucide-react';
+import ArenaReplay from './ArenaReplay.jsx';
+import { roundName } from './replayTimeline.js';
+import { Button, StatePanel } from '../../components/ui.jsx';
 import ArenaAvatar from './ArenaAvatar.jsx';
 import RegulationPreview from './RegulationPreview.jsx';
 import { combatHighlight } from './combatHighlights.js';
@@ -9,7 +12,22 @@ import { combatHighlight } from './combatHighlights.js';
 const strategies={aggressive:'Agressivo',balanced:'Equilibrado',defensive:'Defensivo'};
 const classes={barbarian:'Bárbaro',bard:'Bardo',cleric:'Clérigo',druid:'Druida',fighter:'Guerreiro',monk:'Monge',paladin:'Paladino',ranger:'Patrulheiro',rogue:'Ladino',sorcerer:'Feiticeiro',warlock:'Bruxo',wizard:'Mago',artificer:'Artífice'};
 export function eventText(event,names) {
+  try {
+    const text = recordedText(event, names);
+    if (!/\b(undefined|null|NaN)\b|\[object Object\]/.test(text)) return text;
+  } catch {
+    // An old event may lack a field such as the array of dice.
+  }
+  return 'Registro incompleto (' + event.type + '). Consulte os dados de auditoria.';
+}
+
+function recordedText(event,names) {
   const name=names[event.actor] ?? '';
+  if (['saving-throw','ability-check','indomitable','diamond-soul','tactical-mind'].includes(event.type)
+      && typeof event.success !== 'boolean') return 'Teste sem resultado registrado.';
+  if (['attack','spell-attack'].includes(event.type) && typeof event.hit !== 'boolean') {
+    return (name || 'Combatente') + ' realizou um ataque sem resultado registrado.';
+  }
   switch(event.type) {
     case 'initiative':return `${name}: iniciativa ${event.roll} + (${event.bonus}) = ${event.total}.`;
     case 'initiative-tie':return `Desempate de iniciativa: ${event.rolls.join(' × ')}.`;
@@ -39,7 +57,7 @@ export function eventText(event,names) {
     case 'spell-delayed':return `${name}: ${event.spell} exige a ação do próximo turno por Slow.`;
     case 'spell-completed':return `${name} conclui ${event.spell}.`;
     case 'spell-wasted':return `${name} perde a conjuração de ${event.spell}: ${event.reason}.`;
-    case 'wild-shape':return `${name} assume a forma ${event.form}, com ${event.remainingHp} PV. Corpo original: ${event.originalHp} PV.`;
+    case 'wild-shape':return `${name} assume a forma ${event.form}, com ${event.remainingHp} PV. ${event.originalHp!=null?`Corpo original com ${event.originalHp} PV.`:event.temporaryHp!=null?`${event.temporaryHp} PV temporários.`:''}`;
     case 'wild-shape-ended':return `${name} retorna da forma ${event.form}: ${event.remainingHp} PV${event.overflow?`; ${event.overflow} de dano excedente`:''}.`;
     case 'metamagic':return `${name} usa ${event.choices.join(', ')} em ${event.spell}. Pontos de feitiçaria restantes: ${event.points}.`;
     case 'hurl-through-hell':return `${name} lança ${names[event.target]} através dos Planos Inferiores até o fim de seu próximo turno.`;
@@ -67,48 +85,80 @@ export function eventText(event,names) {
     case 'weapon-selected':return `${name} seleciona ${event.weapon}${event.thrown?' para arremesso':''}.`;
     case 'weapon-readied':return `${name} empunha ${event.weapon}${event.asPartOf==='attack-action'?' como parte da ação Atacar':''}.`;
     case 'weapon-stowed':return `${name} guarda ${event.weapon}.`;
-    case 'attack':return `${name} ataca ${names[event.target]} com ${event.weapon}${event.offhand?event.tag==='nick'?' (Nick · ataque extra na ação Atacar)':' (ação bônus)':''}: d20 [${event.rolls.join(', ')}] + (${event.bonus}) = ${event.total}, contra CA ${event.ac}. ${event.hit?event.critical?'Acerto crítico!':'Acertou.':'Errou.'}${event.hit?` Dano: ${event.damageRolls.length?event.damageRolls.map(r=>`d${r.sides} [${r.initial}${r.reroll!==null?` → ${r.reroll}`:r.minimum&&r.value!==r.initial?` → ${r.value}, mínimo ${r.minimum}`:''}]`).join(' + '):'fixo'}; total com modificadores ${event.rawDamage}; aplicado ${event.damage} (${event.damageType}). Alvo: ${event.remainingHp} PV.`:''}`;
+    case 'attack':return `${name} ataca ${names[event.target]} com ${event.weapon}${event.offhand?event.tag==='nick'?' (Nick · ataque extra na ação Atacar)':' (ação bônus)':''}: d20 [${event.rolls.join(', ')}] + (${event.bonus}) = ${event.total}, contra CA ${event.ac}. ${event.hit?event.critical?'Acerto crítico!':'Acertou.':'Errou.'}${event.hit?` Dano: ${event.damageRolls.length?event.damageRolls.map(r=>`d${r.sides} [${r.initial}${r.reroll!=null?` → ${r.reroll}`:r.minimum&&r.value!==r.initial?` → ${r.value}, mínimo ${r.minimum}`:''}]`).join(' + '):'fixo'}; total com modificadores ${event.rawDamage}; aplicado ${event.damage} (${event.damageType}). Alvo: ${event.remainingHp} PV.`:''}`;
+    case 'martial-arts':return name + ' usa Artes Marciais.';
     case 'knockout':return `${name} foi nocauteado ao atingir 0 PV.`;
     case 'regulation-rally':return `${name} usa a proteção contra nocaute do regulamento e fica com ${event.remainingHp} PV.`;
     case 'regulation-damage':return `${name}: multiplicador do regulamento ${event.multiplier.toLocaleString('pt-BR')}× aplicado ao dano contra ${names[event.target]}.`;
-    case 'result':return event.winner===null?'Empate pelo limite de rodadas.':`${names[event.winner]} venceu por nocaute.`;
+    case 'result':
+      if(event.winner===null)return 'Empate.';
+      if(![0,1].includes(event.winner))return 'Resultado sem vencedor registrado.';
+      return names[event.winner] + (event.outcome==='knockout'?' venceu por nocaute.':' venceu.');
     default:return combatHighlight(event, names);
   }
 }
 export default function CombatReport({id}) {
+  const [showReplay, setShowReplay] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false);
   const [match,setMatch]=useState(null),[error,setError]=useState('');
   useEffect(()=> {
     let active=true,timer;
     const load=async()=> {
-      try { const m=await api.get(`/arena/matches/${id}`); if(!active)return; setMatch(m);setError(''); if(['queued','running'].includes(m.status) || m.rewards.some(r=>r.status==='pending' && r.details?.currency==='gp'))timer=setTimeout(load,3000); }
+      try {
+        const m=await api.get(`/arena/matches/${id}`);
+        if(!active)return;
+        const rewards = Array.isArray(m.rewards) ? m.rewards : [];
+        setMatch({...m, rewards, snapshots:Array.isArray(m.snapshots)?m.snapshots:[]});
+        setError('');
+        if(['queued','running'].includes(m.status) || rewards.some(r=>r.status==='pending' && r.details?.currency==='gp'))timer=setTimeout(load,3000);
+      }
       catch(e) { if(active) {setError(e.message);timer=setTimeout(load,5000);} }
     };
-    setMatch(null); void load(); return ()=> {active=false;clearTimeout(timer);};
+    setMatch(null); setShowReplay(false); setAuditOpen(false); void load(); return ()=> {active=false;clearTimeout(timer);};
   },[id]);
   if(error)return <StatePanel kind="error" title={error}/>;
   if(!match)return <StatePanel title="Carregando relatório…"/>;
-  const names=match.snapshots.map(s=>s.profile.name), rounds=[...new Set(match.events.map(e=>e.round))];
-  for(const event of match.events)if(event.type==='companion-summoned')names[event.companion]=`${event.name} de ${names[event.actor]}`;
-  const damageEvents=match.events.some(e=>e.type==='damage')?match.events.filter(e=>e.type==='damage'):match.events.filter(e=>e.type==='attack');
+  const names = [0,1].map(i => match.snapshots[i]?.profile?.name || 'Combatente ' + (i + 1));
+  const events = Array.isArray(match.events) ? match.events.filter(e => typeof e?.type === 'string') : [];
+  const rounds = new Map();
+  for (const event of events) {
+    const round = event.round ?? null;
+    if (!rounds.has(round)) rounds.set(round, []);
+    rounds.get(round).push(event);
+    if (event.type==='companion-summoned' && event.companion != null && event.name) {
+      names[event.companion] = event.name + ' de ' + names[event.actor];
+    }
+  }
+  const damageType = events.some(e=>e.type==='damage') ? 'damage' : 'attack';
+  const damageEvents = events.filter(e=>e.type===damageType);
+  const hasFighters = match.snapshots.length===2 && match.snapshots.every(s=>s?.profile);
+  const hasOutcome = [0,1,null].includes(match.result?.winner);
+  const playingView = showReplay && hasFighters && events.length > 0;
   return <div className="arena-report">
-    <div className="arena-duel" role="group" aria-label="Combatentes">{match.snapshots.map((s,i)=><article key={i} className={`arena-combatant ${match.result?match.result.winner===null?'arena-combatant-draw':match.result.winner===i?'arena-combatant-winner':'arena-combatant-defeated':''}`}>
-      <ArenaAvatar key={match.status} image={s.image} legacy={s.portrait} className="arena-combatant-token"/><h3>{s.profile.name}</h3>
+    {match.status==='completed' && (hasFighters && events.length ?
+      <Button className="arena-replay-toggle" onClick={()=>setShowReplay(open=>!open)}>
+        {playingView ? <><ScrollText size={17}/>Voltar ao relatório</> : <><Play size={17}/>Assistir replay</>}
+      </Button> :
+      <p role="status">Replay indisponível. {events.length ? 'Faltam dados dos combatentes.' : 'Sem eventos registrados para esta luta.'}</p>)}
+    {playingView ? <ArenaReplay match={match} names={names} describe={eventText}/> : <>
+    {hasFighters && <div className="arena-duel" role="group" aria-label="Combatentes">{match.snapshots.map((s,i)=><article key={i} className={`arena-combatant ${hasOutcome?match.result.winner===null?'arena-combatant-draw':match.result.winner===i?'arena-combatant-winner':'arena-combatant-defeated':''}`}>
+      <ArenaAvatar key={match.status} image={s.image} legacy={s.portrait} className="arena-combatant-token"/><h3>{names[i]}</h3>
       <p>{s.profile.classes?.length?s.profile.classes.map(c=>`${classes[c.id]||c.id} ${c.level}`).join(' / '):classes[s.profile.class] || s.profile.class} · Nível {s.profile.level} · {strategies[s.strategy]}</p>
-      <p><strong>{s.profile.maxHp} PV iniciais{match.result?` → ${match.result.remainingHp[i]} PV finais`:''}</strong></p>
-      {s.profile.format===4&&<RegulationPreview profile={s.profile}/>}
+      <p><strong>{s.profile.maxHp??'—'} PV iniciais{match.result?` → ${match.result.remainingHp?.[i]??'—'} PV finais`:''}</strong></p>
+      {s.profile.format===4&&Array.isArray(s.profile.classes)&&Array.isArray(s.profile.spells)&&Array.isArray(s.profile.adaptations)&&s.profile.abilities&&s.profile.damageScale!=null&&<RegulationPreview profile={s.profile}/>}
       {match.result?.hpStates?.[i]?.form&&<p>Forma Selvagem: {match.result.hpStates[i].form.id} · {match.result.hpStates[i].form.hp}/{match.result.hpStates[i].form.maxHp} PV. Corpo original preservado: {match.result.hpStates[i].bodyHp}/{match.result.hpStates[i].bodyMaxHp} PV.</p>}
-      {match.result && <p className="arena-combatant-outcome">{match.result.winner===null?'Empate':match.result.winner===i?'Vencedor':'Derrotado'}</p>}
-      <p>Dano causado: {damageEvents.filter(e=>e.actor===i && e.target!==i).reduce((n,e)=>n+(e.damage||0),0)} · Dano recebido: {damageEvents.filter(e=>e.target===i).reduce((n,e)=>n+(e.damage||0),0)}</p>
-      {match.result && s.characterId && <p>{match.competitive?match.competitive.eligible?`Partida competitiva: ${match.competitive.changes.find(c=>c.character_id===s.characterId)?.lp_delta??0} PdL.`:'Partida contra NPC: sem MMR, PdL ou posicionamento.':match.ranked?`Ranking do nível ${match.level}: +${match.result.winner===null?1:match.result.winner===i?3:0} pontos nesta partida.`:'Partida casual: sem alteração no ranking.'}</p>}
+      {hasOutcome && <p className="arena-combatant-outcome">{match.result.winner===null?'Empate':match.result.winner===i?'Vencedor':'Derrotado'}</p>}
+      {events.length>0 && <p>Dano causado: {damageEvents.filter(e=>e.actor===i && e.target!==i).reduce((n,e)=>n+(e.damage||0),0)} · Dano recebido: {damageEvents.filter(e=>e.target===i).reduce((n,e)=>n+(e.damage||0),0)}</p>}
+      {hasOutcome && s.characterId && <p>{match.competitive?match.competitive.eligible?`Partida competitiva: ${match.competitive.changes.find(c=>c.character_id===s.characterId)?.lp_delta??0} PdL.`:'Partida contra NPC: sem MMR, PdL ou posicionamento.':match.ranked?`Ranking do nível ${match.level}: +${match.result.winner===null?1:match.result.winner===i?3:0} pontos nesta partida.`:'Partida casual: sem alteração no ranking.'}</p>}
       {i===0 && <span className="arena-versus" aria-hidden="true">VS</span>}
-    </article>)}</div>
+    </article>)}</div>}
     {['queued','running'].includes(match.status) && <StatePanel title={match.status==='queued'?match.rewards.some(r=>r.kind==='entry' && r.status==='pending')?'Aguardando confirmação da inscrição em PO no Foundry…':'Inscrição confirmada. Aguardando execução…':'Simulando combate…'}/>}
     {match.status==='cancelled' && <StatePanel kind="error" title="Combate cancelado">{match.error || 'Confira o estado do estorno abaixo.'}</StatePanel>}
-    {match.result && <StatePanel title={match.result.winner===null?'Empate':`${names[match.result.winner]} venceu`}>{match.result.rounds} rodadas · {match.duration_ms} ms de execução · {match.request_data?.dailyDay?'Desafio diário':match.request_data?.rematchMatchId?'Revanche':match.competitive?'Competitiva':match.ranked?'Ranqueada':'Casual'}</StatePanel>}
+    {hasOutcome && <StatePanel title={match.result.winner===null?'Empate':`${names[match.result.winner]} venceu`}>{match.result.rounds} rodadas · {match.duration_ms} ms de execução · {match.request_data?.dailyDay?'Desafio diário':match.request_data?.rematchMatchId?'Revanche':match.competitive?'Competitiva':match.ranked?'Ranqueada':'Casual'}</StatePanel>}
     {match.canRematch && <div className="arena-actions"><Link to={'/arena?rematch='+id}>Preparar revanche</Link></div>}
-    {rounds.map(round=><section key={round}><h3>{round===0?'Iniciativa':`Rodada ${round}`}</h3><ol>{match.events.filter(e=>e.round===round).map(e=><li key={e.sequence}>{eventText(e,names)}</li>)}</ol></section>)}
-    <h3>Carteira e recompensas</h3>{!match.rewards.length?<p>Nenhum lançamento registrado.</p>:<ul>{match.rewards.map(r=><li key={r.id}>{names[match.snapshots.findIndex(s=>s.characterId===r.character_id)]}: {r.kind} · {r.amount} {r.details?.currency==='gp'?'PO':r.details?.name || ''} — {r.status==='failed'?'Não aplicado no Foundry':r.status==='pending'?'Pendente de confirmação no Foundry':r.details?.destination==='foundry'?'Confirmado na ficha do Foundry':'Confirmado no Nimrod'}</li>)}</ul>}
-    <details onToggle={e => setAuditOpen(e.currentTarget.open)}><summary>Dados para reprodução e auditoria</summary><p>ID: {match.id}<br/>Motor: {match.engine_version}<br/>Regras: {match.rules_version}<br/>Semente: <code>{match.seed}</code><br/>Início: {match.started_at ? new Date(match.started_at).toLocaleString('pt-BR'):'Aguardando'}</p><pre>{auditOpen && JSON.stringify({snapshots:match.snapshots,maxRounds:match.settings.maxRounds,events:match.events},null,2)}</pre></details>
+    {[...rounds].map(([round,entries])=><section key={String(round)}><h3>{roundName(round)}</h3><ol>{entries.map((e,index)=><li key={index}>{eventText(e,names)}</li>)}</ol></section>)}
+    <h3>Carteira e recompensas</h3>{!match.rewards.length?<p>Nenhum lançamento registrado.</p>:<ul>{match.rewards.map(r=><li key={r.id}>{names[match.snapshots.findIndex(s=>s?.characterId===r.character_id)]}: {r.kind} · {r.amount} {r.details?.currency==='gp'?'PO':r.details?.name || ''} — {r.status==='failed'?'Não aplicado no Foundry':r.status==='pending'?'Pendente de confirmação no Foundry':r.details?.destination==='foundry'?'Confirmado na ficha do Foundry':'Confirmado no Nimrod'}</li>)}</ul>}
+    <details onToggle={e => setAuditOpen(e.currentTarget.open)}><summary>Dados para reprodução e auditoria</summary><p>ID: {match.id}<br/>Motor: {match.engine_version}<br/>Regras: {match.rules_version}<br/>Semente: <code>{match.seed}</code><br/>Início: {match.started_at ? new Date(match.started_at).toLocaleString('pt-BR'):'Aguardando'}</p><pre>{auditOpen && JSON.stringify({snapshots:match.snapshots,maxRounds:match.settings?.maxRounds,events:match.events},null,2)}</pre></details>
+    </>}
   </div>;
 }
