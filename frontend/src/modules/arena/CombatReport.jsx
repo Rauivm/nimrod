@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import { StatePanel } from '../../components/ui.jsx';
 import ArenaAvatar from './ArenaAvatar.jsx';
@@ -104,7 +105,8 @@ export default function CombatReport({id}) {
     </article>)}</div>
     {['queued','running'].includes(match.status) && <StatePanel title={match.status==='queued'?match.rewards.some(r=>r.kind==='entry' && r.status==='pending')?'Aguardando confirmação da inscrição em PO no Foundry…':'Inscrição confirmada. Aguardando execução…':'Simulando combate…'}/>}
     {match.status==='cancelled' && <StatePanel kind="error" title="Combate cancelado">{match.error || 'Confira o estado do estorno abaixo.'}</StatePanel>}
-    {match.result && <StatePanel title={match.result.winner===null?'Empate':`${names[match.result.winner]} venceu`}>{match.result.rounds} rodadas · {match.duration_ms} ms de execução · {match.competitive?'Competitiva':match.ranked?'Ranqueada':'Casual'}</StatePanel>}
+    {match.result && <StatePanel title={match.result.winner===null?'Empate':`${names[match.result.winner]} venceu`}>{match.result.rounds} rodadas · {match.duration_ms} ms de execução · {match.request_data?.dailyDay?'Desafio diário':match.request_data?.rematchMatchId?'Revanche':match.competitive?'Competitiva':match.ranked?'Ranqueada':'Casual'}</StatePanel>}
+    {match.canRematch && <div className="arena-actions"><Link to={'/arena?rematch='+id}>Preparar revanche</Link></div>}
     {rounds.map(round=><section key={round}><h3>{round===0?'Iniciativa':`Rodada ${round}`}</h3><ol>{match.events.filter(e=>e.round===round).map(e=><li key={e.sequence}>{eventText(e,names)}</li>)}</ol></section>)}
     <h3>Carteira e recompensas</h3>{!match.rewards.length?<p>Nenhum lançamento registrado.</p>:<ul>{match.rewards.map(r=><li key={r.id}>{names[match.snapshots.findIndex(s=>s.characterId===r.character_id)]}: {r.kind} · {r.amount} {r.details?.currency==='gp'?'PO':r.details?.name || ''} — {r.status==='failed'?'Não aplicado no Foundry':r.status==='pending'?'Pendente de confirmação no Foundry':r.details?.destination==='foundry'?'Confirmado na ficha do Foundry':'Confirmado no Nimrod'}</li>)}</ul>}
     <details onToggle={e => setAuditOpen(e.currentTarget.open)}><summary>Dados para reprodução e auditoria</summary><p>ID: {match.id}<br/>Motor: {match.engine_version}<br/>Regras: {match.rules_version}<br/>Semente: <code>{match.seed}</code><br/>Início: {match.started_at ? new Date(match.started_at).toLocaleString('pt-BR'):'Aguardando'}</p><pre>{auditOpen && JSON.stringify({snapshots:match.snapshots,maxRounds:match.settings.maxRounds,events:match.events},null,2)}</pre></details>

@@ -15,7 +15,7 @@ import { hubConfig } from '../features/social-hub/config/hubConfig';
 import '../styles/home-paper.css';
 import { OnlinePlayersPanel } from '../components/OnlinePlayersPanel.jsx';
 import { CalendarWidget } from '../components/CalendarWidget.jsx';
-import { ChevronDown, ChevronUp, Plus, ArrowRight, Sword, UserRound, Coffee, Medal, Bell } from 'lucide-react';
+import { ChevronDown, ChevronUp, Plus, ArrowRight, Sword, Swords, UserRound, Coffee, Medal, Bell } from 'lucide-react';
 
 const POSTS_PAGE_SIZE = 20;
 const MISSIONS_PAGE_SIZE = 12;
@@ -153,6 +153,7 @@ export default function HomePage() {
         </p> : <p className="home-intro">Confira as aventuras da turma ou passe na taverna para combinar a próxima mesa.</p>}
         <nav className="home-shortcuts" aria-label="Acesso rápido">
           <Link to="/missions"><Sword size={18} aria-hidden="true" />Ver missões</Link>
+          <Link to="/arena?daily=1"><Swords size={18} aria-hidden="true" />Desafio diário da Arena</Link>
           <Link to="/profile"><UserRound size={18} aria-hidden="true" />Meus personagens</Link>
           <Link to={hubConfig.routes.html5} onClick={() => chooseMode('game')}><Coffee size={18} aria-hidden="true" />Passar na taverna</Link>
         </nav>

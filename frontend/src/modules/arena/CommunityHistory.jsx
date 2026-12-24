@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react';
+import {Link} from 'react-router-dom';
 import {Button,StatePanel} from '../../components/ui.jsx';
 import {api} from '../../lib/api.js';
 const common=[['all','Todos os resultados'],['draw','Empates'],['cancelled','Cancelados']];
@@ -38,10 +39,13 @@ export default function CommunityHistory({onReport,initialScope}){
     <label>Resultado<select value={result} onChange={e=>refresh(()=>{setResult(e.target.value);setPage(1);})}>{filters.map(([k,label])=><option key={k} value={k}>{label}</option>)}</select></label></div>
     {error?<StatePanel kind="error" title={error}/>:!payload?<p role="status">Carregando lutas…</p>:payload.rows.length===0?<><StatePanel title="Nenhuma luta encontrada"/>{page>1&&<Button onClick={()=>refresh(()=>setPage(p=>p-1))}>Página anterior</Button>}</>:<div className="arena-journal-grid">
       <div className="arena-journal-list">
-        {payload.rows.map(r=><button key={r.id} type="button" aria-pressed={r.id===id} onClick={()=>setId(r.id)}><strong>{r.first} (nível {r.first_level}) × {r.second} (nível {r.second_level})</strong><small>{date(r.created_at)} · {r.has_npc?'Contra NPC':'Entre jogadores'} · {modes[r.mode]}</small><span className="arena-result">{matchLabel(r,scope==='mine')}</span></button>)}
+        {payload.rows.map(r=><button key={r.id} type="button" aria-pressed={r.id===id} onClick={()=>setId(r.id)}><strong>{r.first} (nível {r.first_level}) × {r.second} (nível {r.second_level})</strong><small>{date(r.created_at)} · {r.has_npc?'Contra NPC':'Entre jogadores'} · {r.daily?'Desafio diário':modes[r.mode]}</small><span className="arena-result">{matchLabel(r,scope==='mine')}</span></button>)}
         <div className="arena-actions"><Button disabled={page<=1} onClick={()=>refresh(()=>setPage(p=>p-1))}>Anterior</Button><span>Página {page}</span><Button disabled={!payload.hasMore} onClick={()=>refresh(()=>setPage(p=>p+1))}>Próxima</Button></div>
       </div>
-      {match&&<article className="arena-journal-detail" aria-label="Resumo da luta"><p className="ui-eyebrow">{modes[match.mode]} · Nível {match.level}</p><h3>{match.first} × {match.second}</h3><p className="arena-result">{matchLabel(match,false)}</p><p>{date(match.finished_at||match.created_at)}</p>{match.own_slot!=null&&<Button onClick={()=>onReport(match.id)}>Ver relatório completo</Button>}</article>}
+      {match&&<article className="arena-journal-detail" aria-label="Resumo da luta"><p className="ui-eyebrow">{match.daily?'Desafio diário':modes[match.mode]} · Nível {match.level}</p><h3>{match.first} × {match.second}</h3><p className="arena-result">{matchLabel(match,false)}</p><p>{date(match.finished_at||match.created_at)}</p>{match.own_slot!=null&&<div className="arena-actions">
+        <Button onClick={()=>onReport(match.id)}>Ver relatório completo</Button>
+        {match.mode==='free-regulation' && match.status==='completed' && match.winner===1-match.own_slot && <Link to={'/arena?rematch='+match.id}>Preparar revanche</Link>}
+      </div>}</article>}
     </div>}
   </section>;
 }

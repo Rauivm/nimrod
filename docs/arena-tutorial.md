@@ -16,6 +16,16 @@ O pareamento usa apenas adversários do mesmo nível e regulamento. Outros jogad
 
 No painel do mestre, **Compatibilidade dos personagens** mostra o pacote adaptado e as regras oficiais em colunas separadas. Uma pendência oficial não bloqueia um pacote adaptado válido. Falta de classe/nível, identidade inconsistente ou projeção incompleta continua impedindo gerar o pacote.
 
+## Desafio diário e revanche contra NPC
+
+Abra o [desafio diário da Arena](https://nimrod.raui.uk/arena?daily=1), escolha um personagem e confira o NPC do seu nível. Se não houver adversário disponível, você pode escolher outro personagem. Confira o pacote adaptado, marque o aceite e clique em **Confirmar desafio gratuito**.
+
+Cada personagem pode concluir um desafio por dia. Vitória, empate e derrota contam. Um duelo cancelado libera uma nova tentativa. O desafio se renova à meia-noite de Brasília e o adversário pode se repetir se houver um único NPC disponível.
+
+Depois de perder para um NPC na Arena Livre, abra o relatório ou o registro de lutas e escolha **Preparar revanche**. Confira a estratégia e confirme a revanche. Se o NPC sair da Arena Livre ou deixar de corresponder ao nível do personagem, a luta não começa.
+
+O desafio e a revanche contra NPC são treinos gratuitos. Não consomem a cota ranqueada nem alteram moedas, reputação, pontos de temporada, insígnias ou o status lendário do NPC.
+
 ## Para jogar com regras oficiais — fluxo 2014
 
 1. Tenha um **personagem humano de classe única, nível 1–20, nas regras D&D 2014**, vinculado ao seu perfil.

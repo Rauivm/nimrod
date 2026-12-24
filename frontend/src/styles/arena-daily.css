@@ -1,0 +1,39 @@
+.arena-daily {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: .5rem 0 1.25rem;
+  padding: clamp(.9rem, 2vw, 1.4rem);
+  border: 1px solid #b29261;
+  border-left: 4px solid #87561f;
+  border-radius: .85rem;
+  background: linear-gradient(110deg, #fbf4e3, #f4e6ca);
+  color: #412b18;
+}
+.arena-daily .arena-daily-portrait {
+  width: 4.75rem;
+  height: 4.75rem;
+  border-radius: 50%;
+  border: 2px solid #926536;
+  object-fit: cover;
+  background: #fffaf0;
+}
+.arena-daily-copy { flex: 1 1 17rem; min-width: 0; overflow-wrap: anywhere; }
+.arena-daily-copy strong { display: flex; align-items: center; gap: .4rem; color: #764416; font-size: .82rem; }
+.arena-daily-copy h3 { margin: .25rem 0; color: #412b18; font-size: 1.35rem; }
+.arena-daily-copy small { display: inline-block; font: 600 .8rem/1.4 var(--font-body, sans-serif); margin-left: .65rem; }
+.arena-daily-copy p { font-size: .92rem; color: #563e28; margin: .25rem 0 0; }
+.arena-daily-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.arena-daily-actions a { color: #603a19; text-underline-offset: .22em; font-weight: 650; padding-block: .5rem; }
+.arena-daily-actions a:hover, .arena-page .arena-arena-nav a:not([aria-current]):hover, .arena-journal-detail .arena-actions a {
+  color: #603a19;
+  text-decoration: underline;
+}
+.arena-daily-actions a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media (max-width: 580px) {
+  .arena-daily { gap: .65rem; }
+  .arena-daily-copy { flex-basis: 9rem; }
+  .arena-daily-copy small { display: block; margin: .25rem 0; }
+  .arena-daily .arena-daily-portrait { width: 3.25rem; height: 3.25rem; }
+}

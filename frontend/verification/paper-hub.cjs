@@ -51,6 +51,27 @@ async function setup(context, state, role = 'PLAYER') {
       state.alerts.find(n => n.id === p.split('/')[4]).seen = true;
       json = { dismissed: true };
     }
+    else if (p === '/arena') {
+      const daily = { day: '2026-12-24', reset: new Date(Date.now()+3600000).toISOString(),
+        opponent: 'Sentinela de Bronze', image: {kind:'builtin'}, ...(state.dailyPlayed ?
+          {status:'completed',matchId:'daily-duel',outcome:'loss'} : {status:'available',key:'d'.repeat(64)}) };
+      const profile = {format:4,name:character.name,level:5,classes:[{id:'fighter',level:5,rules:'2024'}],
+        abilities:{str:16,dex:12,con:14,int:10,wis:10,cha:10},maxHp:60,sourceAc:17,weapon:'Espada',
+        damageScale:1,healingFraction:0.5,spells:[],adaptations:[]};
+      json = {matches:[],categories:['I','II','III'],settings:{},characters:[{...character,
+        regulation:{profile,free:{quoteHash:'f'.repeat(64),daily}}}]};
+    }
+    else if (p === '/arena/community/rematch/daily-duel') json = {characterId:character.id, opponent:'Sentinela de Bronze',isNpc:true};
+    else if (p === '/arena/regulation/free/matches' && method === 'POST') {
+      state.dailyPlayed = true;
+      json = {id:body.rematchMatchId ? 'second-duel' : 'daily-duel'};
+    }
+    else if (p.startsWith('/arena/matches/')) {
+      const daily = p.endsWith('/daily-duel');
+      json = {status:'completed',canRematch:daily,request_data:daily?{dailyDay:'2026-12-24'}:{rematchMatchId:'daily-duel'},
+        snapshots:[character.name,'Sentinela de Bronze'].map(name=>({strategy:'balanced',profile:{name,maxHp:60,level:5,class:'fighter'}})),
+        events:[],rewards:[],settings:{maxRounds:50},result:{winner:daily?1:0,rounds:3,remainingHp:daily?[0,10]:[12,0]}};
+    }
     else if (p === '/arena/community/highlights') json = [{ userId: 'paper-other', character: 'Nina', name: 'Primeira vitória', earnedAt: '2026-12-14T16:00:00Z' }];
     else if (p === '/arena/community/alerts') json = state.alerts;
     else if (p === '/posts/paper-post-0/like' && method === 'POST') {
@@ -352,6 +373,45 @@ function listen(page) { page.on('pageerror', e => pageErrors.push(e.message)); }
       await dialog.getByText('Lida', { exact: true }).waitFor();
       await page.keyboard.press('Escape');
       state.alerts = [];
+      await go(page);
+    });
+    await test('daily challenge and exact NPC rematch require separate confirmations', async () => {
+      await go(page);
+      await page.getByRole('link', {name:'Desafio diário da Arena'}).click();
+      const challenge = page.getByRole('region', {name:'Desafio diário'});
+      await challenge.getByText('Sentinela de Bronze').waitFor();
+      const submit = page.getByRole('button', {name:'Confirmar desafio gratuito'});
+      assert.ok(await submit.isDisabled());
+      await page.screenshot({path:path.join(output,'daily.png'),fullPage:true});
+      await page.setViewportSize({width:360,height:800});
+      await go(page,'/arena?daily=1');
+      await challenge.getByText('Sentinela de Bronze').waitFor();
+      await noOverflow(page,'daily challenge');
+      await page.screenshot({path:path.join(output,'daily-mobile.png'),fullPage:true});
+      await page.getByRole('checkbox',{name:/Conferi e aceito/}).check();
+      await submit.click();
+      const dialog = page.getByRole('dialog',{name:'Relatório de combate'});
+      await dialog.getByText('Sentinela de Bronze venceu').waitFor();
+      const posts = () => requests.filter(r=>r.p==='/arena/regulation/free/matches' && r.method==='POST');
+      assert.equal(posts().at(-1).body.dailyKey, 'd'.repeat(64));
+      await dialog.getByRole('link',{name:'Preparar revanche'}).click();
+      await dialog.waitFor({state:'detached'});
+      await page.getByText('Revanche contra Sentinela de Bronze').waitFor();
+      const rematch = page.getByRole('button',{name:'Confirmar revanche gratuita'});
+      assert.ok(await rematch.isDisabled());
+      assert.ok(await page.getByLabel('Personagem',{exact:true}).isDisabled());
+      await noOverflow(page,'NPC rematch');
+      await page.getByRole('checkbox',{name:/Conferi e aceito/}).check();
+      await rematch.click();
+      await dialog.getByText(character.name+' venceu').waitFor();
+      assert.equal(posts().at(-1).body.rematchMatchId, 'daily-duel');
+      assert.equal(posts().at(-1).body.dailyKey, undefined);
+      await page.keyboard.press('Escape');
+      await go(page,'/arena?daily=1');
+      await challenge.getByText('Desafio diário concluído').waitFor();
+      assert.equal(await submit.count(),0);
+      await page.setViewportSize({width:1440,height:1000});
+      state.dailyPlayed = false;
       await go(page);
     });
     await test('upcoming session, recommendation fallback, and independent inbox errors', async () => {
