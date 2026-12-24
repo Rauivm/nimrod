@@ -177,4 +177,89 @@ describe.runIf(Boolean(connection))('Adapted Free Arena: real HTTP, consent, Pos
     await npc();await db.query('UPDATE player_characters SET arena_source=NULL WHERE id=$1',[c1.id]);const r=await enroll(c1,player,{quoteHash:'a'.repeat(64)});expect(r.statusCode,r.body).toBe(400);expect(r.json().error).toContain('projeção oficial v2');
     expect((await db.query('SELECT 1 FROM arena_participants WHERE character_id=$1',[c1.id])).rowCount).toBe(0);
   });
+  it('rotates a stable daily opponent by date, including across a year boundary', async () => {
+    const { dailyOpponent } = await import('../src/services/arena/freeNpcs.js');
+    const pool = ['first','second'];
+    expect(dailyOpponent('2026-12-31',pool)).not.toBe(dailyOpponent('2027-01-01',pool));
+    expect(dailyOpponent('2027-01-02',pool)).toBe(dailyOpponent('2026-12-31',pool));
+    expect(dailyOpponent('2027-01-02',[])).toBeNull();
+  });
+  it('reserves one daily fight per character in Brasília and never substitutes a player', async () => {
+    const daily = async () => (await view(player,c1)).regulation.free.daily;
+    await npc(5); await npc(6,['tournament']); await consent();
+    expect((await daily()).status).toBe('unavailable');
+    const target = await npc();
+    const offer = await daily();
+    expect(offer).toMatchObject({ status:'available', npcId:target.id, opponent:target.name });
+    expect(offer.day).toBe((await db.query("SELECT (now() AT TIME ZONE 'America/Sao_Paulo')::date::text AS day")).rows[0].day);
+    expect(new Date(offer.reset).getUTCHours()).toBe(3);
+    const dailyKey = offer.key;
+    expect((await enroll(c2,other,{dailyKey})).statusCode).toBe(409);
+    expect((await enroll(c1,player,{dailyKey,acceptPackage:false})).statusCode).toBe(400);
+    expect((await enroll(c1,player,{dailyKey,rematchMatchId:randomUUID()})).statusCode).toBe(400);
+    const keys = [randomUUID(),randomUUID()];
+    const tries = await Promise.all(keys.map(requestKey => enroll(c1,player,{dailyKey,requestKey})));
+    expect(tries.map(r=>r.statusCode).sort()).toEqual([202,409]);
+    const first = tries.findIndex(r=>r.statusCode===202), match=tries[first].json();
+    expect(match.snapshots[1].npcId).toBe(target.id);
+    expect(match.request_data.dailyDay).toBe(offer.day);
+    expect((await daily()).matchId).toBe(match.id);
+    expect(await worker.processNextMatch()).toBe(true);
+    expect(await daily()).toMatchObject({ status:'completed', matchId:match.id, opponent:target.name });
+    expect((await enroll(c1,player,{dailyKey})).statusCode).toBe(409);
+    expect((await enroll(c1,player,{dailyKey,requestKey:keys[first]})).json().id).toBe(match.id);
+    expect((await enroll(c1,player,{requestKey:keys[first]})).statusCode).toBe(409);
+    expect((await db.query('SELECT 1 FROM arena_season_character_scores WHERE character_id=$1',[c1.id])).rowCount).toBe(0);
+    expect((await db.query('SELECT 1 FROM arena_reward_ledger WHERE match_id=$1',[match.id])).rowCount).toBe(0);
+    expect((await db.query('SELECT legendary_wins,legendary_losses FROM arena_npcs WHERE id=$1',[target.id])).rows[0]).toEqual({legendary_wins:0,legendary_losses:0});
+    expect((await view(other,c2)).regulation.free.daily.status).toBe('available');
+    const overview=await req(player,'GET','/arena/v2/overview');
+    expect(overview.statusCode,overview.body).toBe(200);
+    expect(overview.json().matches.find(row=>row.id===match.id)).toMatchObject({pointsAwarded:0,legendaryBonusApplied:false});
+  });
+  it('rejects a stale daily offer without starting a different fight', async () => {
+    const target=await npc();
+    const {key:dailyKey}=(await view(player,c1)).regulation.free.daily;
+    await db.query('UPDATE arena_npcs SET active=false WHERE id=$1',[target.id]);
+    await npc();
+    expect((await enroll(c1,player,{dailyKey})).statusCode).toBe(409);
+    expect((await db.query('SELECT 1 FROM arena_participants WHERE character_id=$1',[c1.id])).rowCount).toBe(0);
+  });
+  it('offers a real NPC loss only to its owner and pins the exact rival through confirmation', async () => {
+    const { publishRematchNotices } = await import('../src/services/arena/rematchNotices.js');
+    const user=(await db.query("INSERT INTO users(id,email,name,display_name,role) VALUES($1,$2,'Guest','Guest','PLAYER') RETURNING *",[randomUUID(),randomUUID()+'@arena.invalid'])).rows[0];
+    await db.query('UPDATE player_characters SET user_id=$1 WHERE id=$2',[user.id,c1.id]);
+    const target=await npc(); await npc(); await consent();
+    const seed = async (winner, flags={}) => {
+      const id=randomUUID();
+      await db.query(`INSERT INTO arena_matches(id,requester_id,request_key,request_data,season_id,level,ranked,engine_version,rules_version,seed,snapshots,settings,status,finished_at,result)
+        VALUES($1,$2,$3,$4,'mvp',6,false,'test','test','test','[]','{}','completed',now(),$5)`,
+        [id,user.id,randomUUID(),{mode:'free-regulation',...flags},{winner}]);
+      await db.query(`INSERT INTO arena_participants(match_id,slot,character_id,npc_id,owner_id,ranked,entry_gold,active)
+        VALUES ($1,0,$2,NULL,$3,false,0,false),($1,1,NULL,$4,NULL,false,0,false)`,[id,c1.id,user.id,target.id]);
+      return id;
+    };
+    const get=(id,viewer=user)=>req(viewer,'GET','/arena/community/rematch/'+id);
+    for (const args of [[0],[null],[1,{batchId:'bulk'}],[1,{automatedTest:true}],[1,{tournamentId:'cup'}],[1,{mode:'official'}]]) {
+      expect((await get(await seed(...args))).statusCode).toBe(404);
+    }
+    const rematchMatchId=await seed(1);
+    expect((await get(rematchMatchId,other)).statusCode).toBe(404);
+    expect((await get(rematchMatchId)).json()).toMatchObject({characterId:c1.id,opponent:target.name,isNpc:true});
+    expect((await req(user,'GET','/arena/matches/'+rematchMatchId)).json().canRematch).toBe(true);
+    const inbox=async()=> (await req(user,'GET','/arena/community/alerts?view=inbox')).json();
+    expect(await inbox()).toEqual([]);
+    expect((await publishRematchNotices({publish:true})).inserted).toBe(1);
+    expect(await inbox()).toEqual([expect.objectContaining({id:rematchMatchId,canRematch:true,opponent:target.name,seen:false})]);
+    await req(user,'POST','/arena/community/alerts/'+rematchMatchId+'/dismiss',{});
+    expect((await inbox())[0].seen).toBe(true);
+    await db.query('UPDATE arena_npcs SET active=false WHERE id=$1',[target.id]);
+    expect((await enroll(c1,user,{rematchMatchId})).statusCode).toBe(404);
+    await db.query('UPDATE arena_npcs SET active=true WHERE id=$1',[target.id]);
+    const response=await enroll(c1,user,{rematchMatchId});
+    expect(response.statusCode,response.body).toBe(202);
+    expect(response.json().snapshots[1].npcId).toBe(target.id);
+    expect(await worker.processNextMatch()).toBe(true);
+    expect((await db.query('SELECT 1 FROM arena_season_character_scores WHERE character_id=$1',[c1.id])).rowCount).toBe(0);
+  });
 });

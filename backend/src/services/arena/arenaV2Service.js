@@ -1,3 +1,4 @@
+import { isNpcPractice } from './freeNpcs.js';
 import { randomUUID } from 'node:crypto';
 import { query, transaction } from '../../db/index.js';
 import { arenaError } from './catalog.js';
@@ -319,10 +320,11 @@ export async function getOverviewV2(userId, listTournamentsFn) {
         : 'defeat';
 
     const oppSlot = 1 - viewerSlot;
+    const practice = isNpcPractice(m);
     const legendaryBonusApplied = Boolean(
-      outcome === 'victory' && combatants[oppSlot]?.kind === 'npc' && m.snapshots?.[oppSlot]?.isLegendaryNpc
+      !practice && outcome === 'victory' && combatants[oppSlot]?.kind === 'npc' && m.snapshots?.[oppSlot]?.isLegendaryNpc
     );
-    const pointsAwarded = m.request_data?.tournamentId
+    const pointsAwarded = practice || m.request_data?.tournamentId
       ? 0
       : calculateMatchPoints({
           won: outcome === 'victory',

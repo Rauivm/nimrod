@@ -20,6 +20,7 @@ export async function communityHistory(userId,{scope='all',result='all',q='',pag
         THEN m.request_data->>'mode' ELSE 'official' END AS mode,
       COALESCE(m.snapshots->0->'profile'->>'name',c0.name,n0.name,'Competidor 1') AS first,
       COALESCE(m.snapshots->1->'profile'->>'name',c1.name,n1.name,'Competidor 2') AS second,
+      m.request_data ? 'dailyDay' AS daily,
       (p0.npc_id IS NOT NULL OR p1.npc_id IS NOT NULL) AS has_npc,
       COALESCE((m.snapshots->0->'profile'->>'level')::int,m.level) AS first_level,
       COALESCE((m.snapshots->1->'profile'->>'level')::int,m.level) AS second_level,
@@ -108,18 +109,21 @@ export async function opponentAlerts(userId,db={query},inbox=false){
       ${inbox ? `NOT ${unread} AS seen,
         (count(*) FILTER (WHERE ${unread}) OVER ())::int AS unread_count,` : ''}
       COALESCE(m.snapshots->own.slot->'profile'->>'name',c.name) AS character,
-      COALESCE(m.snapshots->rival.slot->'profile'->>'name',op.name) AS opponent,
+      COALESCE(m.snapshots->rival.slot->'profile'->>'name',op.name,npc.name) AS opponent,
       CASE WHEN m.result->'winner'='null'::jsonb THEN 'draw'
         WHEN m.result->>'winner'=own.slot::text THEN 'win' ELSE 'loss' END AS outcome
     FROM arena_participants own
     JOIN arena_matches m ON m.id=own.match_id
     JOIN arena_participants rival ON rival.match_id=m.id AND rival.slot<>own.slot
     JOIN player_characters c ON c.id=own.character_id
-    JOIN player_characters op ON op.id=rival.character_id
+    LEFT JOIN player_characters op ON op.id=rival.character_id
+    LEFT JOIN arena_npcs npc ON npc.id=rival.npc_id
     LEFT JOIN arena_home_dismissals d ON d.user_id=$1 AND d.match_id=m.id
     LEFT JOIN arena_rematch_notices n ON n.user_id=$1 AND n.match_id=m.id
-    WHERE own.owner_id=$1 AND rival.owner_id IS NOT NULL AND rival.owner_id<>$1
-      AND (m.requester_id<>$1 OR n.match_id IS NOT NULL)
+    WHERE own.owner_id=$1 AND (
+      (rival.owner_id<>$1 AND op.id IS NOT NULL AND (m.requester_id<>$1 OR n.match_id IS NOT NULL))
+      OR (n.match_id IS NOT NULL AND npc.id IS NOT NULL AND m.result->>'winner'=rival.slot::text)
+    )
       AND m.status='completed' AND m.result ? 'winner' AND NOT (m.request_data ?| ARRAY['batchId','automatedTest'])
       AND ($2 OR ${unread})
     ORDER BY ${unread} DESC,COALESCE(n.created_at,m.finished_at) DESC NULLS LAST,m.id DESC LIMIT $3
@@ -147,12 +151,18 @@ export async function dismissResult(userId,matchId,db={query}){
 export async function rematchPair(db,userId,matchId){
   const {rows}=await db.query(`
     SELECT own.character_id AS "characterId",rival.character_id AS "opponentId",rival.owner_id AS "opponentOwnerId",
-      COALESCE(m.snapshots->rival.slot->'profile'->>'name',c.name) AS opponent
+      rival.npc_id AS "npcId", COALESCE(n.name,m.snapshots->rival.slot->'profile'->>'name',c.name) AS opponent
     FROM arena_matches m
     JOIN arena_participants own ON own.match_id=m.id AND own.owner_id=$1 AND own.character_id IS NOT NULL
-    JOIN arena_participants rival ON rival.match_id=m.id AND rival.slot<>own.slot AND rival.character_id IS NOT NULL
-    JOIN player_characters c ON c.id=rival.character_id
-    WHERE m.id=$2 AND m.status='completed' AND rival.owner_id<>$1 AND m.result->>'winner'=rival.slot::text AND m.request_data->>'mode'='free-regulation' AND NOT (m.request_data ? 'tournamentId')
+    JOIN player_characters me ON me.id=own.character_id AND me.user_id=$1
+    JOIN arena_participants rival ON rival.match_id=m.id AND rival.slot<>own.slot
+    LEFT JOIN player_characters c ON c.id=rival.character_id
+    LEFT JOIN arena_npcs n ON n.id=rival.npc_id
+    WHERE m.id=$2 AND m.status='completed'
+      AND ((c.user_id=rival.owner_id AND rival.owner_id<>$1)
+        OR (n.active AND 'free'=ANY(n.modes) AND n.profile->>'level'=me.level::text
+          AND ceil(me.level/2.0)::int=ANY(n.categories) AND me.active AND NOT me.retired AND NOT COALESCE(me.dead,false)))
+      AND m.result->>'winner'=rival.slot::text AND m.request_data->>'mode'='free-regulation' AND NOT (m.request_data ? 'tournamentId')
       AND NOT (m.request_data ?| ARRAY['batchId','automatedTest'])
     LIMIT 1
   `,[userId,matchId]);

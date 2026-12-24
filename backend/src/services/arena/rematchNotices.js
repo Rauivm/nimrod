@@ -14,17 +14,18 @@ export async function publishRematchNotices({ publish = false } = {}) {
     // later victory or draw never triggers a reminder about an older defeat.
     const { rows } = await db.query(`
       WITH latest AS (
-        SELECT DISTINCT ON (a.character_id,b.character_id)
+        SELECT DISTINCT ON (a.character_id,b.character_id,b.npc_id)
           a.owner_id, m.id, m.finished_at, m.result->>'winner'=b.slot::text AS lost
         FROM arena_matches m
         JOIN arena_participants a ON a.match_id=m.id
         JOIN arena_participants b ON b.match_id=m.id AND b.slot<>a.slot
         JOIN users u ON u.id=a.owner_id AND u.role='PLAYER'
         WHERE m.status='completed' AND m.finished_at IS NOT NULL
-          AND a.character_id IS NOT NULL AND b.character_id IS NOT NULL AND a.owner_id<>b.owner_id
+          AND a.character_id IS NOT NULL
+          AND (b.npc_id IS NOT NULL OR (b.character_id IS NOT NULL AND a.owner_id<>b.owner_id))
           AND m.request_data->>'mode'='free-regulation'
           AND NOT (m.request_data ?| ARRAY['batchId','automatedTest','tournamentId'])
-        ORDER BY a.character_id,b.character_id,m.finished_at DESC,m.id DESC
+        ORDER BY a.character_id,b.character_id,b.npc_id,m.finished_at DESC,m.id DESC
       )
       SELECT owner_id,id FROM latest WHERE lost
         AND NOT EXISTS (SELECT 1 FROM arena_rematch_notices n WHERE n.user_id=latest.owner_id)
@@ -34,8 +35,10 @@ export async function publishRematchNotices({ publish = false } = {}) {
     let inserted = 0;
     for (const { owner_id: userId, id } of rows) {
       if (recipients.has(userId)) continue;
-      const target = await rematchPair(db, userId, id);
-      const ids = [target.characterId, target.opponentId];
+      let target;
+      try { target = await rematchPair(db, userId, id); }
+      catch (error) { if (error.statusCode === 404) continue; throw error; }
+      const ids = [target.characterId, target.opponentId].filter(Boolean);
       const busy = await db.query(`
         SELECT 1 FROM arena_participants WHERE active AND character_id=ANY($1::uuid[])
         UNION ALL

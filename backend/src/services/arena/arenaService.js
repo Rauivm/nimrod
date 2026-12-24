@@ -18,6 +18,8 @@ import {inspectCharacterMechanics} from './characterVerification.js';
 import {ENGINE_2024,RULES_2024} from './rules2024/progression.js';
 import {submitPreparedMatch} from './matchSubmission.js';
 import {regulationPreview} from './regulation/profile.js';
+import {dailyChallenges,isNpcPractice} from './freeNpcs.js';
+import {rematchPair} from './communityService.js';
 import {freeRegulationState} from './freeRegulationService.js';
 import {badgesFor,awardMatchBadges} from './badgeService.js';
 import {settleCompetitive} from './competitive/service.js';
@@ -60,6 +62,9 @@ export async function overview(userId) {
     regulation.free=await freeRegulationState({query},c,settings,regulation);
     characters.push({id:c.id,name:c.name,level:c.level,gold:money ? money.currency?.gp ?? null:c.gold,currency:money?.currency,currencyPending:money?.pending ?? 0,currencyConnected:money?.connected ?? false,portrait:c.portrait_img,profile,reason,regulation,used,remaining:Math.max(0,settings.dailyLimit-used),registration,reputation});
   }
+  const ready = new Set(characters.filter(c => c.regulation.profile).map(c => c.id));
+  const daily = await dailyChallenges({query}, chars.filter(c => ready.has(c.id)));
+  for (const c of characters) c.regulation.free.daily = daily.get(c.id) || null;
   const awards=await badgesFor({query},characters.map(c=>c.id));
   for(const c of characters)c.badges=awards[c.id]||[];
   const history=await getHistory(userId);
@@ -115,7 +120,12 @@ export async function matchReport(id,user) {
   const rewards=(await query('SELECT * FROM arena_reward_ledger WHERE match_id=$1 ORDER BY id',[id])).rows;
   const competition=(await query('SELECT season_id,eligible,reason FROM arena_competitive_matches WHERE match_id=$1',[id])).rows[0];
   const competitive=competition?{seasonId:competition.season_id,eligible:competition.eligible,reason:competition.reason,changes:(await query('SELECT character_id,lp_delta,outcome FROM arena_competitive_results WHERE match_id=$1',[id])).rows}:null;
-  return {...m,events,rewards,...competitive?{competitive}:{}};
+  let canRematch = false;
+  if (m.status === 'completed' && m.request_data.mode === 'free-regulation' && m.result?.winner != null) {
+    try { await rematchPair({query}, user.id, id); canRematch = true; }
+    catch (error) { if (![404,409].includes(error.statusCode)) throw error; }
+  }
+  return {...m,events,rewards,canRematch,...competitive?{competitive}:{}};
 }
 
 // Leases ensure only the current owner can commit an execution or a refund.
@@ -132,7 +142,11 @@ export async function finishMatch(id,lease,result,error=null,durationMs=0) {
         SELECT $1,(e->>'sequence')::int,e FROM jsonb_array_elements($2::jsonb) e`,[id,JSON.stringify(result.events)]);
     }
     for(const p of participants) await settleParticipant(db,m,p,result,!!error);
-    if(!error){await settleCompetitive(db,m,participants,result);await awardMatchBadges(db,m,participants,result);await settleTierAndLegendary(db,m,participants,result);}
+    if (!error && !isNpcPractice(m)) {
+      await settleCompetitive(db,m,participants,result);
+      await awardMatchBadges(db,m,participants,result);
+      await settleTierAndLegendary(db,m,participants,result);
+    }
     const summary=result ? Object.fromEntries(Object.entries(result).filter(([key])=>key!=='events')) : null;
     const matchSummary=!error && result ? buildMatchSummary({events:result.events,snapshots:m.snapshots,result}) : null;
     await db.query(`UPDATE arena_matches SET status=$2,result=$3,error=$4,finished_at=now(),duration_ms=$5,summary=$6,lease=NULL,leased_until=NULL WHERE id=$1`,[id,error?'cancelled':'completed',summary ? JSON.stringify(summary) : null,error,durationMs,matchSummary ? JSON.stringify(matchSummary) : null]);

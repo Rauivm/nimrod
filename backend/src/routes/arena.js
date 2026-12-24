@@ -55,7 +55,8 @@ export async function arenaRoutes(app) {
   app.get('/arena/community/alerts',options(),req=>opponentAlerts(req.user.id, undefined, req.query.view === 'inbox'));
   app.post('/arena/community/alerts/:id/dismiss',{...options(),schema:{params:object({id:uuid})}},req=>dismissResult(req.user.id,req.params.id));
   app.get('/arena/community/rematch/:id',{...options(),schema:{params:object({id:uuid})}},async req=>{
-    const {characterId,opponent}=await rematchPair({query},req.user.id,req.params.id);return {characterId,opponent};
+    const {characterId,opponent,npcId}=await rematchPair({query},req.user.id,req.params.id);
+    return {characterId,opponent,isNpc:!!npcId};
   });
   app.get('/arena/community/profile/:id',{...options(),schema:{params:object({id:uuid})}},req=>badgeProfile(req.params.id));
   app.patch('/arena/community/showcase',options(object({ids:{type:'array',maxItems:3,uniqueItems:true,items:{type:'string',maxLength:180}}})),req=>updateShowcase(req.user.id,req.body.ids));
@@ -66,7 +67,7 @@ export async function arenaRoutes(app) {
   app.get('/arena/admin',options(null,true),()=>arena.adminOverview());
   app.get('/arena/regulation',options(),()=>regulationDefinition());
   app.post('/arena/regulation/free/consent',options(object({characterId:uuid,strategy,active:{type:'boolean'},quoteHash,acceptPackage:{type:'boolean'}},['characterId','strategy','active'])),req=>setFreeRegulationConsent(req.user.id,req.body));
-  app.post('/arena/regulation/free/matches',options(object({characterId:uuid,strategy,requestKey:uuid,quoteHash,acceptPackage:{const:true},rematchMatchId:uuid},['characterId','strategy','requestKey','quoteHash','acceptPackage'])),async(req,reply)=>reply.code(202).send(await enrollFreeRegulation(req.user.id,req.body)));
+  app.post('/arena/regulation/free/matches',options(object({characterId:uuid,strategy,requestKey:uuid,quoteHash,acceptPackage:{const:true},rematchMatchId:uuid,dailyKey:quoteHash},['characterId','strategy','requestKey','quoteHash','acceptPackage'])),async(req,reply)=>reply.code(202).send(await enrollFreeRegulation(req.user.id,req.body)));
   app.get('/arena/tournaments',options(),req=>tournaments.listTournaments(req.user));
   app.get('/arena/tournaments/npcs',options(null,true),()=>tournaments.tournamentNpcCatalog());
   app.get('/arena/tournaments/:id',{...options(),schema:{params:object({id:uuid})}},req=>tournaments.getTournament(req.params.id,req.user));

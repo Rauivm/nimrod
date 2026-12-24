@@ -1,10 +1,11 @@
 import {transaction} from '../../db/index.js';
 import {arenaError} from './catalog.js';
 import {sourceHash} from './canonical.js';
-import {regulationProfileFromCharacter,regulationProfileFromNpc,regulationPolicyHash} from './regulation/profile.js';
+import {regulationProfileFromCharacter,regulationPolicyHash} from './regulation/profile.js';
 import {REGULATION_RULES,REGULATION_VERSION} from './regulation/constants.js';
 import {submitPreparedMatch} from './matchSubmission.js';
 import {rematchPair} from './communityService.js';
+import {confirmDaily,exactFreeNpc,freeNpcParticipant} from './freeNpcs.js';
 import {randomNpcOrder} from './npcSelection.js';
 
 // Consent and matchmaking for adapted free duels are independent of official
@@ -36,6 +37,7 @@ export async function setFreeRegulationConsent(userId,{characterId,strategy,acti
   });
 }
 export async function findRegulationOpponent(db,character,settings,target=null){
+  if(target?.npcId)return exactFreeNpc(db,character.level,target.npcId);
   const candidates=(await db.query(`SELECT pc.*,r.strategy,r.consent_hash FROM arena_regulation_registrations r
     JOIN player_characters pc ON pc.id=r.character_id WHERE r.active AND r.owner_id=pc.user_id AND pc.user_id<>$1 AND pc.level=$2
     AND pc.active AND NOT pc.retired AND NOT COALESCE(pc.dead,FALSE)
@@ -54,8 +56,7 @@ export async function findRegulationOpponent(db,character,settings,target=null){
     AND (profile->>'level')::int=$1 ORDER BY updated_at,id`,[character.level,Math.ceil(character.level/2)])).rows;
   for(const npc of await randomNpcOrder(db,character.id,npcs)){
     try{
-      const profile=regulationProfileFromNpc(npc);
-      return {npc,snapshot:{profile,strategy:npc.strategy,npcId:npc.id,isLegendaryNpc:Boolean(npc.is_legendary),image:npc.image_id?{kind:'media',id:npc.image_id}:{kind:'builtin',key:'gladiator-v1'}}};
+      return freeNpcParticipant(npc);
     }catch(error){if(!error.statusCode)throw error;}
   }
   throw arenaError('Nenhum adversário do regulamento neste nível. Aguarde um jogador que tenha aceitado o pacote ou um NPC ativo para a Arena Livre.',409);
@@ -64,8 +65,9 @@ export async function enrollFreeRegulation(userId,data){
   return transaction(async db=>{
     await db.query("SELECT pg_advisory_xact_lock(hashtext('nimrod-arena-matchmaking'))");
     const existing=(await db.query('SELECT * FROM arena_matches WHERE requester_id=$1 AND request_key=$2',[userId,data.requestKey])).rows[0];
+    if(data.dailyKey && data.rematchMatchId)throw arenaError('Escolha o desafio diário ou a revanche.');
     if(existing){
-      if(existing.rules_version!==REGULATION_RULES||existing.request_data.mode!=='free-regulation'||existing.request_data.characterId!==data.characterId||existing.request_data.strategy!==data.strategy||existing.request_data.quoteHash!==data.quoteHash||(existing.request_data.rematchMatchId||null)!==(data.rematchMatchId||null)||data.acceptPackage!==true)throw arenaError('Chave já usada para outra inscrição.',409);
+      if(existing.rules_version!==REGULATION_RULES||existing.request_data.mode!=='free-regulation'||existing.request_data.characterId!==data.characterId||existing.request_data.strategy!==data.strategy||existing.request_data.quoteHash!==data.quoteHash||(existing.request_data.dailyKey||null)!==(data.dailyKey||null)||(existing.request_data.rematchMatchId||null)!==(data.rematchMatchId||null)||data.acceptPackage!==true)throw arenaError('Chave já usada para outra inscrição.',409);
       return existing;
     }
     const c=await ownCharacter(db,data.characterId,userId);
@@ -76,7 +78,8 @@ export async function enrollFreeRegulation(userId,data){
     if((await db.query('SELECT 1 FROM arena_participants WHERE character_id=$1 AND active',[c.id])).rowCount)throw arenaError('Personagem já possui uma disputa em andamento.',409);
     const rematch=data.rematchMatchId?await rematchPair(db,userId,data.rematchMatchId):null;
     if(rematch&&rematch.characterId!==c.id)throw arenaError('Use o personagem que participou desta luta.',409);
-    const opponent=await findRegulationOpponent(db,c,settings,rematch);
-    return submitPreparedMatch(db,{requesterId:userId,requestKey:data.requestKey,requestData:{mode:'free-regulation',characterId:c.id,strategy:data.strategy,quoteHash:data.quoteHash,...(rematch?{rematchMatchId:data.rematchMatchId}:{})},participants:[{character:c,snapshot:{profile,strategy:data.strategy,characterId:c.id,portrait:c.portrait_img}},opponent],ranked:false,settings:freeRegulationSettings(settings)});
+    const daily=data.dailyKey?await confirmDaily(db,c,data.dailyKey):null;
+    const opponent=daily?.opponent ?? await findRegulationOpponent(db,c,settings,rematch);
+    return submitPreparedMatch(db,{requesterId:userId,requestKey:data.requestKey,requestData:{mode:'free-regulation',characterId:c.id,strategy:data.strategy,quoteHash:data.quoteHash,...(daily?{dailyDay:daily.day,dailyKey:data.dailyKey}:{}),...(rematch?{rematchMatchId:data.rematchMatchId}:{})},participants:[{character:c,snapshot:{profile,strategy:data.strategy,characterId:c.id,portrait:c.portrait_img}},opponent],ranked:false,settings:freeRegulationSettings(settings)});
   });
 }
