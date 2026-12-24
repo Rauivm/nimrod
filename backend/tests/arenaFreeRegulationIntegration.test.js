@@ -92,6 +92,54 @@ describe.runIf(Boolean(connection))('Adapted Free Arena: real HTTP, consent, Pos
       expect((await req(gm, 'GET', url + '?view=inbox')).json()).toEqual([]);
     } finally { sockets.forEach(s => s.emit('close')); }
   });
+  it.each([0, 1])('publishes one actionable reminder only for the eligible loser in slot %i', async slot => {
+    const { publishRematchNotices } = await import('../src/services/arena/rematchNotices.js');
+    const loser = slot === 0 ? player : other;
+    const winner = slot === 0 ? other : player;
+    const rival = slot === 0 ? c2 : c1;
+    const own = slot === 0 ? c1 : c2;
+    const alerts = async user => (await req(user, 'GET', '/arena/community/alerts?view=inbox')).json();
+    const addResult = async (winnerSlot, flags = {}) => {
+      const id = randomUUID();
+      await db.query(`INSERT INTO arena_matches(id, requester_id, request_key, request_data, season_id,
+        level, ranked, engine_version, rules_version, seed, snapshots, settings, status, finished_at, result)
+        VALUES ($1,$2,$3,$4,'mvp',6,false,'fixture','fixture','test','[]','{}','completed',now(),$5)`,
+      [id, player.id, randomUUID(), { mode: 'free-regulation', ...flags }, { winner: winnerSlot }]);
+      await db.query(`INSERT INTO arena_participants(match_id,slot,character_id,owner_id,ranked,entry_gold,active)
+        VALUES ($1,0,$2,$3,false,0,false),($1,1,$4,$5,false,0,false)`, [id,c1.id,player.id,c2.id,other.id]);
+      return id;
+    };
+    await addResult(1-slot);
+    await addResult(null);
+    await consent(rival, winner);
+    expect((await publishRematchNotices()).eligible).toBe(0);
+    const id = await addResult(1-slot);
+    for (const flag of ['automatedTest','batchId','tournamentId']) await addResult(1-slot, { [flag]: true });
+    await db.query('UPDATE player_characters SET dead=true WHERE id=$1', [own.id]);
+    expect((await publishRematchNotices()).eligible).toBe(0);
+    await db.query('UPDATE player_characters SET dead=false WHERE id=$1', [own.id]);
+    await db.query("UPDATE arena_regulation_registrations SET active=false WHERE character_id=$1", [rival.id]);
+    expect((await publishRematchNotices()).eligible).toBe(0);
+    await consent(rival, winner);
+    await db.query("UPDATE player_characters SET level=7 WHERE id=$1", [rival.id]);
+    expect((await publishRematchNotices()).eligible).toBe(0);
+    await db.query("UPDATE player_characters SET level=6 WHERE id=$1", [rival.id]);
+    await db.query("UPDATE arena_regulation_registrations SET consent_hash=repeat('a',64) WHERE character_id=$1", [rival.id]);
+    expect((await publishRematchNotices()).eligible).toBe(0);
+    await consent(rival, winner);
+    if (slot === 1) await req(loser, 'POST', '/arena/community/alerts/' + id + '/dismiss', {});
+    expect(await publishRematchNotices()).toMatchObject({ eligible: 1, inserted: 0 });
+    expect((await alerts(loser)).some(a => a.reminderAt)).toBe(false);
+    const results = await Promise.all([true,true].map(publish => publishRematchNotices({ publish })));
+    expect(results.map(r => r.inserted).sort()).toEqual([0,1]);
+    const reminders = (await alerts(loser)).filter(a => a.reminderAt);
+    expect(reminders).toEqual([expect.objectContaining({ id, seen: false, outcome: 'loss', canRematch: true })]);
+    expect((await alerts(winner)).some(a => a.id === id && a.reminderAt)).toBe(false);
+    expect((await req(loser, 'GET', '/arena/community/rematch/' + id)).json().characterId).toBe(own.id);
+    await req(loser, 'POST', '/arena/community/alerts/' + id + '/dismiss', {});
+    expect((await alerts(loser)).find(a => a.id === id).seen).toBe(true);
+    expect((await publishRematchNotices({ publish: true })).inserted).toBe(0);
+  });
   it('limits community highlights to recent profile badges of other players and respects hidden showcases', async () => {
     await db.query(`INSERT INTO arena_badges(character_id,code,reason) VALUES ($1,'sportsmanship','private text')`, [c2.id]);
     const url = '/arena/community/highlights';

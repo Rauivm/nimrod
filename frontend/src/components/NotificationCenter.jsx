@@ -18,7 +18,7 @@ function notificationRows(missions, arena) {
       to: item.mission_id ? '/missions#mission-' + item.mission_id : '/missions',
     })),
     ...arena.items.map(item => ({
-      source: 'arena', item, read: !!item.seen, time: item.finishedAt,
+      source: 'arena', item, read: !!item.seen, time: item.reminderAt || item.finishedAt,
       title: item.character + ' · Arena', text: arenaMessage(item), to: reportPath(item.id),
     })),
   ];
@@ -65,7 +65,7 @@ export default function NotificationCenter() {
                 <Link to={to} onClick={() => { void markRead(source, item); close(); }}>
                   {source === 'missions' ? 'Ver missão' : 'Ver relatório'}
                 </Link>
-                {item.canRematch && <Link to={'/arena?rematch=' + item.id} onClick={close}>Preparar revanche</Link>}
+                {item.canRematch && <Link to={'/arena?rematch=' + item.id} onClick={() => { void markRead(source, item); close(); }}>Preparar revanche</Link>}
                 {read ? <span>Lida</span> : <button disabled={pending.includes(key)} onClick={() => markRead(source, item)}>
                   <Check size={14} aria-hidden="true" /> Marcar como lida
                 </button>}

@@ -101,10 +101,12 @@ export async function recentHighlights(userId) {
 }
 
 export async function opponentAlerts(userId,db={query},inbox=false){
+  // Merge a reminder into its original result without clearing any past dismissal.
+  const unread = '(CASE WHEN n.match_id IS NULL THEN d.match_id IS NULL ELSE n.read_at IS NULL END)';
   const {rows}=await db.query(`
-    SELECT m.id, COALESCE((m.snapshots->own.slot->'profile'->>'level')::int,m.level) AS level, (m.request_data->>'mode'='free-regulation' AND NOT (m.request_data ? 'tournamentId') AND m.result->>'winner'=rival.slot::text) AS "canRematch", m.finished_at AS "finishedAt",
-      ${inbox ? `d.match_id IS NOT NULL AS seen,
-        (count(*) FILTER (WHERE d.match_id IS NULL) OVER ())::int AS unread_count,` : ''}
+    SELECT m.id, n.created_at AS "reminderAt", COALESCE((m.snapshots->own.slot->'profile'->>'level')::int,m.level) AS level, (m.request_data->>'mode'='free-regulation' AND NOT (m.request_data ? 'tournamentId') AND m.result->>'winner'=rival.slot::text) AS "canRematch", m.finished_at AS "finishedAt",
+      ${inbox ? `NOT ${unread} AS seen,
+        (count(*) FILTER (WHERE ${unread}) OVER ())::int AS unread_count,` : ''}
       COALESCE(m.snapshots->own.slot->'profile'->>'name',c.name) AS character,
       COALESCE(m.snapshots->rival.slot->'profile'->>'name',op.name) AS opponent,
       CASE WHEN m.result->'winner'='null'::jsonb THEN 'draw'
@@ -115,22 +117,29 @@ export async function opponentAlerts(userId,db={query},inbox=false){
     JOIN player_characters c ON c.id=own.character_id
     JOIN player_characters op ON op.id=rival.character_id
     LEFT JOIN arena_home_dismissals d ON d.user_id=$1 AND d.match_id=m.id
-    WHERE own.owner_id=$1 AND rival.owner_id IS NOT NULL AND rival.owner_id<>$1 AND m.requester_id<>$1
+    LEFT JOIN arena_rematch_notices n ON n.user_id=$1 AND n.match_id=m.id
+    WHERE own.owner_id=$1 AND rival.owner_id IS NOT NULL AND rival.owner_id<>$1
+      AND (m.requester_id<>$1 OR n.match_id IS NOT NULL)
       AND m.status='completed' AND m.result ? 'winner' AND NOT (m.request_data ?| ARRAY['batchId','automatedTest'])
-      AND ($2 OR d.match_id IS NULL)
-    ORDER BY d.match_id IS NULL DESC,m.finished_at DESC NULLS LAST,m.id DESC LIMIT $3
+      AND ($2 OR ${unread})
+    ORDER BY ${unread} DESC,COALESCE(n.created_at,m.finished_at) DESC NULLS LAST,m.id DESC LIMIT $3
   `,[userId,inbox,inbox ? 100 : 6]);
   return rows;
 }
 export async function dismissResult(userId,matchId,db={query}){
   const result = await db.query(`
-    INSERT INTO arena_home_dismissals(user_id,match_id)
-    SELECT $1,m.id FROM arena_matches m
-    JOIN arena_participants own ON own.match_id=m.id AND own.owner_id=$1 AND own.character_id IS NOT NULL
-    JOIN arena_participants rival ON rival.match_id=m.id AND rival.slot<>own.slot AND rival.character_id IS NOT NULL
-    WHERE m.id=$2 AND m.status='completed' AND rival.owner_id<>$1 AND m.requester_id<>$1
-      AND NOT (m.request_data ?| ARRAY['batchId','automatedTest'])
-    ON CONFLICT DO NOTHING
+    WITH reminder AS (
+      UPDATE arena_rematch_notices SET read_at=now()
+      WHERE user_id=$1 AND match_id=$2 AND read_at IS NULL RETURNING match_id
+    ), dismissed AS (
+      INSERT INTO arena_home_dismissals(user_id,match_id)
+      SELECT $1,m.id FROM arena_matches m
+      JOIN arena_participants own ON own.match_id=m.id AND own.owner_id=$1 AND own.character_id IS NOT NULL
+      JOIN arena_participants rival ON rival.match_id=m.id AND rival.slot<>own.slot AND rival.character_id IS NOT NULL
+      WHERE m.id=$2 AND m.status='completed' AND rival.owner_id<>$1 AND m.requester_id<>$1
+        AND NOT (m.request_data ?| ARRAY['batchId','automatedTest'])
+      ON CONFLICT DO NOTHING RETURNING match_id
+    ) SELECT match_id FROM reminder UNION SELECT match_id FROM dismissed
   `,[userId,matchId]);
   if (result.rowCount) sendToUser(userId, 'ARENA_ALERTS_CHANGED', {});
   return {dismissed:true};

@@ -336,6 +336,24 @@ function listen(page) { page.on('pageerror', e => pageErrors.push(e.message)); }
       state.notifications = []; state.alerts = [];
       await go(page);
     });
+    await test('rematch notice points to the same defeat on the home page and in the inbox', async () => {
+      state.alerts = [{ id: 'lost-duel', opponent: 'Rival QA', character: 'Liora', level: 5,
+        outcome: 'loss', canRematch: true, reminderAt: '2026-12-23T17:00:00Z' }];
+      await go(page);
+      const text = 'Liora perdeu para Rival QA na Arena Livre. Quer tentar uma revanche gratuita?';
+      await page.getByText(text, { exact: true }).waitFor();
+      const link = { name: 'Preparar revanche' };
+      assert.equal(await page.getByRole('link', link).getAttribute('href'), '/arena?rematch=lost-duel');
+      await page.getByRole('button', { name: 'Notificações, 1 não lida' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Notificações' });
+      await dialog.getByText(text, { exact: true }).waitFor();
+      assert.equal(await dialog.getByRole('link', link).getAttribute('href'), '/arena?rematch=lost-duel');
+      await dialog.getByRole('button', { name: 'Marcar como lida' }).click();
+      await dialog.getByText('Lida', { exact: true }).waitFor();
+      await page.keyboard.press('Escape');
+      state.alerts = [];
+      await go(page);
+    });
     await test('upcoming session, recommendation fallback, and independent inbox errors', async () => {
       const [suggested, session] = initialMissions();
       state.missions = [suggested, { ...session, status: 'OPEN', datetime: '2099-08-11T23:00:00Z' }];
