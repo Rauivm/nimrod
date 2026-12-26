@@ -104,6 +104,62 @@ describe.runIf(Boolean(process.env.MISSION_TEST_DATABASE_URL))('Adventurer diary
     await s.db.query('UPDATE player_characters SET user_id=$1 WHERE id=$2',[player.id,s.a.id]);
   });
 
+  it('limits historical accounts to verified sheets and keeps undated stories out of live sessions', async () => {
+    const {player,visitor}=s.accounts, id=randomUUID();
+    const {query}=s.db;
+    const before=await read('player',s.b);
+    await query(`INSERT INTO diary_archive(id,reference,title,body,credit,recorded_by)
+      VALUES($1,'Missão 17','O farol','Luz no cais','Arquivo',$2)`,[id,s.accounts.other.id]);
+    await query(`INSERT INTO diary_archive_members(archive_id,name,character_id,user_id)
+      VALUES($1,'Mirra',$2,$3),($1,'Viajante',NULL,NULL),($1,'Bram',$4,NULL)`,[id,s.empty.id,player.id,s.b.id]);
+    expect((await read('player',s.empty)).sessions).toEqual([]);
+    await query('UPDATE diary_archive SET published_at=now() WHERE id=$1',[id]);
+    const story=await read('player',s.empty);
+    expect(story.sessions).toMatchObject([{id,adventure:'Missão 17',title:'O farol',startedAt:null,
+      finishedAt:null,levelAtStart:null,companions:['Bram','Viajante'],canWrite:false,
+      chronicle:{text:'Luz no cais',author:'Arquivo'}}]);
+    expect(await read('player',s.b)).toEqual(before);
+    const profile=(await request('player','/players/'+player.id+'/profile')).json();
+    expect(profile.characters.find(c=>c.id===s.empty.id).missionCount).toBe(1);
+    expect(await read('principal',s.empty)).toEqual(story);
+    expect(await read('other',s.empty)).toEqual(story);
+    const manager=(await request('other','/players/'+s.accounts.other.id+'/profile')).json();
+    expect(manager.narratedCharacters.map(c=>c.id)).toEqual([s.empty.id]);
+    for (const who of ['gm','visitor','ally'])
+      expect((await request(who,'/characters/'+s.empty.id+'/diary')).statusCode).toBe(404);
+    expect((await edit('principal',id,'withdraw',1)).statusCode).toBe(403);
+    await query('UPDATE player_characters SET user_id=$1 WHERE id=$2',[visitor.id,s.empty.id]);
+    expect((await read('visitor',s.empty)).sessions).toEqual([]);
+    expect((await request('player','/characters/'+s.empty.id+'/diary')).statusCode).toBe(404);
+    await query('UPDATE player_characters SET user_id=$1 WHERE id=$2',[player.id,s.empty.id]);
+    await query('UPDATE diary_archive SET published_at=NULL WHERE id=$1',[id]);
+    expect((await read('player',s.empty)).sessions).toEqual([]);
+  });
+
+  it('delivers provisional history only once, through the GM transfer action',async () => {
+    const {player,visitor,ally}=s.accounts, id=randomUUID();
+    const {query}=s.db;
+    await query(`INSERT INTO diary_archive(id,reference,title,body,credit,published_at)
+      VALUES($1,'Sessão 7','O cais','O barco partiu.','Arquivo',now())`,[id]);
+    await query(`INSERT INTO diary_archive_members(archive_id,name,character_id,user_id,in_custody)
+      VALUES($1,'Mirra',$2,$3,TRUE)`,[id,s.empty.id,player.id]);
+    const transfer=(who,to)=>s.app.inject({method:'PATCH',
+      url:'/api/players/'+to.id+'/characters/'+s.empty.id+'/link',headers:{'x-test-user':who},payload:{}});
+    const original=(await read('player',s.empty)).sessions;
+    expect(original).toHaveLength(1);
+    expect((await transfer('visitor',visitor)).statusCode).toBe(403);
+    expect((await transfer('gm',player)).statusCode).toBe(200);
+    expect((await transfer('gm',visitor)).statusCode).toBe(200);
+    expect((await read('visitor',s.empty)).sessions).toEqual(original);
+    expect((await request('player','/characters/'+s.empty.id+'/diary')).statusCode).toBe(404);
+    expect((await transfer('gm',ally)).statusCode).toBe(200);
+    expect((await read('ally',s.empty)).sessions).toEqual([]);
+    expect((await transfer('gm',visitor)).statusCode).toBe(200);
+    expect((await read('visitor',s.empty)).sessions).toEqual(original);
+    await query('UPDATE diary_archive SET published_at=NULL WHERE id=$1',[id]);
+    expect((await transfer('gm',player)).statusCode).toBe(200);
+  });
+
   it('an actual Arena knockout changes neither the campaign diary nor cemetery and keeps replay events intact',async () => {
     const { finishMatch, getSettings }=await import('../src/services/arena/arenaService.js');
     const {player,ally}=s.accounts;

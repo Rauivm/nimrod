@@ -17,6 +17,14 @@ No próprio perfil do mestre, expanda **Crônicas das sessões**, escolha um per
 
 O servidor exige papel de mestre e vínculo como narrador ou mestre responsável na sessão. O mestre principal tem acesso global. Criar uma missão como jogador não concede permissão de narrar. A revisão impede uma gravação concorrente de sobrescrever outra. Não há disparo de avisos.
 
+## Relatos históricos
+
+A migração `054_diary_archive.sql` separa as crônicas antigas dos registros de jogo. Cada relato publicado tem uma referência única, créditos e uma lista de companheiros. Sem data de jogo, aparece ao fim da jornada com “Data não registrada”. A inclusão administrativa não cria missão, sessão, presença, nível ou entrega de recompensas. As próximas sessões continuam pelo fluxo normal.
+
+O arquivo é somente para leitura no Diário. O mestre que registrou o relato e o mestre principal podem consultá-lo. Para os jogadores, a ficha e seu dono precisam corresponder aos dois identificadores registrados. Um nome pendente não concede acesso. Para retirar um relato, a administração pode definir `published_at` como `NULL` mantendo os vínculos.
+
+Quando a ficha está provisoriamente com um mestre (`in_custody`), use a transferência direta no gerenciador de vínculos do perfil do destinatário. O servidor entrega esse histórico uma única vez junto com a ficha na ação de mestre `PATCH /players/:userId/characters/:charId/link`. A autovinculação não transfere o histórico. Se ainda não houver ficha, a administração precisa primeiro identificar e associar o UUID correto em `diary_archive_members`. Nunca escolha uma ficha pela posição na lista ou apenas por semelhança de nome.
+
 ## Verificação e publicação
 
 - Testes locais usam `MISSION_TEST_DATABASE_URL` na base descartável `127.0.0.1:55438/mission_audit_test`. Em `backend`, execute `npm test -- tests/diary.integration.test.js`. Em `frontend`, execute `npm run build` e `node verification/diary.mjs` com Edge instalado.

@@ -387,11 +387,18 @@ export async function profileRoutes(fastify) {
     if (!isGM(req.user)) return reply.code(403).send({ error: 'GM only' });
     const { userId, charId } = req.params;
 
+    // Only an explicit GM assignment hands over a provisional archive once.
+    // Regular attendance, verified stories and self-service links stay pinned.
     const res = await query(
-      `UPDATE player_characters
-       SET user_id = $1, updated_at = NOW()
-       WHERE id = $2
-       RETURNING *`,
+      `WITH linked AS (
+         UPDATE player_characters SET user_id = $1, updated_at = NOW()
+         WHERE id = $2 RETURNING *
+       ), delivered AS (
+         UPDATE diary_archive_members m SET user_id = linked.user_id, in_custody = FALSE
+         FROM linked WHERE m.character_id = linked.id AND m.in_custody
+           AND m.user_id IS DISTINCT FROM linked.user_id
+       )
+       SELECT * FROM linked`,
       [userId, charId],
     );
     if (!res.rows.length) return reply.code(404).send({ error: 'Character not found' });

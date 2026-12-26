@@ -4,6 +4,7 @@ import { fail, requireUuid } from './missionRules.js';
 
 // Match the session's narrators, not the mission creator or the current persona.
 const narrates = '($3 OR ($2 AND (s.primary_gm_id=$1 OR $1=ANY(s.narrator_ids))))';
+const managesArchive = '($3 OR ($2 AND a.recorded_by=$1))';
 const viewer = user => [user.id, isGM(user), isGMPrincipal(user)];
 const access = (id, user) => [...viewer(user), requireUuid(id)];
 
@@ -11,7 +12,9 @@ export async function profileCharacters(ownerId, user) {
   const {rows} = await query(`
     SELECT pc.*, (SELECT COUNT(DISTINCT d.mission_id)::int FROM diary_participation d
                   JOIN session_logs s ON s.id=d.session_id
-                  WHERE d.character_id=pc.id AND (d.user_id=$1 OR ${narrates})) AS attended_missions
+                  WHERE d.character_id=pc.id AND (d.user_id=$1 OR ${narrates}))
+               + (SELECT COUNT(*)::int FROM diary_archive_access a
+                  WHERE a.character_id=pc.id AND (a.user_id=$1 OR ${managesArchive})) AS attended_missions
     FROM player_characters pc WHERE user_id=$4 ORDER BY active DESC, updated_at DESC`, access(ownerId,user));
   return rows;
 }
@@ -20,11 +23,17 @@ export async function narratedCharacters(user) {
   if (!isGM(user)) return [];
   const {rows} = await query(`
     SELECT d.character_id AS id, d.name, COALESCE(u.display_name,u.name) AS player
-    FROM diary_participation d JOIN session_logs s ON s.id=d.session_id
+    FROM (
+      SELECT d.character_id, d.user_id, d.name, s.started_at
+      FROM diary_participation d JOIN session_logs s ON s.id=d.session_id
+      WHERE ${narrates}
+      UNION ALL
+      SELECT a.character_id, a.user_id, pc.name, a.played_on::timestamp AT TIME ZONE 'America/Sao_Paulo'
+      FROM diary_archive_access a JOIN player_characters pc ON pc.id=a.character_id WHERE ${managesArchive}
+    ) d
     JOIN users u ON u.id=d.user_id
-    WHERE ${narrates}
     GROUP BY d.character_id,d.name,u.id
-    ORDER BY MAX(s.started_at) DESC, d.name, d.character_id`, viewer(user));
+    ORDER BY MAX(d.started_at) DESC NULLS LAST, d.name, d.character_id`, viewer(user));
   return rows;
 }
 
@@ -50,9 +59,17 @@ export async function diary(id, user) {
       LEFT JOIN session_chronicles c ON c.session_id=s.id AND (c.published_at IS NOT NULL OR ${narrates})
       LEFT JOIN users u ON u.id=c.author_id
       WHERE d.character_id=pc.id AND (d.user_id=$1 OR ${narrates})
+      UNION ALL
+      SELECT a.id, a.title, NULL, a.played_on::timestamp AT TIME ZONE 'America/Sao_Paulo',
+             a.id, a.reference, NULL, FALSE, NULL,
+             ARRAY(SELECT m.name FROM diary_archive_members m
+                   WHERE m.archive_id=a.id AND m.name<>a.member_name ORDER BY m.name),
+             a.body, a.published_at, NULL, a.credit
+      FROM diary_archive_access a
+      WHERE a.character_id=pc.id AND (a.user_id=$1 OR ${managesArchive})
     ) entry ON TRUE
     WHERE pc.id=$4 AND (pc.user_id=$1 OR entry.session_id IS NOT NULL OR $3)
-    ORDER BY entry.started_at, entry.session_id`, access(id,user));
+    ORDER BY entry.started_at NULLS LAST, entry.adventure, entry.session_id`, access(id,user));
 
   if (!rows.length) fail(404,'Diário indisponível para esta conta.');
   const first = rows[0];
