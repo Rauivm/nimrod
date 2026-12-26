@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import AxeBuilder from '@axe-core/playwright';
+import { diaryFixture } from '../../backend/verification/diary-fixture.mjs';
+
+const output = fileURLToPath(new URL('../../node_modules/.cache/nimrod-diary/',import.meta.url));
+const s = await diaryFixture(fileURLToPath(new URL('../dist',import.meta.url)));
+let browser, current;
+const errors = [];
+try {
+  const base = await s.app.listen({host:'127.0.0.1',port:0});
+  browser = await chromium.launch({channel:'msedge',headless:true});
+  const makePage = async identity => {
+    const context=await browser.newContext({viewport:{width:1400,height:1030},reducedMotion:'reduce'});
+    await context.addCookies([{name:'diary_user',value:identity,url:base}]);
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    page.on('pageerror',err=>errors.push(err.message));
+    await page.addInitScript(()=>localStorage.setItem('lgpd_seen','true'));
+    await page.route('**/*',r=>r.request().url().startsWith(base+'/') ? r.continue() : r.abort());
+    return page;
+  };
+  const go = async (page,path) => {
+    current=page;
+    await page.goto(base+path);
+    await page.getByRole('button',{name:'Pular abertura'}).click();
+  };
+  const open = async (page,hero) => {
+    current=page;
+    await page.getByRole('link',{name:'Diário de '+hero.name,exact:true}).click();
+    await page.getByRole('heading',{name:hero.name,exact:true}).waitFor();
+  };
+  const back = page => page.getByRole('link',{name:'Voltar ao perfil'}).click();
+  const check = async (page,name) => {
+    const diary=page.locator('.diary-page');
+    await diary.screenshot({path:output+name+'.png'});
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' overflow');
+    const audit=await new AxeBuilder({page}).include('.diary-page').analyze();
+    assert.deepEqual(audit.violations.map(v=>[v.id,v.nodes.map(n=>[n.target,n.failureSummary])]),[]);
+    console.log('PASS',name,'layout and axe');
+  };
+  const player=await makePage('player'), gm=await makePage('gm');
+  const title='A travessia das marés', ending='A última ponte';
+  const story='A maré baixou ao cair da tarde. Elora e Faísca cruzaram o canal a pé, seguindo a trilha de conchas que levava ao velho farol.';
+  await go(player,'/?experience=classic');
+  const persona=player.getByRole('combobox',{name:'Publicar como jogador ou personagem'});
+  await persona.selectOption(s.a.id);
+  await persona.selectOption(s.b.id);
+  await player.getByRole('link',{name:'Meus personagens',exact:true}).click();
+  await player.getByRole('link',{name:'Diário de '+s.a.name}).waitFor();
+  await player.getByText('Nenhuma insígnia conquistada ainda.').waitFor();
+  await player.locator('.profile-root').screenshot({path:output+'profile.png'});
+  await open(player,s.a);
+  const list=player.locator('.diary-list');
+  assert.deepEqual(await list.locator('h3').allTextContents(),[title,'O farol adormecido']);
+  assert.equal(await list.locator('button').count(),0);
+  await back(player);
+  await open(player,s.b);
+  assert.deepEqual(await list.locator('h3').allTextContents(),[ending]);
+  await list.getByText(/Missão concluída/).waitFor();
+  await back(player);
+  await open(player,s.empty);
+  await player.getByText(/Ainda não há aventuras/).waitFor();
+  await check(player,'empty');
+  console.log('PASS profile, switched posting character, separate A/B, finish and empty state');
+
+  await go(gm,'/profile');
+  await gm.getByText('Crônicas das sessões',{exact:true}).click();
+  await gm.getByRole('link',{name:s.a.name+' · '+s.accounts.player.name}).click();
+  await gm.getByRole('heading',{name:s.a.name,exact:true}).waitFor();
+  const article=gm.locator('.diary-list article').first();
+  const click=name=>article.getByRole('button',{name,exact:true}).click();
+  await click('Escrever crônica');
+  await article.getByRole('textbox').fill(story);
+  await click('Salvar rascunho');
+  await article.getByText('Rascunho salvo.').waitFor();
+  await check(gm,'draft-gm');
+  await back(player);
+  await open(player,s.a);
+  assert(!(await list.innerText()).includes(story));
+  const request=await player.request.post(base+'/api/sessions/'+s.first+'/chronicle',{data:{revision:1,action:'publish'}});
+  assert.equal(request.status(),403);
+  current=gm;
+  await click('Publicar crônica');
+  await article.getByText('Crônica publicada.').waitFor();
+  await back(player);
+  await open(player,s.a);
+  await list.getByText(story,{exact:true}).waitFor();
+  await check(player,'diary-desktop');
+  await player.setViewportSize({width:360,height:820});
+  await check(player,'diary-mobile');
+  await gm.setViewportSize({width:320,height:720});
+  await check(gm,'gm-mobile');
+  await click('Retirar publicação');
+  await article.getByText(/Publicação retirada/).waitFor();
+  await back(player);
+  await open(player,s.a);
+  assert(!(await list.innerText()).includes(story));
+  await go(player,'/profile/characters/'+s.companion.id+'/diary');
+  await player.getByText('Diário indisponível para esta conta.').waitFor();
+  assert.deepEqual(errors,[]);
+  console.log('PASS draft, publish, withdraw, player access denied, private URL and no page errors');
+} catch(e) {
+  await current?.screenshot({path:output+'failure.png'}).catch(()=>{});
+  throw e;
+} finally {
+  await browser?.close();
+  await s.close();
+}

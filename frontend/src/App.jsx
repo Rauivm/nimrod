@@ -9,6 +9,7 @@ const MissionsPage = lazy(() => import('./pages/MissionsPage.jsx'));
 const FoundryConnectPage = lazy(() => import('./pages/FoundryConnectPage.jsx'));
 const CemeteryPage = lazy(() => import('./pages/CemeteryPage.jsx'));
 const MapsPage = lazy(() => import('./pages/MapsPage.jsx'));
+const DiaryPage = lazy(() => import('./pages/DiaryPage.jsx'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'));
 const PatchNotesPage = lazy(() => import('./pages/PatchNotesPage.jsx'));
 const SessionsPage = lazy(() => import('./pages/SessionsPage.jsx'));
@@ -236,6 +237,8 @@ export default function App() {
               path="profile"
               element={<ProfilePage />}
             />
+
+            <Route path="profile/characters/:characterId/diary" element={<DiaryPage />} />
 
             <Route
               path="profile/:userId"

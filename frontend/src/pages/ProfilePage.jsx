@@ -1,6 +1,6 @@
 import { PageHeader, Badge } from '../components/ui.jsx';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link as RouterLink } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { useAuth, roleLabel, isGM, isGMPrincipal } from '../contexts/AuthContext.jsx';
 import { useWs } from '../contexts/WsContext.jsx';
@@ -469,7 +469,7 @@ export default function ProfilePage() {
             }
           </div>
           <div className="profile-stats-row">
-            <StatBadge icon={Swords} label="Missões" value={stats.totalMissions} />
+            <StatBadge icon={Swords} label={stats.totalMissions===1?'Inscrição':'Inscrições'} value={stats.totalMissions} />
             <StatBadge icon={Shield} label="Ativas"  value={stats.activeMissions} />
           </div>
         </div>
@@ -501,6 +501,16 @@ export default function ProfilePage() {
           </div>
         )}
       </div>
+
+      {isOwn && currentUserIsGM && profile.narratedCharacters?.length > 0 && (
+        <details className="profile-diaries ui-panel">
+          <summary>Crônicas das sessões</summary>
+          <p>Abra o Diário de um participante para escrever ou revisar a crônica de uma sessão que você pode narrar.</p>
+          <ul>{profile.narratedCharacters.map(hero => <li key={hero.id}>
+            <RouterLink to={'/profile/characters/'+hero.id+'/diary'}>{hero.name} · {hero.player}</RouterLink>
+          </li>)}</ul>
+        </details>
+      )}
 
       <ProfileInsignias key={targetId} userId={targetId} editable={isOwn}/>
 
@@ -669,6 +679,11 @@ export default function ProfilePage() {
 
       <style>{`
         .profile-root { display: flex; flex-direction: column; gap: 24px; max-width: 860px; margin: 0 auto; }
+        .profile-diaries { padding: 1rem; overflow-wrap: anywhere; }
+        .profile-diaries summary { cursor: pointer; font-weight: 650; }
+        .profile-diaries p { margin: .65rem 0; color: var(--text-muted); }
+        .profile-diaries ul { list-style: none; padding: 0; max-height: 18rem; overflow: auto; }
+        .profile-diaries a { display: block; padding: .7rem .15rem; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
         .profile-loading { display: flex; flex-direction: column; gap: 12px; }
         .profile-error { padding: 24px; text-align: center; color: var(--crimson-bright); }
 

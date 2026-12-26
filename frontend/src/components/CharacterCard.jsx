@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
-import { ChevronDown, ChevronUp, Archive, Edit2, Check, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { BookOpen, ChevronDown, ChevronUp, Archive, Edit2, Check, X } from 'lucide-react';
 import ArenaBadges from '../modules/arena/ArenaBadges.jsx';
 
 // ── XP progress bar ───────────────────────────────────────────────────────────
@@ -163,13 +164,20 @@ export default function CharacterCard({ character: initialChar, isOwn, isGM, onU
 
       {/* ── Mission count ─────────────────────────────────────────── */}
       <div className="char-meta">
-        <span className="char-meta-item">⚔ {char.missionCount} missão{char.missionCount !== 1 ? 'ões' : ''}</span>
+        {initialChar.canViewDiary && <span className="char-meta-item">{initialChar.missionCount} {initialChar.missionCount === 1 ? 'aventura' : 'aventuras'} com presença</span>}
         {char.foundryActorId && (
           <span className="char-meta-item foundry-linked" title="Vinculado ao Foundry">
             🎲 Foundry
           </span>
         )}
       </div>
+
+      {(isOwn || initialChar.canViewDiary) && (
+        <Link className="ui-button ui-button-secondary" to={'/profile/characters/' + char.id + '/diary'}
+          aria-label={'Diário de ' + char.name}>
+          <BookOpen size={16} aria-hidden="true" /> Diário
+        </Link>
+      )}
 
       {/* ── Expand biography ─────────────────────────────────────── */}
       <button className="char-expand-btn" onClick={() => setExpanded(v => !v)}>
