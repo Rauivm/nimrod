@@ -19,9 +19,10 @@ import { createWriteStream, mkdirSync } from 'fs';
 import { join, extname } from 'path';
 import { pipeline } from 'stream/promises';
 import { randomUUID } from 'crypto';
+import { profileCharacters, narratedCharacters } from '../services/diary.js';
 import { query } from '../db/index.js';
 import { broadcast } from '../ws/broadcast.js';
-import { isGM, isAdmin, requireGMPrincipal } from '../lib/roles.js';
+import { isGM, isGMPrincipal, isAdmin, requireGMPrincipal } from '../lib/roles.js';
 
 const ALLOWED_IMG_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 const MAX_AVATAR_BYTES  = 4 * 1024 * 1024; // 4 MB
@@ -265,22 +266,11 @@ export async function profileRoutes(fastify) {
     if (!userRes.rows.length) return reply.code(404).send({ error: 'User not found' });
     const u = userRes.rows[0];
 
-    const charRes = await query(
-      `SELECT * FROM player_characters WHERE user_id = $1 ORDER BY active DESC, updated_at DESC`,
-      [userId],
-    );
+    reply.header('Cache-Control','private, no-store');
+    const characters = await profileCharacters(userId,req.user);
+    const ownGM = req.user.id === u.id && isGM(req.user);
 
     const stats = await getMissionCounts(userId);
-
-    // Mission count per character — one query
-    const charIds = charRes.rows.map(r => r.id);
-    let charMissionCounts = {};
-    if (charIds.length) {
-      // Characters aren't directly linked to missions in the current schema —
-      // we count by user participation for now (can be refined when char is
-      // linked to mission_participants in a future migration).
-      charMissionCounts = Object.fromEntries(charIds.map(id => [id, stats.totalMissions]));
-    }
 
     return {
       user: {
@@ -290,7 +280,11 @@ export async function profileRoutes(fastify) {
         avatarUrl:   u.avatar_url ?? null,
         createdAt:    u.created_at,
       },
-      characters: charRes.rows.map(r => serializeChar(r, charMissionCounts[r.id] ?? 0)),
+      ...(ownGM ? {narratedCharacters: await narratedCharacters(req.user)} : {}),
+      characters: characters.map(r => ({
+        ...serializeChar(r, r.attended_missions),
+        canViewDiary: r.user_id === req.user.id || r.attended_missions > 0 || isGMPrincipal(req.user),
+      })),
       stats,
     };
   });
