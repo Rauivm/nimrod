@@ -100,7 +100,8 @@ async function applyAttendanceProjection({ sessionId, missionId, eventType, play
          (session_id, mission_id, user_id, character_id, actor_name, entered_at, last_seen_at)
        VALUES ($1, $2, $3, $4, $5, $6, $6)
        ON CONFLICT (session_id, user_id) DO UPDATE SET
-         character_id = COALESCE(EXCLUDED.character_id, session_attendance.character_id),
+         character_id = CASE WHEN session_attendance.confirmed_at IS NOT NULL THEN session_attendance.character_id
+                             ELSE COALESCE(EXCLUDED.character_id, session_attendance.character_id) END,
          actor_name   = COALESCE(EXCLUDED.actor_name,   session_attendance.actor_name),
          last_seen_at = EXCLUDED.last_seen_at,
          left_at      = NULL`,

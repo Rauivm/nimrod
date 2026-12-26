@@ -42,7 +42,10 @@ export async function confirmAttendance(sessionId, user, targetId, confirmed, re
     if (!(session.player_ids || []).includes(targetId)) fail(403, 'Esta conta não está na lista de jogadores desta sessão.');
     const entry = (await client.query('SELECT * FROM session_attendance WHERE session_id=$1 AND user_id=$2', [sessionId, targetId])).rows[0];
     if (Boolean(entry?.confirmed_at) === confirmed) return entry;
-    const participant = (await client.query('SELECT character_id FROM mission_participants WHERE mission_id=$1 AND user_id=$2', [mission.id, targetId])).rows[0];
+    // A late confirmation must not pull a different hero from a later session.
+    const seat = (await client.query('SELECT character_id FROM session_character_roster WHERE session_id=$1 AND user_id=$2', [sessionId, targetId])).rows[0];
+    const participant = seat ?? (session.status === 'open' ?
+      (await client.query('SELECT character_id FROM mission_participants WHERE mission_id=$1 AND user_id=$2', [mission.id, targetId])).rows[0] : null);
     const attendance = (await client.query(`INSERT INTO session_attendance(session_id,mission_id,user_id,character_id,left_at,confirmed_at,confirmed_by,confirmation_source)
       VALUES($1,$2,$3,$4,NOW(),CASE WHEN $5 THEN NOW() ELSE NULL END,$6,$7)
       ON CONFLICT(session_id,user_id) DO UPDATE SET confirmed_at=CASE WHEN $5 THEN NOW() ELSE NULL END,

@@ -234,6 +234,11 @@ export async function transitionMission(id, user, action, body = {}) {
       const players = (await client.query("SELECT user_id FROM mission_participants WHERE mission_id=$1 AND type='PLAYER' AND approval_status='APPROVED' ORDER BY joined_at,id", [id])).rows.map(p => p.user_id);
       session = (await client.query(`INSERT INTO session_logs(title,campaign,session_number,opened_by,primary_gm_id,narrator_ids,player_ids,arc_id,mission_id)
         SELECT $2,$3,COALESCE(MAX(session_number),0)+1,$4,$5,$6,$7,$8,$1 FROM session_logs WHERE mission_id=$1 RETURNING *`, [id, body.title?.trim() || mission.title, mission.title, user.id, mission.gm_id, [mission.gm_id], players, arc.id])).rows[0];
+      await client.query(`INSERT INTO session_character_roster(session_id,user_id,character_id,level_at_start)
+        SELECT $1,mp.user_id,pc.id,CASE WHEN pc.level>0 THEN pc.level END
+        FROM mission_participants mp
+        LEFT JOIN player_characters pc ON pc.id=mp.character_id AND pc.user_id=mp.user_id
+        WHERE mp.mission_id=$2 AND mp.type='PLAYER' AND mp.approval_status='APPROVED'`, [session.id,id]);
       if (handshake) await client.query('UPDATE foundry_handshakes SET session_id=$2,mission_id=$3,claimed_at=NOW(),claimed_by=$4,expires_at=NULL WHERE code=$1', [handshake.code, session.id, id, user.id]);
       await client.query("UPDATE missions SET status='RUNNING',registrations_open=FALSE,started_at=COALESCE(started_at,NOW()),updated_at=NOW() WHERE id=$1", [id]);
     } else if (['OPEN_REGISTRATIONS', 'CLOSE_REGISTRATIONS'].includes(action)) {
