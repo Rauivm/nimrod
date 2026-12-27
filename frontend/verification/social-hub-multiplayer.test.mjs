@@ -24,6 +24,43 @@ function fixture(admission){
   const join=()=>deliver('HUB_JOINED',{...frame(),requestId:sent.findLast(m=>m.type==='HUB_JOIN').requestId,sessionId:`session-${serial}`,selfId:'own'});
   return {room,sent,listeners,deliver,join,clock:ms=>{time+=ms;}};
 }
+test('speech is scoped to the current session, bounded, and removed on reconnect',()=>{
+  const f=fixture();
+  try {
+    f.join();
+    const line={sessionId:'session-1',sender:'own',name:'Hero',id:'one',emote:false,text:'Olá!'};
+    f.deliver('HUB_SPEECH',{...line,sessionId:'stale'});
+    f.deliver('HUB_SPEECH',{...line,sender:'unknown'});
+    f.deliver('HUB_SPEECH',{...line,text:'a'.repeat(181)});
+    assert.equal(f.room.getSnapshot().lines,undefined);
+    for(let i=0;i<50;i++) f.deliver('HUB_SPEECH',{...line,id:String(i)});
+    assert.equal(f.room.getSnapshot().lines.length,40);
+    assert.equal(f.room.getSnapshot().lines[0].id,'10');
+    f.room.setConnected(false);f.room.setConnected(true);f.join();
+    f.deliver('HUB_SPEECH',line);
+    assert.equal(f.room.getSnapshot().lines,undefined);
+    f.room.table('dice','open',null);
+    assert.deepEqual(f.sent.at(-1),{type:'HUB_TABLE',sessionId:'session-2',table:'dice',action:'open',round:null});
+  } finally { f.room.stop(); }
+});
+
+test('invalid game frames do not render invented dice or disconnect the room',()=>{
+  const f=fixture();
+  try {
+    f.join();
+    const game={table:'dice',id:'round',seats:['own','house'],ready:['own'],again:[],until:45000,
+      result:{hands:[[5,7],[3,4]],winner:'own'}};
+    f.deliver('HUB_STATE',{...frame(undefined,2),serverTime:0,games:[game]});
+    assert.deepEqual(f.room.getSnapshot().games,[]);
+    game.result.hands[0]=[5,6];
+    f.deliver('HUB_STATE',{...frame(undefined,3),serverTime:1000,games:[game]});
+    assert.equal(f.room.getSnapshot().games[0].seconds,44);
+    f.deliver('HUB_ERROR',{sessionId:'session-1',code:'ROUND_CHANGED'});
+    assert.equal(f.room.getSnapshot().status,'joined');
+    assert.match(f.room.getSnapshot().feedback,/rodada/);
+  } finally { f.room.stop(); }
+});
+
 test('snapshot parser rejects wrong maps, duplicates, invalid identity/positions and impossible counts',()=>{
   assert.ok(readSnapshot(frame()));
   for(const value of [{...frame(),mapVersion:999},frame([player(),player()]),frame([player('a',{position:{x:1,y:9}})]),frame([player('a',{position:{x:'4',y:2}})]),frame([player('a',{level:-1})]),frame(Array.from({length:33},(_,i)=>player(String(i))))]) assert.equal(readSnapshot(value),null);

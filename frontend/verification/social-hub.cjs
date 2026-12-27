@@ -187,7 +187,7 @@ async function frameDifference(page, first, second) {
     passed.push('Deep link loads a real Pixi/WebGL canvas through the existing authenticated shell');
 
     assert.equal(await page.locator('canvas[data-map="nimrod-tavern-v1"]').count(), 1);
-    assert.equal(await page.getByRole('list', { name: 'Áreas do mapa' }).getByRole('listitem').count(), 5);
+    assert.equal(await page.getByRole('list', { name: 'Áreas do mapa' }).getByRole('listitem').count(), 7);
     const atlasPixels = await page.evaluate(async () => {
       const image = new Image(); image.src = '/social-hub/tavern-props-v1.png'; await image.decode();
       const canvas = document.createElement('canvas'); canvas.width = image.width; canvas.height = image.height;
@@ -332,11 +332,11 @@ async function frameDifference(page, first, second) {
     const meReadsBeforeSwitching = requests.filter(r => r.pathname === '/api/me').length;
     for (let index = 0; index < 4; index++) {
       await page.getByRole('navigation', { name: 'Alternar experiência' }).getByRole('link', { name: 'Modo Clássico', exact: true }).click();
-      await page.getByRole('heading', { name: '📜 Taverna', exact: true }).waitFor();
+      await page.getByRole('heading', { name: /^Olá, / }).waitFor();
       assert.equal(await page.locator('.social-hub-canvas canvas').count(), 0);
       assert.equal(await page.evaluate(() => window.__hubObservers.size), 0);
       assert.equal(await page.evaluate(() => window.__hubInputListeners.size), 0, 'Unmount must release the global blur listener');
-      await page.getByRole('link', { name: 'Taverna HTML5 · Experimental', exact: true }).click();
+      await page.getByRole('link', { name: 'Taverna', exact: true }).click();
       await assertReady(page);
     }
     assert.equal(requests.filter(r => r.pathname === '/api/me').length, meReadsBeforeSwitching, 'SPA switching must preserve the same session');
@@ -446,7 +446,7 @@ async function frameDifference(page, first, second) {
     await lateRoster.page.goto(`${base}/lobby/html5`);
     await lateRoster.page.getByRole('status').filter({ hasText: 'Consultando seus personagens autorizados' }).waitFor();
     await lateRoster.page.getByRole('navigation', { name: 'Alternar experiência' }).getByRole('link', { name: 'Modo Clássico', exact: true }).click();
-    await lateRoster.page.getByRole('heading', { name: '📜 Taverna', exact: true }).waitFor();
+    await lateRoster.page.getByRole('heading', { name: /^Olá, / }).waitFor();
     await lateRoster.page.waitForTimeout(550);
     assert.equal(await lateRoster.page.locator('.social-hub-canvas canvas').count(), 0);
     assert.equal(await lateRoster.page.evaluate(() => window.__hubInputListeners.size), 0);
@@ -522,7 +522,7 @@ async function frameDifference(page, first, second) {
     await blocked.page.getByRole('button', { name: 'Tentar novamente', exact: true }).click();
     await blocked.page.getByRole('alert').filter({ hasText: 'renderização está indisponível' }).waitFor();
     await blocked.page.getByRole('link', { name: 'Modo Clássico', exact: true }).click();
-    await blocked.page.getByRole('heading', { name: '📜 Taverna', exact: true }).waitFor();
+    await blocked.page.getByRole('heading', { name: /^Olá, / }).waitFor();
     await blocked.context.close();
     passed.push('Unavailable WebGL exposes retry and classic fallback without an unhandled failure');
 

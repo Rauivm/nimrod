@@ -50,7 +50,7 @@ async function poll(check,timeout=5000){const end=Date.now()+timeout;while(Date.
     await b.waitForTimeout(500);assert.equal(await b.locator('.social-hub-canvas canvas').count(),0);await poll(()=>fixture.room.players.size===1);
     await cb.unroute('**/social-hub/avatars-arcane-v1.png');
     await b.getByRole('button',{name:'Abrir navegação',exact:true}).click();
-    await b.getByRole('link',{name:'Taverna HTML5 · Experimental',exact:true}).click();await ready(b);await ready(a);
+    await b.getByRole('link',{name:'Taverna',exact:true}).click();await ready(b);await ready(a);
     await b.waitForFunction(()=>document.querySelector('canvas')?.dataset.remoteAvatars==='1');
     passed.push('Leaving during a pending remote atlas load cannot recreate a scene or keep room membership');
     const before=await b.locator('.social-hub-canvas canvas').screenshot(),bPosition=await position(b);
