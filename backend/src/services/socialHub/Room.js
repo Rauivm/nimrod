@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { Tavern } from './Tavern.js';
 import { Navigation } from './world/Navigation.js';
 import { ExplorerMovement } from './world/ExplorerMovement.js';
 import { tavernMap as map } from './world/tavernMap.js';
@@ -23,6 +24,7 @@ export class SocialHubRoom {
     this.revision = 0; this.timer = null; this.lastTick = now(); this.lastSync = 0; this.lastValidation = 0;
     this.validating = false; this.destroyed = false;
     this.dirty = false;
+    this.tavern = new Tavern(this);
     this.lookups = 0; this.validationTimeoutMs = validationTimeoutMs; this.validationTimer = null; this.validationUnavailable = false;
   }
 
@@ -84,6 +86,10 @@ export class SocialHubRoom {
     }
     const p = record.player;
     if (!p || msg.sessionId !== p.sessionId) return true;
+    if (['HUB_SAY','HUB_EMOTE','HUB_TABLE'].includes(msg.type)) {
+      this.tavern.receive(p,msg);
+      return true;
+    }
     if (msg.type === 'HUB_LEAVE' && keys(msg, ['type','sessionId'])) { this.leave(record); return true; }
     if (msg.type === 'HUB_MOVE' && keys(msg, ['type','sessionId','target']) && point(msg.target)) {
       if (this.allow(record, 'move', 4, 4)) {
@@ -100,7 +106,7 @@ export class SocialHubRoom {
     } else if (msg.type === 'HUB_PING' && keys(msg, ['type','sessionId','away']) && typeof msg.away === 'boolean') {
       if (this.allow(record, 'ping', 2, 3)) {
         p.lastSeen = this.now(); const changed = p.away !== msg.away; p.away = msg.away;
-        if (p.away) { p.motion.stop(); p.inputUntil = 0; }
+        if (p.away) { p.motion.stop(); p.inputUntil = 0; this.tavern.prune(); }
         if (changed) this.publish();
       }
     } else this.error(record, 'INVALID_MESSAGE');
@@ -152,14 +158,14 @@ export class SocialHubRoom {
   }
 
   snapshot() { return { version: 1, mapId: map.id, mapVersion: map.version, revision: this.revision,
-    serverTime: this.now(), players: [...this.players.values()].map(wire) }; }
+    serverTime: this.now(), players: [...this.players.values()].map(wire), games: this.tavern.snapshot() }; }
   publish() {
     this.dirty = false; this.revision++; this.lastSync = this.now(); const data = this.snapshot();
     for (const p of [...this.players.values()]) this.send(p.record, 'HUB_STATE', data);
   }
   leave(record, publish = true) {
     const p = record.player; record.player = null;
-    if (p && this.players.get(p.id) === p) { this.players.delete(p.id); if (publish) this.publish(); }
+    if (p && this.players.get(p.id) === p) { this.players.delete(p.id); this.tavern.prune(); if (publish) this.publish(); }
     if (!this.players.size && this.timer) { clearInterval(this.timer); this.timer = null; }
   }
   detach(socket) {
@@ -177,6 +183,7 @@ export class SocialHubRoom {
       p.motion.update(dt);
       moved ||= before.x !== p.motion.position.x || before.y !== p.motion.position.y || walking !== p.motion.moving;
     }
+    this.tavern.prune();
     this.dirty ||= moved;
     if (time - this.lastSync >= (this.dirty ? 100 : 1000)) this.publish();
     if (!this.validating && this.players.size && time - this.lastValidation >= 15000) void this.validateMembers();

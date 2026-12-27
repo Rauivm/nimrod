@@ -30,6 +30,77 @@ function fixture(options = {}) {
     advance: ms => { time += ms; room.tick(); } };
 }
 
+describe('Local conversation and tables', () => {
+  async function setup() {
+    const f=fixture(), sockets=[f.attach(), f.attach(2), f.attach(3)];
+    const sessions=[];
+    for(const [i,s] of sockets.entries()) sessions.push((await f.join(s,i+1)).sessionId);
+    const send=(i,type,fields)=>f.send(sockets[i],{type,sessionId:sessions[i],...fields});
+    const walk=(i,key)=>{f.room.players.get(id(i+1)).motion.position={...map.points.find(p=>p.id===key).position};};
+    const last=(i,type)=>sockets[i].messages.findLast(m=>m.type===type)?.data;
+    const game=()=>last(0,'HUB_STATE').games[0];
+    const play=(i,action,table='cards',round=game()?.id??null,fields={})=>send(i,'HUB_TABLE',{table,action,round,...fields});
+    return {...f,sockets,sessions,send,walk,last,game,play};
+  }
+
+  it('delivers only to nearby active sessions, normalizes text and rejects spoofed identity and old sessions',async()=>{
+    const f=await setup();
+    f.walk(2,'cards');
+    f.send(0,'HUB_SAY',{text:'  Olá\n turma! '});
+    expect(f.last(1,'HUB_SPEECH')).toMatchObject({sender:id(1),text:'Olá turma!',name:'Fixture 1',sessionId:f.sessions[1]});
+    expect(f.last(2,'HUB_SPEECH')).toBeUndefined();
+    expect(JSON.stringify(f.room.snapshot())).not.toContain('Olá');
+    f.send(0,'HUB_SAY',{text:'oi',name:'fake'});
+    f.send(0,'HUB_SAY',{text:'a'.repeat(181)});
+    f.send(0,'HUB_SAY',{text:'oi',sessionId:f.sessions[2]});
+    f.send(0,'HUB_EMOTE',{action:'tea'});
+    expect(f.last(0,'HUB_ERROR').code).toBe('TOO_FAR');
+    f.send(0,'HUB_EMOTE',{action:'wave'});
+    expect(f.last(0,'HUB_ERROR').code).toBe('RATE_LIMITED');
+    expect(f.sockets[1].messages.filter(m=>m.type==='HUB_SPEECH')).toHaveLength(1);
+    f.advance(2000); f.walk(0,'bar'); f.send(0,'HUB_EMOTE',{action:'tea'});
+    expect(f.last(1,'HUB_SPEECH')).toMatchObject({emote:true,text:expect.stringMatching(/chá/)});
+    f.send(1,'HUB_PING',{away:true});f.send(1,'HUB_SAY',{text:'ausente'});
+    expect(f.last(1,'HUB_ERROR').code).toBe('NOT_PRESENT');
+  });
+
+  it('requires proximity, seats and two commitments, deals without replacement and requires mutual replay',async()=>{
+    const f=await setup();
+    f.room.tavern.draw=vi.fn(()=>12);
+    f.play(0,'open'); expect(f.game()).toBeUndefined();
+    for(const i of [0,1,2]) f.walk(i,'cards');
+    f.play(0,'open');const old=f.game().id;
+    f.play(1,'join'); f.play(2,'join');f.play(2,'play');
+    expect(f.game().seats).toEqual([id(1),id(2)]);
+    f.play(0,'play'); f.play(0,'play');
+    expect(f.game().ready).toEqual([id(1)]);
+    expect(f.game().result).toBeNull();expect(f.room.tavern.draw).not.toHaveBeenCalled();
+    f.play(1,'play','cards',old,{winner:id(2)});
+    expect(f.game().result).toBeNull();
+    f.play(1,'play');
+    expect(f.game().result).toEqual({winner:id(1),hands:[[12],[13]]});
+    f.advance(3000);f.play(0,'again');expect(f.game().result).not.toBeNull();
+    f.play(1,'again');expect(f.game().id).not.toBe(old);
+    f.play(0,'play','cards',old); expect(f.game().ready).toEqual([]);
+    f.sockets[1].close();expect(f.game()).toBeUndefined();
+  });
+
+  it('honors ties against the house and releases tables on movement, expiration, absence and revocation',async()=>{
+    const f=await setup();f.room.tavern.draw=()=>5;
+    f.walk(0,'dice');f.play(0,'solo','dice');f.play(0,'play','dice');
+    expect(f.game().result).toEqual({winner:null,hands:[[6,6],[6,6]]});
+    f.walk(0,'bar');f.advance(200);expect(f.game()).toBeUndefined();
+    f.play(0,'solo','__proto__');expect(f.game()).toBeUndefined();
+    f.walk(0,'cards');f.play(0,'open'); f.send(0,'HUB_PING',{away:true});
+    expect(f.game()).toBeUndefined();f.send(0,'HUB_PING',{away:false});f.advance(2000);f.play(0,'open');
+    for(let n=0;n<5;n++){f.send(0,'HUB_PING',{away:false});f.advance(10000);}
+    expect(f.game()).toBeUndefined();
+    f.play(0,'open');expect(f.game()).toBeTruthy();
+    f.characters[0].user_id=id(500);await f.room.validateMembers();
+    expect(f.room.tavern.games.size).toBe(0);
+  });
+});
+
 describe('Authoritative HTML5 room', () => {
   it('joins real owned rows and broadcasts only room character fields, never account/private metadata', async () => {
     const f = fixture(), a = f.attach(), b = f.attach(2);

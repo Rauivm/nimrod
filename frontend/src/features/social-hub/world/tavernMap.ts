@@ -52,7 +52,11 @@ export const tavernMap = {
   tables,
   spawn: { x: 4.7, y: 2.3 },
   // Approach points are on walkable ground, outside the furniture footprints.
+  chatRadius: 4,
+  interactionRadius: 1.35,
   points: [
+    { id: 'dice', label: 'Mesa de dados', target: 'table-2', position: { x: 10.6, y: 3.35 }, kind: 'game' },
+    { id: 'cards', label: 'Mesa de cartas', target: 'table-4', position: { x: 4.3, y: 8 }, kind: 'game' },
     { id: 'bar', label: 'Balcão', target: 'bar-counter', position: { x: 4.3, y: 4.6 }, kind: 'host' },
     { id: 'missions', label: 'Mural de missões', target: 'quest-board', position: { x: 2.7, y: 9 }, kind: 'missions' },
     { id: 'music', label: 'Recanto dos músicos', target: 'musicians-stage', position: { x: 7.5, y: 3 }, kind: 'music' },
