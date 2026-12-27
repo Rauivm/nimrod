@@ -58,7 +58,7 @@ export class RoomAvatars {
       const appearance = resolveAppearance(player.classe), key = JSON.stringify([appearance.preset.id, player.name, player.level]);
       let entry = this.entries.get(player.id);
       if (entry && entry.key !== key) { this.remove(player.id); entry = undefined; }
-      if (entry) { entry.player = player; entry.motion.accept(player, this.time); continue; }
+      if (entry) { entry.player = player; entry.motion.accept(player, this.time); entry.marker?.speak(state,player.id); continue; }
       const asset = this.acquire(appearance);
       const created: Entry = { player, key, active: true, motion: new RoomMotion(player), release: asset.release };
       created.motion.accept(player, this.time); this.entries.set(player.id, created);
@@ -67,7 +67,8 @@ export class RoomAvatars {
         const p = created.player;
         const marker = new ExplorerMarker({ id: p.id, name: p.name, level: p.level, classe: p.classe,
           race: null, foundryActorId: null, portraitImg: null, tokenImg: null, lastSyncedAt: null }, atlas, false);
-        created.marker = marker; marker.update(created.motion, this.time, true);
+        created.marker = marker; marker.speak(this.room.getSnapshot(),p.id);
+        marker.update(created.motion, this.time, true);
         this.environment.world.addChild(marker.root); this.environment.labels.addChild(marker.nameplate);
         this.canvas.dataset.remoteAvatars = String([...this.entries.values()].filter(e => e.marker).length);
         this.wake();

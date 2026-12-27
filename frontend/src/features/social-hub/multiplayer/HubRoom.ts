@@ -1,5 +1,5 @@
 import { tavernMap } from '../world/tavernMap';
-import type { HubTransport, RoomState, RoomAdmission } from './protocol';
+import type { HubTransport, RoomState, RoomAdmission, Table, Speech } from './protocol';
 import { readSnapshot } from './protocol';
 import type { Point } from '../world/isometric';
 
@@ -11,6 +11,12 @@ const messages: Record<string, string> = {
   ROOM_FULL: 'A taverna atingiu o limite de 32 personagens.',
   SERVICE_UNAVAILABLE: 'Não foi possível validar os personagens. Tente reconectar.',
   BLOCKED: 'Não há caminho livre até esse destino.',
+  RATE_LIMITED: 'Espere um instante antes de tentar de novo.',
+  INVALID_MESSAGE: 'Essa ação não está disponível.',
+  NOT_PRESENT: 'Volte ao salão para participar.',
+  TOO_FAR: 'Chegue mais perto para interagir.',
+  NOT_SEATED: 'Você não ocupa um lugar nesta mesa.',
+  ROUND_CHANGED: 'A rodada mudou. Confira os lugares e tente de novo.',
   JOIN_RATE_LIMITED: 'Muitas trocas de personagem em sequência. Aguarde alguns segundos e reconecte à sala.',
 };
 
@@ -28,6 +34,7 @@ export class HubRoom {
   private joinedAt = 0;
   private lastPing = 0;
   private lastState = 0;
+  private feedbackUntil = 0;
   private away = false;
   private direction: Point = { x: 0, y: 0 };
 
@@ -67,6 +74,11 @@ export class HubRoom {
     return !!this.sessionId && this.connected && this.transport.send({ type, sessionId: this.sessionId, ...fields });
   }
   move(target: Point) { this.direction = { x: 0, y: 0 }; return this.state.status === 'joined' && this.send('HUB_MOVE', { target }); }
+  say(text: string) { return this.send('HUB_SAY',{text}); }
+  emote(action: string) { return this.send('HUB_EMOTE',{action}); }
+  table(table: Table, action: 'open'|'solo'|'join'|'play'|'leave'|'again', round: string|null) {
+    return this.send('HUB_TABLE',{table,action,round});
+  }
   input(direction: Point) {
     if (this.state.status !== 'joined') return;
     this.direction = { ...direction };
@@ -88,8 +100,22 @@ export class HubRoom {
     if (!this.active || !this.connected || !message || typeof message !== 'object') return;
     const { type, data } = message as { type?: unknown; data?: Record<string, unknown> };
     if (!data || typeof data !== 'object') return;
+    if (type === 'HUB_SPEECH') {
+      if (this.state.status!=='joined' || data.sessionId!==this.sessionId || typeof data.id!=='string'
+        || typeof data.sender!=='string' || !this.state.players.some(p=>p.id===data.sender)
+        || typeof data.text!=='string' || !data.text || data.text.length>180
+        || typeof data.name!=='string' || data.name.length>150 || typeof data.emote!=='boolean') return;
+      const line: Speech={id:data.id,sender:data.sender,name:data.name,text:data.text,emote:data.emote,expires:this.now()+8000};
+      this.publish({...this.state, lines:[...(this.state.lines??[]).slice(-39),line], feedback:undefined});
+      return;
+    }
     if (type === 'HUB_ERROR') {
       if (!(data.requestId && data.requestId === this.requestId) && !(data.sessionId && data.sessionId === this.sessionId)) return;
+      if (['TOO_FAR','ROUND_CHANGED','NOT_SEATED','NOT_PRESENT','RATE_LIMITED','INVALID_MESSAGE'].includes(String(data.code))
+          && this.state.status==='joined') {
+        this.feedbackUntil=this.now()+5000;
+        this.publish({...this.state, feedback:messages[String(data.code)]}); return;
+      }
       if (data.code === 'BLOCKED' || data.code === 'RATE_LIMITED' || data.code === 'INVALID_MESSAGE') {
         this.publish({ ...this.state, error: messages[String(data.code)] ?? 'A solicitação foi recusada pelo servidor.' }); return;
       }
@@ -106,7 +132,14 @@ export class HubRoom {
     } else if (this.state.status !== 'joined' || snapshot.revision <= this.revision) return;
     if (!snapshot.players.some(player => player.id === this.characterId)) { this.fail('Sua presença foi encerrada. Reconecte para continuar.'); return; }
     this.revision = snapshot.revision; this.lastState = this.now();
-    this.publish({ status: 'joined', players: snapshot.players, selfId: this.characterId, error: null });
+    const seated = (g: {seats:string[]})=>g.seats.includes(this.characterId);
+    let feedback=this.feedbackUntil>this.lastState?this.state.feedback:undefined;
+    if (this.state.games?.some(seated) && !snapshot.games.some(seated)) {
+      feedback='A mesa foi liberada. Você pode começar outra rodada.';
+      this.feedbackUntil=this.lastState+4000;
+    } else if (!this.state.games?.some(seated) && snapshot.games.some(seated)) feedback=undefined;
+    this.publish({ status: 'joined', players: snapshot.players, selfId: this.characterId, error: null,
+      games:snapshot.games, lines:this.state.lines, feedback });
   };
   stop() {
     if (!this.active) return;

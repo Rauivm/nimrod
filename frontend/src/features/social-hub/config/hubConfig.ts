@@ -2,8 +2,8 @@
 export const hubConfig = Object.freeze({
   identity: Object.freeze({
     name: 'Taverna Nimrod',
-    description: 'Um novo espaço de encontro para a comunidade, dentro da sua conta Nimrod.',
-    stage: 'Experimental · Sprint 7',
+    description: 'Encontre a turma, puxe uma cadeira e desafie alguém para uma partida.',
+    stage: 'Salão da comunidade',
   }),
   routes: Object.freeze({
     html5: '/lobby/html5',

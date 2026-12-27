@@ -24,7 +24,7 @@ export class TavernExplorer {
   private confirmed = false;
   private readonly marker: ExplorerMarker;
   private readonly keys = new Set<string>();
-  private pending: InteractionId | null = null;
+  private pending: {id:InteractionId; target:Point} | null = null;
   private gesture: { id: number; start: Point; last: Point; dragged: boolean } | null = null;
 
   constructor(
@@ -70,11 +70,23 @@ export class TavernExplorer {
     if (!point) return;
     this.suspend();
     this.events.onInteraction(null);
-    if (this.room.getSnapshot().status !== 'joined' || !this.navigation.findPath(this.movement.position, point.position) || !this.room.move(point.position)) {
+    const state=this.room.getSnapshot();
+    let target:Point=point.position;
+    if (point.kind==='game') {
+      const sign=state.players.findIndex(p=>p.id===state.selfId)%2===0?-1:1;
+      for(const dx of [sign*1.15,-sign*1.15]) {
+        const seat={x:point.position.x+dx,y:point.position.y};
+        if (this.navigation.isWalkable(seat) && !state.players.some(p=>p.id!==state.selfId &&
+            Math.hypot(p.position.x-seat.x,p.position.y-seat.y)<0.8)) {
+          target=seat; break;
+        }
+      }
+    }
+    if (state.status !== 'joined' || !this.navigation.findPath(this.movement.position, target) || !this.room.move(target)) {
       this.events.onNotice('Não há caminho livre até este objeto.'); return;
     }
-    this.pending = id;
-    this.marker.target(point.position);
+    this.pending = {id,target};
+    this.marker.target(target);
     this.events.onNotice(`Caminhando até ${point.label}.`);
     this.wake();
   }
@@ -89,10 +101,10 @@ export class TavernExplorer {
     canvas.dataset.walking = String(this.movement.moving);
     canvas.dataset.avatarFacing = this.marker.pose.facing;
     canvas.dataset.avatarFrame = String(this.marker.pose.frame);
-    if (this.pending && this.distance(map.points.find(point => point.id === this.pending)!.position) < 0.035 && !this.movement.moving && !this.keys.size) {
+    if (this.pending && this.distance(this.pending.target) < 0.035 && !this.movement.moving && !this.keys.size) {
       this.marker.target(null);
       if (this.pending) {
-        const id = this.pending; this.pending = null;
+        const {id} = this.pending; this.pending = null;
         this.events.onNotice('Você chegou ao ponto de interação.');
         this.events.onInteraction(id);
       }
@@ -115,6 +127,8 @@ export class TavernExplorer {
     if (self) { this.movement.accept(self, this.time, !this.confirmed); this.confirmed = true; }
     else this.confirmed = false;
     if (state.status !== 'joined' || state.error) { this.keys.clear(); this.pending = null; this.marker.target(null); }
+    this.marker.speak(state,this.room.characterId);
+    if (state.status!=='joined') this.events.onInteraction(null);
     this.app.canvas.dataset.roomStatus = state.status;
     this.wake();
   };
@@ -182,7 +196,7 @@ export class TavernExplorer {
     } else if ((event.code === 'KeyE' || event.code === 'Enter') && !event.repeat) {
       event.preventDefault();
       const nearest = [...map.points].sort((a, b) => this.distance(a.position) - this.distance(b.position))[0];
-      if (this.distance(nearest.position) <= 0.9) this.approach(nearest.id);
+      if (this.distance(nearest.position) <= (nearest.kind==='game'?map.interactionRadius:0.9)) this.approach(nearest.id);
       else this.events.onNotice('Aproxime-se de uma área ou escolha um dos botões abaixo do mapa.');
     }
   };

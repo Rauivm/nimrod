@@ -63,6 +63,8 @@ export class TavernEnvironment {
     // Physical area signs, not simulated NPCs or mission records.
     const signs = [
       { target: 'bar-counter', text: 'Balcão', lift: 195 },
+      { target: 'table-2', text: 'Dados', lift: 70 },
+      { target: 'table-4', text: 'Cartas', lift: 70 },
       { target: 'quest-board', text: 'Mural de missões', lift: 184 },
       { target: 'musicians-stage', text: 'Músicos', lift: 180 },
       { target: 'tavern-entrance', text: 'Foundry VTT', lift: 153 },

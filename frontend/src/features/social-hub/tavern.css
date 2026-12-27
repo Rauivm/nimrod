@@ -1,0 +1,59 @@
+.tap-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; align-items:stretch; }
+.tap-panel { display:flex; flex-direction:column; min-width:0; color:#f8edd9; background:#1d2425; border:1px solid #796043; border-radius:14px; overflow:hidden; box-shadow:0 8px 24px #130c0614; }
+.tap-panel section { padding:16px; min-width:0; scroll-margin-top:90px; }
+.tap-layout .social-hub-viewport,.social-hub-interaction { scroll-margin-top:90px; }
+.tap-panel header,.tap-decision { display:flex; gap:8px; align-items:center; justify-content:space-between; }
+.tap-panel h3 { display:flex; align-items:center; gap:8px; color:#ffdf9f; font:600 18px/1.25 var(--font-display); margin:0; }
+.tap-panel p,.tap-panel small { color:#d2c9b9; margin:8px 0 0; font-size:13px; line-height:1.5; overflow-wrap:anywhere; }
+.tap-panel small { display:block; font-size:12px; }
+.tap-panel button,.tap-actions button { background:#353734; color:#fff0d8; min-height:44px; min-width:44px; padding:7px; border-radius:8px; border:1px solid #77644a; font:500 14px/1.3 var(--font-body, sans-serif); cursor:pointer; }
+.tap-panel button:hover:not(:disabled),.tap-actions button:hover:not(:disabled) { background:#524431; color:white; border-color:#f7c67e; }
+.tap-panel :focus-visible,.tap-actions button:focus-visible { outline:3px solid #65d8ca; outline-offset:2px; }
+.tap-panel button:disabled { opacity:.68; cursor:default; }
+.tap-panel button.tap-main { color:#271d10; background:#f1c787; font-weight:700; }
+.tap-panel button.tap-main:hover:not(:disabled) { color:#211b13; background:#ffe1a1; }
+.tap-board,.tap-game { background:radial-gradient(ellipse at 80% 0%,#50372180,transparent 80%),#28241f; border-bottom:1px solid #735938; }
+.tap-board button { display:grid; width:100%; grid-template-columns:auto minmax(0,1fr) auto; gap:12px; align-items:center; margin-top:12px; padding:10px 12px; text-align:left; background:#352f27; }
+.tap-board button svg,.tap-game h3 svg { color:#eabe79; }
+.tap-board button small { margin:2px 0 0; color:#a1dccf; }
+.tap-panel .tap-warning { padding:6px 16px; color:#ffc29a; }
+.tap-chat { display:flex; flex-direction:column; flex:1; gap:10px; }
+.tap-chat header { flex-wrap:wrap; }
+.tap-chat header small { color:#97dcca; margin:0; }
+.tap-log { min-height:94px; max-height:195px; overflow-y:auto; flex:1 1 105px; scrollbar-color:#90744b #161c1e; border-block:1px solid #ffffff24; padding:4px 4px 8px; }
+.tap-log p { font-size:14px; color:#f0e9dd; white-space:pre-wrap; }
+.tap-log b { color:#9bddce; }
+.tap-log .tap-emote { color:#ffd79d; font-style:italic; }
+.tap-chat form { display:flex; gap:6px; }
+.tap-chat input { flex:1; width:0; min-width:0; background:#121a1b; color:#fff; border:1px solid #7f8782; border-radius:8px; padding:8px; font-size:14px; }
+.tap-chat input::placeholder { color:#b6c2bd; }
+.tap-emotes { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
+.tap-emotes button,.tap-chat form button,.tap-game header button { display:grid; place-items:center; }
+.tap-emotes button { gap:4px; font-size:11px; padding:6px 1px; border-color:#506561; background:#22312f; color:#c6eee5; }
+.tap-actions { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
+.tap-actions button { flex:1 1 auto; padding-inline:12px; }
+.tap-felt { display:grid; grid-template-columns:1fr 1fr; margin:12px 0; padding:13px 0; border:1px solid #957548; background:radial-gradient(ellipse,#295e4c,#123832); border-radius:18px; box-shadow:inset 0 0 0 4px #102b25; }
+.tap-felt > div { display:grid; align-content:center; justify-items:center; min-width:0; gap:6px; padding:0 5px; }
+.tap-felt > div + div { border-left:1px solid #ebd4a255; }
+.tap-felt strong { max-width:100%; font-size:13px; color:#fff3d8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tap-felt span { min-height:46px; font-size:20px; display:flex; align-items:center; gap:4px; }
+.tap-felt .tap-card { background:#fff7e4; color:#1b2533; border-radius:5px; box-shadow:0 3px 5px #05131288; font:bold 21px Georgia,serif; padding:5px 9px; }
+.tap-card.red { color:#94211d; }
+.tap-dice span { font-size:28px; }
+.tap-dice b { font-size:17px; color:#ffdb9f; }
+.tap-decision { font-size:14px; color:#ffdf9f; overflow-wrap:anywhere; }
+.tap-decision span { font-variant-numeric:tabular-nums; color:#d2c9b9; }
+@media(min-width:1100px) {
+  .tap-layout.is-live { grid-template-columns:minmax(0,1fr) 334px; }
+  .tap-layout.is-live .social-hub-viewport { height:auto; min-height:clamp(540px,65dvh,720px); }
+}
+@media(max-width:1099px) {
+  .tap-chat input { font-size:16px; }
+  .tap-layout.is-live .social-hub-viewport { height:clamp(318px,45dvh,520px); }
+  .tap-panel section { padding:13px; }
+}
+@media(max-width:420px) {
+  .tap-panel section { padding:10px; }
+  .tap-emotes { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .tap-emotes button { display:flex; align-items:center; justify-content:center; gap:6px; }
+}

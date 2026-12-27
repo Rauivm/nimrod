@@ -8,6 +8,8 @@ import type { HubTransport, RoomAdmission } from '../multiplayer/protocol';
 import { useHubRoom } from '../multiplayer/useHubRoom';
 import { HubPresence } from './HubPresence';
 import { useEffect } from 'react';
+import { TavernPanel } from './TavernPanel';
+import '../tavern.css';
 
 export function HubViewport({ foundryAction, character, transport, connected, admission }: { foundryAction: ReactNode; character: HubCharacter; transport: HubTransport; connected: boolean; admission: RoomAdmission }) {
   const { room, state } = useHubRoom(character.id, transport, connected, admission);
@@ -19,6 +21,7 @@ export function HubViewport({ foundryAction, character, transport, connected, ad
   return (
     <>
     <HubPresence state={state} connected={connected} retry={room.retry} />
+    <div className={'tap-layout'+(status==='ready' && state.status==='joined'?' is-live':'')}>
     <section className="social-hub-viewport" aria-label="Mapa isométrico da taverna" aria-describedby="tavern-map-description" aria-busy={status === 'loading'}>
       <div ref={mountRef} className="social-hub-canvas" />
       {status === 'ready' ? <>
@@ -42,11 +45,15 @@ export function HubViewport({ foundryAction, character, transport, connected, ad
         </>}
       </div>}
     </section>
+    {status==='ready' && <TavernPanel room={room} state={state} approach={approach} close={closeInteraction}
+      table={interaction==='dice'||interaction==='cards'?interaction:null}/>}
+    </div>
     <p id="tavern-map-description" className="sr-only">Salão medieval isométrico com móveis sólidos, balcão à esquerda, cinco mesas com cadeiras, lareira e palco ao fundo, mural junto à parede e portal do Foundry entre o balcão e o palco. Seu personagem é representado por um sprite de preset visual, com nome e nível reais; equipamentos do preset são apenas ilustrativos.</p>
     <p id="tavern-controls" className="social-hub-controls">Clique ou toque no piso para caminhar; nos objetos para se aproximar. Com o mapa em foco: WASD ou setas, E ou Enter para interagir, Esc para parar. Amplie e arraste para mover a câmera.</p>
     <ul className="social-hub-areas" aria-label="Áreas do mapa">{tavernMap.points.map(point => <li key={point.id}><button type="button" disabled={status !== 'ready' || state.status !== 'joined'} onClick={() => approach(point.id)}>Ir até {point.label}</button></li>)}</ul>
     <p className="social-hub-notice" role="status" aria-live="polite">{status === 'ready' ? notice : ''}</p>
-    {status === 'ready' && interaction && <HubInteraction id={interaction} onClose={closeInteraction} foundryAction={foundryAction} />}
+    {status === 'ready' && state.status==='joined' && interaction && interaction!=='dice' && interaction!=='cards' &&
+      <HubInteraction id={interaction} onClose={closeInteraction} foundryAction={foundryAction} room={room} approach={approach} />}
     </>
   );
 }

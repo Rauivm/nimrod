@@ -152,9 +152,13 @@ export class SocialHubRoom {
     const candidates = [];
     for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) candidates.push({ x: map.spawn.x + dx * 0.5, y: map.spawn.y + dy * 0.5 });
     candidates.sort((a,b) => Math.hypot(a.x-map.spawn.x,a.y-map.spawn.y)-Math.hypot(b.x-map.spawn.x,b.y-map.spawn.y) || b.y-a.y);
-    return candidates.find(point => this.navigation.isWalkable(point)
-      && [...this.players.values()].every(p => Math.hypot(p.motion.position.x-point.x,p.motion.position.y-point.y)>=0.45)
-      && this.navigation.findPath(map.spawn,point)) ?? map.spawn;
+    // Prefer horizontal separation in the isometric projection, then fill gaps in a busy room.
+    const free = (gap, width) => candidates.find(point => this.navigation.isWalkable(point)
+      && [...this.players.values()].every(({motion:{position}}) => {
+        const dx=position.x-point.x, dy=position.y-point.y;
+        return Math.hypot(dx,dy)>=gap && Math.abs(dx-dy)>=width;
+      }) && this.navigation.findPath(map.spawn,point));
+    return free(1.75,1.8) ?? free(1.75,0) ?? free(0.45,0) ?? map.spawn;
   }
 
   snapshot() { return { version: 1, mapId: map.id, mapVersion: map.version, revision: this.revision,

@@ -32,7 +32,7 @@ export function SocialHub({ account, loadCharacters, observeCharacters, connecte
         <Link className="ui-button ui-button-ghost" to={hubConfig.routes.missions}><Scroll size={16} aria-hidden="true" />Quadro de missões</Link>
       </nav>
       {account ? <HubCharacters account={account} load={loadCharacters} observe={observeCharacters} connected={connected} transport={transport} foundryAction={foundryAction} /> : <div className="social-hub-auth" role="status">Entre na sua conta Nimrod para acessar a prévia. A mesma sessão vale para todas as experiências.</div>}
-      <p className="social-hub-scope">Salão compartilhado com presença e movimentação validadas pelo servidor. Os presets visuais não alteram o inventário real. Chat e interações sociais serão desenvolvidos na Sprint 8. O Source of Mana continua acessível.</p>
+      <p className="social-hub-scope">As conversas duram só durante a visita. As partidas são gratuitas e não alteram a ficha, o inventário ou a Arena.</p>
     </section>
   );
 }
