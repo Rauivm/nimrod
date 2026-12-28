@@ -1,3 +1,8 @@
+.tap-animation { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-bottom:14px; }
+.tap-animation label { font-weight:600; color:var(--text); }
+.tap-animation select { width:auto; min-height:44px; padding:8px 12px; color:var(--text); background:var(--bg); border:1px solid var(--border-bright); border-radius:var(--radius); }
+.tap-animation small { flex:1 1 260px; color:var(--text-muted); line-height:1.5; }
+@media(max-width:480px) { .tap-animation select { width:100%; font-size:16px; } }
 .tap-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; align-items:stretch; }
 .tap-panel { display:flex; flex-direction:column; min-width:0; color:#f8edd9; background:#1d2425; border:1px solid #796043; border-radius:14px; overflow:hidden; box-shadow:0 8px 24px #130c0614; }
 .tap-panel section { padding:16px; min-width:0; scroll-margin-top:90px; }

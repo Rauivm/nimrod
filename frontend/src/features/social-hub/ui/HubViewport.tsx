@@ -13,7 +13,8 @@ import '../tavern.css';
 
 export function HubViewport({ foundryAction, character, transport, connected, admission }: { foundryAction: ReactNode; character: HubCharacter; transport: HubTransport; connected: boolean; admission: RoomAdmission }) {
   const { room, state } = useHubRoom(character.id, transport, connected, admission);
-  const { mountRef, status, retry, zoom, zoomIn, zoomOut, resetView, interaction, notice, approach, closeInteraction } = useHubScene(character, room);
+  const { mountRef, status, retry, zoom, zoomIn, zoomOut, resetView, interaction, notice, approach, closeInteraction,
+    animation, changeAnimation } = useHubScene(character, room);
   useEffect(() => {
     if (status === 'error') room.stop();
     else { room.start(); room.setConnected(connected); }
@@ -21,6 +22,15 @@ export function HubViewport({ foundryAction, character, transport, connected, ad
   return (
     <>
     <HubPresence state={state} connected={connected} retry={room.retry} />
+    <div className="tap-animation">
+      <label htmlFor="tap-animation">Animação dos personagens</label>
+      <select id="tap-animation" aria-describedby="tap-animation-help" value={animation} onChange={e => changeAnimation(e.target.value)}>
+        <option value="auto">Automática</option>
+        <option value="on">Ativada</option>
+        <option value="off">Desativada</option>
+      </select>
+      <small id="tap-animation-help">A opção automática segue a preferência de movimento do dispositivo.</small>
+    </div>
     <div className={'tap-layout'+(status==='ready' && state.status==='joined'?' is-live':'')}>
     <section className="social-hub-viewport" aria-label="Mapa isométrico da taverna" aria-describedby="tavern-map-description" aria-busy={status === 'loading'}>
       <div ref={mountRef} className="social-hub-canvas" />

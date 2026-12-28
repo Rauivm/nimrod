@@ -4,16 +4,36 @@ import type { HubSceneHandle, SceneStatus } from './mountHubScene';
 import type { InteractionId } from '../world/tavernMap';
 import type { HubCharacter } from '../characters/hubCharacters';
 import type { HubRoom } from '../multiplayer/HubRoom';
+import type { AvatarAnimation } from '../appearance/avatarAnimation';
+
+const animationKey = 'nimrod.tavern.avatarAnimation';
+function readAnimation(): AvatarAnimation {
+  try {
+    const value = localStorage.getItem(animationKey);
+    return value === 'on' || value === 'off' ? value : 'auto';
+  } catch { return 'auto'; }
+}
 
 export function useHubScene(character: HubCharacter, room: HubRoom) {
   const mountRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<SceneStatus>('loading');
   const [attempt, setAttempt] = useState(0);
   const [zoom, setZoom] = useState(1);
+  const [animation, setAnimation] = useState(readAnimation);
   const [interaction, setInteraction] = useState<InteractionId | null>(null);
   const [notice, setNotice] = useState('Personagem selecionado. Aguarde a confirmação da sala para escolher um ponto do piso ou uma área.');
   const zoomRef = useRef(zoom);
   const sceneRef = useRef<HubSceneHandle | null>(null);
+  const animationRef = useRef(animation);
+
+  function changeAnimation(value: string) {
+    if (value !== 'auto' && value !== 'on' && value !== 'off') return;
+    animationRef.current = value;
+    setAnimation(value);
+    sceneRef.current?.setAvatarAnimation?.(value);
+    try { localStorage.setItem(animationKey, value); }
+    catch { /* Private browsing can restrict storage. Keep the current choice in memory. */ }
+  }
 
   useEffect(() => {
     zoomRef.current = zoom;
@@ -32,6 +52,7 @@ export function useHubScene(character: HubCharacter, room: HubRoom) {
       }, character, room);
       if (active) {
         sceneRef.current = scene;
+        scene.setAvatarAnimation(animationRef.current);
         scene.setZoom(zoomRef.current);
       }
       return scene;
@@ -49,7 +70,7 @@ export function useHubScene(character: HubCharacter, room: HubRoom) {
   }, [attempt, character, room]);
 
   return {
-    mountRef, status, zoom, interaction, notice,
+    mountRef, status, zoom, interaction, notice, animation, changeAnimation,
     approach: (id: InteractionId) => {
       sceneRef.current?.canvas.focus({ preventScroll: true });
       sceneRef.current?.approach?.(id);

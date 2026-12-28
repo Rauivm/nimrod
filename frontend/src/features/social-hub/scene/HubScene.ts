@@ -16,6 +16,7 @@ import { resolveAppearance } from '../appearance/resolveAppearance';
 import type { AvatarAppearance } from '../appearance/resolveAppearance';
 import type { HubRoom } from '../multiplayer/HubRoom';
 import { RoomAvatars } from './RoomAvatars';
+import type { AvatarAnimation } from '../appearance/avatarAnimation';
 
 /** Scene ownership boundary; all avatar destinations come from the room server. */
 export class HubScene implements HubSceneHandle {
@@ -26,6 +27,7 @@ export class HubScene implements HubSceneHandle {
   private readonly explorer: TavernExplorer;
   private readonly remotes: RoomAvatars;
   private readonly motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  private avatarAnimation: AvatarAnimation = 'auto';
 
   private constructor(private readonly app: Application, private readonly atlas: TavernAtlas, private readonly avatarAtlas: AvatarAtlas, private readonly environment: TavernEnvironment, events: HubSceneEvents, character: HubCharacter, appearance: AvatarAppearance, room: HubRoom) {
     this.camera = new TavernCamera(app, environment.root, environment.bounds);
@@ -52,8 +54,9 @@ export class HubScene implements HubSceneHandle {
     this.app.canvas.dataset.motion = this.motion.matches ? 'reduced' : 'full';
     this.time += Math.min(ticker.deltaMS, 100) / 1000;
     this.environment.update(this.motion.matches ? 0 : this.time);
-    this.explorer.update(ticker.deltaMS / 1000, this.time, this.motion.matches);
-    this.remotes.update(ticker.deltaMS / 1000, this.time, this.motion.matches);
+    const staticAvatars = this.avatarAnimation === 'auto' ? this.motion.matches : this.avatarAnimation === 'off';
+    this.explorer.update(ticker.deltaMS / 1000, this.time, staticAvatars);
+    this.remotes.update(ticker.deltaMS / 1000, this.time, staticAvatars);
     if (this.motion.matches && !this.explorer.active && !this.remotes.active) { this.app.render(); this.app.stop(); }
   };
 
@@ -124,6 +127,11 @@ export class HubScene implements HubSceneHandle {
     if (this.destroyed) return;
     this.camera.setZoom(zoom);
     this.app.render();
+  }
+
+  setAvatarAnimation(value: AvatarAnimation) {
+    this.avatarAnimation = value;
+    this.updateMotion();
   }
 
   approach(id: InteractionId) { if (!this.destroyed) this.explorer.approach(id); }

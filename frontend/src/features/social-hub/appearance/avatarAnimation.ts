@@ -1,6 +1,7 @@
 import type { Point } from '../world/isometric';
 
 export type AvatarFacing = 'se' | 'sw' | 'ne' | 'nw';
+export type AvatarAnimation = 'auto' | 'on' | 'off';
 export type AvatarView = 'front' | 'back';
 export interface AvatarPose { facing: AvatarFacing; view: AvatarView; mirrored: boolean; frame: 0 | 1 | 2 }
 

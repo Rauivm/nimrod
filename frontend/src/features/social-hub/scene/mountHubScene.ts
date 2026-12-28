@@ -1,9 +1,11 @@
 import type { InteractionId } from '../world/tavernMap';
+import type { AvatarAnimation } from '../appearance/avatarAnimation';
 
 export interface HubSceneHandle {
   readonly canvas: HTMLCanvasElement;
   resize(width: number, height: number): void;
   setZoom?(zoom: number): void;
+  setAvatarAnimation?(value: AvatarAnimation): void;
   approach?(id: InteractionId): void;
   stopExploring?(): void;
   destroy(): void;
