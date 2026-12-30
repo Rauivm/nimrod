@@ -53,6 +53,8 @@ jobs:
           bash -n scripts/nimrod-auto-deploy.sh
           bash -n scripts/install-nimrod-auto-deploy.sh
           python3 scripts/test-nimrod-auto-deploy.py
+          python3 scripts/test-nimrod-sync-module-update.py
+          bash -n scripts/install-nimrod-sync-module-update.sh
       - name: Frontend tests and contract inventory
         working-directory: frontend
         run: |
