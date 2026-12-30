@@ -20,13 +20,13 @@ TimeoutStartSec=infinity
 UNIT
 cat > "$HOME/.config/systemd/user/nimrod-auto-deploy.timer" <<'UNIT'
 [Unit]
-Description=Check for verified Nimrod GitHub releases
+Description=Deploy verified Nimrod release at 04:00 Brasilia
 
 [Timer]
-OnBootSec=3min
-OnUnitInactiveSec=5min
-Persistent=true
-RandomizedDelaySec=20s
+OnCalendar=*-*-* 04:00:00 America/Sao_Paulo
+AccuracySec=1s
+Persistent=false
+RandomizedDelaySec=0
 
 [Install]
 WantedBy=timers.target

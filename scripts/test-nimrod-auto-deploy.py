@@ -78,6 +78,9 @@ class PullDeploy(unittest.TestCase):
    bin=root/"bin";bin.mkdir(); log=root/"docker.log"; state=root/"deployment";mockstate=root/"mockstate"
    for name,code in (("curl",MOCK_CURL),("docker",MOCK_DOCKER)):
     p=bin/name;p.write_text("#!/usr/bin/env python3\n"+code);p.chmod(0o755)
+   clock=bin/"date";clock.write_text('''#!/bin/sh
+if [ "$1" = +%H ]; then printf '%s\\n' "${MOCK_HOUR:-04}"; else exec /usr/bin/date "$@"; fi
+''');clock.chmod(0o755)
    # Fail if the fixture accidentally reaches real network/Docker; both are shadowed.
    df=bin/"df";df.write_text("#!/bin/sh\nprintf 'Filesystem 1024-blocks Used Available Capacity Mounted\\nfixture 100000000 1000 90000000 1%% /\\n'\n");df.chmod(0o755)
    env=os.environ.copy()
@@ -90,6 +93,11 @@ class PullDeploy(unittest.TestCase):
  def test_preflight_does_not_change_containers(self):
   code,out,log,mode,success,failed=self.run_case(args=["--check"])
   self.assertEqual(code,0,out);self.assertIn("Preflight OK",out);self.assertNotIn(" up ",log);self.assertEqual(mode,"old")
+ def test_outside_brasilia_window(self):
+  for hour in ("18","23","00","03","05","12"):
+   with self.subTest(hour=hour):
+    code,out,log,mode,success,failed=self.run_case(MOCK_HOUR=hour)
+    self.assertEqual(code,0,out);self.assertIn("Outside the 04:00",out);self.assertEqual(log,"");self.assertEqual(mode,"old")
  def test_active_game_defers(self):
   code,out,log,mode,success,failed=self.run_case(MOCK_ACTIVE="1")
   self.assertEqual(code,0,out);self.assertIn("postponed",out);self.assertNotIn(" up ",log)

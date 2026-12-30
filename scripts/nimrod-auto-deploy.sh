@@ -23,6 +23,14 @@ exec 9>"$STATE/deploy.lock"
 flock -n 9 || { echo 'Another deployment is running; skipping.'; exit 0; }
 dc() { docker compose --project-directory "$ROOT" --env-file "$ROOT/.env" -f "$BASE" "$@"; }
 log() { printf '%s %s\n' "$(date -Is)" "$*"; }
+within_deploy_window() {
+  # Brasília local time; never catch up after a missed 04:00 window.
+  [[ "$(TZ=America/Sao_Paulo date +%H)" == 04 ]]
+}
+if [[ "$CHECK" == 0 ]] && ! within_deploy_window; then
+  log 'Outside the 04:00 Brasília deployment window; no changes made.'
+  exit 0
+fi
 api() { curl --silent --show-error --fail --retry 2 --connect-timeout 15 --max-time 60 --proto '=https' "https://api.github.com/repos/$REPO/$1"; }
 head_sha() { api "git/ref/heads/$BRANCH" | python3 -c 'import json,sys,re; s=json.load(sys.stdin)["object"]["sha"]; assert re.fullmatch("[0-9a-f]{40}",s); print(s)'; }
 sql() { dc exec -T db sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "$1"' _ "$1"; }
@@ -133,6 +141,7 @@ dc exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$atte
 dc exec -T db pg_restore -l < "$attempt/database-before.dump" > "$attempt/database-before.contents"
 [[ -s "$attempt/database-before.contents" ]] || exit 1
 if ! check_no_game; then rm -f -- "$attempt/nimrod-images.tar.gz"; exit 0; fi
+if ! within_deploy_window; then log '04:00 window ended before restart; deferred.'; rm -f -- "$attempt/nimrod-images.tar.gz"; exit 0; fi
 
 verify() {
   local expected_backend="$1" expected_frontend="$2" actual_backend actual_frontend
@@ -179,6 +188,7 @@ on_exit() {
 trap on_exit EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+if ! within_deploy_window; then log '04:00 window ended; deferred.'; exit 0; fi
 started=1
 dcr "$attempt/compose.release.yml" up -d --no-build --no-deps --force-recreate backend frontend
 verify "${manifest[1]}" "${manifest[2]}"
