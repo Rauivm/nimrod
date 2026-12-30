@@ -29,6 +29,22 @@ describe('Foundry PO delivery',()=> {
     expect(f.actor.update).toHaveBeenCalledTimes(1);expect(f.actor.system.currency.gp).toBe(4);
     expect(f.request.mock.calls.filter(([,data])=>data.result==='rejected')).toHaveLength(0);
   });
+  it('preserves a written receipt when authorization expires before acknowledgement',async()=>{
+    const f=fixture();
+    f.request.mockImplementation(async path=>{
+      if(path.endsWith('/prepare'))return {...operation,beforeGp:5,afterGp:4};
+      throw Object.assign(new Error('Expired token'),{status:401});
+    });
+    await expect(applyCurrencyOperation(operation,f)).rejects.toMatchObject({status:401});
+    expect(f.actor.update).toHaveBeenCalledTimes(1);
+    expect(f.actor.system.currency.gp).toBe(4);
+    // After re-association the same claim is reconciled from the existing receipt.
+    f.request.mockResolvedValue({status:'applied'});
+    await applyCurrencyOperation(operation,f);
+    expect(f.actor.update).toHaveBeenCalledTimes(1);
+    expect(f.actor.system.currency.gp).toBe(4);
+    expect(f.request.mock.lastCall[1]).toMatchObject({result:'applied',marker:{id:operation.id}});
+  });
   it('recovers a document write with a lost response by reading the persisted receipt',async()=> {
     const f=fixture(),update=f.actor.update.getMockImplementation();
     f.actor.update.mockImplementation(async data=> {await update(data);throw new Error('write response lost');});

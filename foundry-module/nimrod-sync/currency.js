@@ -52,44 +52,79 @@ export async function applyCurrencyOperation(operation,{actor,request,clientId,c
 
 export function startCurrencyWorker({collect=()=>{},onStatus=()=>{}}={}) {
   const clientId=crypto.randomUUID();
-  let running=false,lastError='';
+  let running=false,lastError='',rejected=null,inactive=false;
+  let current=null,retryAt=0,failures=0;
+  const same=(a,b)=>Boolean(a&&b&&a.token===b.token&&a.worldId===b.worldId
+    && a.foundryUserId===b.foundryUserId&&a.base===b.base);
+  const credential=()=>{
+    const link=currencyIdentity();
+    if(!link?.token)return null;
+    const base=String(game.settings.get('nimrod-sync','bridgeUrl') || '').replace(/\/$/,'');
+    return {...link,base};
+  };
   const canWrite=()=>game.user?.isGM && game.user.active && game.socket?.connected!==false
     && (game.users.activeGM?.id ?? game.users.filter(u=>u.isGM && u.active).sort((a,b)=>a.id.localeCompare(b.id))[0]?.id)===game.user.id;
   const tick=async()=> {
-    const link=currencyIdentity();
-    if(running)return;
-    if(!link?.token){onStatus({state:'unlinked',message:'Mestre não associado.'});return;}
+    if(running||inactive)return;
+    const link=credential();
+    if(!link){current=null;rejected=null;retryAt=0;failures=0;onStatus({state:'unlinked',message:'Mestre não associado.'});return;}
+    if(!same(current,link)){
+      current=link;rejected=null;retryAt=0;failures=0;lastError='';
+    }
+    // A 401/403 is not a transient failure. Do not keep submitting the
+    // same rejected credential; leave all balances and receipts untouched.
+    // A fresh association (new token) resumes polling without reloading Foundry.
+    if(same(rejected,link))return;
     if(!canWrite()){
       const disconnected=!game.user?.active || game.socket?.connected===false;
       onStatus({state:disconnected?'disconnected':'waiting',message:disconnected?'Foundry desconectado.':'Aguardando o mestre ativo para confirmar a moeda.'});return;
     }
-    const base=String(game.settings.get('nimrod-sync','bridgeUrl') || '').replace(/\/$/,'');
-    if(!base){onStatus({state:'error',message:'Configure a Bridge URL no Nimrod Sync.'});return;}
+    if(!link.base){onStatus({state:'error',message:'Configure a Bridge URL no Nimrod Sync.'});return;}
+    if(Date.now()<retryAt)return;
     running=true;
+    const canContinue=()=>!inactive && canWrite() && same(credential(),link);
     const request=async(path,body)=> {
-      const response=await fetch(`${base}/arena/currency${path}`,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${link.token}`},body:JSON.stringify(body),signal:AbortSignal.timeout(20_000)});
-      const data=await response.json();
-      if(!response.ok) throw Object.assign(new Error(data.error || `HTTP ${response.status}`),{status:response.status});
+      const response=await fetch(`${link.base}/arena/currency${path}`,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${link.token}`},body:JSON.stringify(body),signal:AbortSignal.timeout(20_000)});
+      const data=await response.json().catch(()=>null);
+      if(!response.ok)throw Object.assign(new Error(data?.error || `HTTP ${response.status}`),{status:response.status});
+      if(!data||typeof data!=='object')throw new Error('Resposta inválida da ponte Foundry.');
       return data;
     };
     try {
-      for(let i=0;i<10 && canWrite();i++) {
+      for(let i=0;i<10 && canContinue();i++) {
         const {operation}=await request('/claim',{clientId});
-        if(!operation) break;
-        if(operation.worldId!==game.world.id) throw new Error('Operação destinada a outro mundo.');
+        if(!operation||!canContinue())break;
+        if(operation.worldId!==game.world.id)throw new Error('Operação destinada a outro mundo.');
         const actor=game.actors.get(operation.actorId);
-        await applyCurrencyOperation(operation,{actor,request,clientId,canWrite});
-        if(actor) collect(actor);
+        await applyCurrencyOperation(operation,{actor,request,clientId,canWrite:canContinue});
+        if(actor)collect(actor);
       }
-      lastError='';
-      onStatus({state:'connected',message:'Conectado. Cobranças, prêmios e estornos são confirmados neste mundo.'});
+      if(canContinue()){
+        lastError='';failures=0;retryAt=0;
+        onStatus({state:'connected',message:'Conectado. Cobranças, prêmios e estornos são confirmados neste mundo.'});
+      }
     } catch(error) {
-      if(error.message!==lastError) console.warn('[nimrod-sync] Moeda da Arena pendente:',error.message);
+      // Do not report a rejection for a token that was replaced while the old request was in flight.
+      if(inactive||!same(credential(),link))return;
+      if(error.status===401||error.status===403){
+        rejected=link;
+        lastError='';failures=0;retryAt=0;
+        const message=error.status===401
+          ? 'Associação expirada ou inválida. No painel da moeda, inicie e conclua uma nova associação.'
+          : 'A conta não tem permissão para confirmar moeda. Verifique o perfil de mestre e associe novamente.';
+        console.warn('[nimrod-sync] Moeda da Arena pausada por autenticação:',error.status);
+        onStatus({state:'unlinked',message});
+        return;
+      }
+      if(error.message!==lastError)console.warn('[nimrod-sync] Moeda da Arena pendente:',error.message);
       lastError=error.message;
+      // Space transient retries progressively; no infinite high-frequency flood.
+      failures++;
+      retryAt=Date.now()+Math.min(60_000,5_000*2**Math.min(failures-1,4));
       onStatus({state:'error',message:`Conexão pendente: ${error.message}`});
     } finally { running=false; }
   };
   const timer=setInterval(tick,5_000);
   void tick();
-  return ()=>clearInterval(timer);
+  return ()=>{inactive=true;clearInterval(timer);};
 }
