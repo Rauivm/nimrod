@@ -5,13 +5,27 @@
     selected = null,
     pollTimer = null,
     pendingProof = null;
-  let renderVersion=0;
+  let renderVersion=0, active=null, changing=false, hintSession=null;
+  function changeTable(ctx){
+    active=ctx;
+    Hooks.callAll('nimrodTableChanged',ctx);
+  }
+  async function exclusive(work){
+    if(changing)return;
+    changing=true;
+    try{await work();}
+    finally{changing=false;}
+  }
+  const statusName={RUNNING:'Em andamento',OPEN:'Inscrições abertas',CLOSED:'Inscrições encerradas',PAUSED:'Pausada'};
   const settings = () => game.settings.get(moduleId, 'missionIdentity') || {};
   const currentIdentity = () => {
     const value = settings();
     return value.worldId === game.world.id && value.foundryUserId === game.user.id ? value : {};
   };
-  const baseUrl = () => String(game.settings.get(moduleId, 'nimrodUrl') || '').replace(/\/$/, '');
+  const baseUrl = () => {
+    const url=String(game.settings.get(moduleId, 'nimrodUrl') || '').trim().replace(/\/$/, '');
+    return !url || url.endsWith('/api') ? url : url+'/api';
+  };
   const apiKey = () => game.settings.get(moduleId, 'nimrodApiKey') || '';
   async function request(path, body, options = {}) {
     const token = currentIdentity().token;
@@ -39,7 +53,7 @@
         });
         return data;
       } catch (error) {
-        if (error.status < 500 || attempt === 2) throw error;
+        if (body !== undefined || error.status < 500 || attempt === 2) throw error;
         await new Promise(resolve => setTimeout(resolve, 300 * (attempt + 1)));
       }
     }
@@ -56,6 +70,7 @@
     node.style.cssText = 'width:auto;margin:4px 6px 4px 0;padding:7px 12px;background:#49351b;color:#f6e4b8;border:1px solid #9a7838;border-radius:4px;cursor:pointer;font:inherit;';
     node.disabled = disabled;
     node.addEventListener('click', async () => {
+      if(node.disabled)return;
       node.disabled = true;
       try {
         await action();
@@ -116,16 +131,26 @@
       element('p', 'O código do painel antigo continua disponível como alternativa de vinculação; ele não concede administração.', content);
       return;
     }
+    button('Atualizar lista', content, render);
     const missions = await request('/nimrod/missions');
     if(version!==renderVersion)return;
+    if(hintSession && !missions.some(m=>m.id===selected && m.active_session_id===hintSession)){
+      selected=null;
+      message('A sessão indicada mudou ou está indisponível para esta conta. Confira a lista antes de prosseguir.');
+    }
+    hintSession=null;
     if (!missions.length) {
       element('p', 'Nenhuma missão associada à sua conta. Confirme sua inscrição ou aceite um convite de narração no Nimrod.', content);
       return;
     }
     const select = element('select', null, content);
+    select.style.cssText='width:100%;max-width:100%;padding:6px;';
     select.setAttribute('aria-label', 'Missão Nimrod');
+    element('option','Escolha a aventura desta mesa',select).value='';
     for (const mission of missions) {
-      const option = element('option', `${mission.title} — ${mission.status}`, select);
+      const date=new Date(mission.display_date).toLocaleString('pt-BR');
+      const label=mission.active_session_id?'Sessão '+mission.session_number:statusName[mission.status];
+      const option = element('option', mission.title+' · '+label+' · '+date, select);
       option.value = mission.id;
     }
     if (selected && missions.some(m => m.id === selected)) select.value = selected;
@@ -143,35 +168,80 @@
       element('p', `Jogadores: ${mission.min_players ?? '?'}–${mission.max_players}; níveis: ${mission.min_level ?? '?'}–${mission.max_level ?? '?'}`, details);
       const list = element('ul', null, details);
       for (const p of mission.participants) element('li', `${p.name}: ${p.approvalStatus === 'APPROVED' ? p.type === 'PLAYER' ? 'confirmado' : 'reserva' : 'aguardando aprovação'}`, list);
-      if (game.user.isGM && mission.canManage && ['OPEN', 'CLOSED', 'PAUSED', 'RUNNING'].includes(mission.status)) {
-        button(mission.active_session_id ? 'Sincronizar sessão ativa' : 'Iniciar sessão', details, async () => {
-          const result = await request(`/nimrod/missions/${mission.id}/start`, {});
-          // Existing bridge propagates session to nimrod-session, with real Foundry GM permission.
-          if (typeof onLinked === 'function') await onLinked(result.session.id);
+      if (active && mission.active_session_id!==active.sessionId) {
+        element('p','Libere a mesa atual antes de mudar de aventura.',details);
+        return;
+      }
+      if (!mission.active_session_id && game.user.isGM && mission.canManage) {
+        const approved=mission.participants.filter(p=>p.type==='PLAYER'&&p.approvalStatus==='APPROVED').length;
+        const blocked=!mission.min_players || approved<mission.min_players;
+        element('p',blocked?'Confira o mínimo e as aprovações em Missões no Nimrod.':'Iniciar fecha as inscrições. Depois confirme a mesa para registrar os eventos.',details);
+        button('Iniciar nova sessão',details,()=>exclusive(async()=>{
+          if(!current() || !window.confirm('Criar uma nova sessão de '+mission.title+'?'))return;
+          await request('/nimrod/missions/'+mission.id+'/start',{intent:'create',previousSessionId:mission.last_session_id});
           await render();
-        });
+          message('Confira a sessão aberta e confirme a mesa.');
+        }),blocked);
+        return;
       }
       if (mission.active_session_id) {
         const sessionId = mission.active_session_id;
+        const route='/nimrod/sessions/'+sessionId;
+        const target={missionId:mission.id,contextId:mission.context_id,worldId:game.world.id};
+        const canConduct=mission.narrator && game.user.isGM;
+        if (mission.narrator && !game.user.isGM) {
+          element('p','Entre com a conta de mestre deste mundo.',details);return;
+        }
+        const mine=mission.context_id && mission.narrator_id===currentIdentity().userId;
+        if(canConduct && mission.context_id && !mine){
+          element('p','Outro narrador conduz a mesa. Peça a liberação antes de assumir.',details);return;
+        }
+        if(!active){
+          element('p','Confirme a aventura, a sessão e a cena atual antes de registrar eventos.',details);
+          button(canConduct?'Continuar sessão '+mission.session_number:'Entrar nesta sessão',details,()=>exclusive(async()=>{
+            if(!current() || !window.confirm('Confirmar '+mission.title+' · sessão '+mission.session_number+' neste mundo?'))return;
+            const account=currentIdentity().userId;
+            const ctx=await request(route+'/select',target);
+            if(!current() || account!==currentIdentity().userId || ctx.sessionId!==sessionId || ctx.missionId!==mission.id || ctx.worldId!==game.world.id) {
+              throw new Error('A seleção mudou. Atualize a lista e confirme novamente.');
+            }
+            if(!ctx.narrator && ctx.actorId && ctx.actorId!==game.user.character?.id){
+              throw new Error('Selecione no Foundry a ficha usada na inscrição e confirme novamente.');
+            }
+            changeTable({...ctx,userId:account});
+            if(!ctx.narrator && (!ctx.actorId || !window.NimrodSession?.sync?.enabled))
+              await request(route+'/connection',{eventType:'enter',contextId:ctx.contextId});
+            await render();
+          }));
+        } else {
+          const state=window.NimrodSession?.sync?.status();
+          element('p',state?.enabled?'Mesa confirmada · '+state.pending+' pendentes. '+state.problem:'Mesa confirmada. Ative o módulo Nimrod Session para registrar eventos.',details);
+          if(!active.narrator && !active.actorId)element('p','Sem ficha vinculada à sessão. Apenas a conexão será registrada.',details);
+          if(state?.otherPending)element('p','Registros de outra mesa em espera: '+state.otherPending+'. Eles não serão enviados aqui.',details);
+          if(state?.retryable)button('Reenviar pendências desta mesa',details,async()=>{await window.NimrodSession.sync.retry();await render();});
+        }
+        if(canConduct && mine)button('Liberar mesa sem encerrar sessão',details,()=>exclusive(async()=>{
+          if(!current() || !window.confirm('Liberar esta mesa? Pendências antigas não serão enviadas a outra sessão.'))return;
+          await request(route+'/release',target);
+          changeTable(null);await render();
+        }));
+        if(!active || active.contextId!==mission.context_id)return;
         if (game.user.isGM && mission.canManage) {
           button('Encerrar sessão e pausar', details, async () => {
-            await request(`/nimrod/missions/${mission.id}/pause`, {});
-            if (typeof onSessionClosed === 'function') onSessionClosed(sessionId);
+            await request(`/nimrod/missions/${mission.id}/pause`, {expectedSessionId:sessionId});
+            changeTable(null);
             await render();
           });
           button('Concluir aventura', details, async () => {
             if (!window.confirm('Concluir esta aventura e encerrar a sessão?')) return;
             await request(`/nimrod/missions/${mission.id}/finish`, {
-              confirmed: true
+              confirmed: true,expectedSessionId:sessionId
             });
-            if (typeof onSessionClosed === 'function') onSessionClosed(sessionId);
+            changeTable(null);
             await render();
           });
         }
-        await request(`/nimrod/sessions/${sessionId}/connection`, {
-          eventType: 'heartbeat'
-        });
-        if(!current())return;
+        if (mission.narrator && !mission.canManage) return;
         const rows = await request(`/nimrod/sessions/${sessionId}/attendance`);
         if(!current())return;
         if (rows.some(row => row.user_id === currentIdentity().userId)) button('Confirmar minha presença', details, async () => {
@@ -197,8 +267,9 @@
     }
     select.addEventListener('change', () => show().catch(error => message(error.message)));
     await show();
-    button('Atualizar', content, render);
+
     button('Sair desta associação no PC', content, async () => {
+      changeTable(null);
       await game.settings.set(moduleId, 'missionIdentity', {});
       await render();
     });
@@ -209,8 +280,9 @@
   }
   async function open() {
     dialog?.remove();
+    if(active)selected=active.missionId;
     dialog = document.createElement('dialog');
-    dialog.style.cssText = 'width:min(600px,90vw);max-height:85vh;overflow:auto;background:#21190f;color:#eee1c8;padding:24px;border:1px solid #b28b42;border-radius:10px;z-index:100001;';
+    dialog.style.cssText = 'box-sizing:border-box;width:min(600px,94vw);max-height:85vh;overflow:auto;background:#21190f;color:#eee1c8;padding:24px;border:1px solid #b28b42;border-radius:10px;z-index:100001;';
     element('h2', 'Nimrod — missões e presença', dialog);
     button('Fechar', dialog, async () => dialog.close());
     const status = element('p', '', dialog);
@@ -230,20 +302,37 @@
     type: Object,
     default: {}
   }));
+  Hooks.on('nimrodTableHint',hint=>{
+    if(active)return;
+    selected=hint.missionId;
+    hintSession=hint.sessionId;
+    void open();
+  });
   Hooks.once('ready', () => {
     const launcher = button('Nimrod: missões e presença', document.body, open);
     launcher.style.cssText = 'position:fixed;bottom:16px;left:16px;z-index:9999;background:#21190f;color:#edcf8e;padding:10px;border:1px solid #b28b42;';
     // Connection heartbeat is separate from confirmation and retries after temporary failures.
     pollTimer = setInterval(async () => {
-      if (!currentIdentity().token) return;
-      try {
-        const missions = await request('/nimrod/missions');
-        for (const mission of missions.filter(m => m.active_session_id)) await request(`/nimrod/sessions/${mission.active_session_id}/connection`, {
-          eventType: 'heartbeat'
-        });
-        if (dialog?.open) await render();
-      } catch {
-        message('Sincronização temporariamente indisponível. Tentaremos novamente automaticamente.');
+      const ctx=active;
+      if(!ctx || changing)return;
+      try{
+        if(!ctx.narrator && ctx.actorId && game.user.character?.id!==ctx.actorId){
+          changeTable(null);ui.notifications.warn('Nimrod · A ficha mudou. Confirme a mesa novamente.');return;
+        }
+        if(currentIdentity().userId!==ctx.userId){changeTable(null);return;}
+        const missions=await request('/nimrod/missions');
+        if(ctx!==active)return;
+        if(!missions.some(m=>m.active_session_id===ctx.sessionId && m.context_id===ctx.contextId)){
+          changeTable(null);
+          ui.notifications.warn('Nimrod · Vínculo encerrado. Escolha a mesa novamente.');
+          if(dialog?.open)await render();
+          return;
+        }
+        if(!ctx.narrator && (!ctx.actorId || !window.NimrodSession?.sync?.enabled))
+          await request('/nimrod/sessions/'+ctx.sessionId+'/connection',{eventType:'heartbeat',contextId:ctx.contextId});
+      } catch(error){
+        if (active===ctx && [401,403,409].includes(error.status))changeTable(null);
+        message('Não foi possível confirmar a mesa. Atualize a lista e confira sua associação.');
       }
     }, 30000);
     window.addEventListener('beforeunload', () => {

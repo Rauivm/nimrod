@@ -19,10 +19,11 @@ import staticFiles from '@fastify/static';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { mkdirSync } from 'fs';
+import { randomUUID } from 'node:crypto';
+import { installHttpDiagnostics } from './lib/httpDiagnostics.js';
 
 import { runMigrations } from './db/index.js';
-import { cfAuthMiddleware } from './middleware/auth.js';
-import { isFoundryRequest } from './lib/foundryAuth.js';
+import { authenticateHttpRequest } from './middleware/httpAuth.js';
 import { connectNimrodSocket } from './ws/connection.js';
 import { socialHubRoom } from './services/socialHub/index.js';
 import { postRoutes } from './routes/posts.js';
@@ -45,7 +46,6 @@ import { calendarRoutes } from './routes/calendar.js';
 import { seasonEffectsRoutes } from './routes/seasonEffects.js';
 import { sideQuestRoutes } from './routes/sideQuests.js';
 import { manaBridgeRoutes, manaPlayerRoutes } from './routes/mana.js';
-import { requireManaServer } from './services/manaAccess.js';
 import { startTickEngine } from './jobs/tickEngine.js';
 import { startNotifierWorker } from './services/notifier/worker.js';
 import { arenaRoutes } from './routes/arena.js';
@@ -61,17 +61,13 @@ mkdirSync(UPLOADS_DIR, { recursive: true });
 mkdirSync(join(UPLOADS_DIR, 'avatars'), { recursive: true });
 mkdirSync(join(UPLOADS_DIR, 'patch-notes'), { recursive: true });
 
-const fastify = Fastify({ logger: { redact: ['req.headers.authorization', 'req.headers["x-nimrod-key"]'] } });
-
-fastify.setErrorHandler((error, request, reply) => {
-  fastify.log.error(
-    { err: error, url: request.url, method: request.method },
-    'Request error',
-  );
-  reply.code(error.statusCode || 500).send({
-    error: error.message || 'Internal Server Error',
-  });
+const fastify = Fastify({
+  logger: { redact: ['req.headers.authorization', 'req.headers["x-nimrod-key"]'] },
+  requestIdHeader: false,
+  genReqId: () => randomUUID(),
+  disableRequestLogging: true,
 });
+installHttpDiagnostics(fastify);
 
 // ── Plugins ───────────────────────────────────────────────────────────────────
 await fastify.register(cors, {
@@ -79,6 +75,7 @@ await fastify.register(cors, {
   credentials:    false,
   methods:        ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'X-Nimrod-Key', 'Authorization'],
+  exposedHeaders: ['X-Request-Id'],
 });
 
 await fastify.register(websocket, { options: { maxPayload: 16384 } });
@@ -103,49 +100,7 @@ fastify.register(async function wsPlugin(app) {
 });
 
 // ── Hook de autenticação global ───────────────────────────────────────────────
-fastify.addHook('onRequest', async (req, reply) => {
-  const path = req.url.split('?')[0];
-
-  // Game server calls use their dedicated credential, never a human session.
-  if (req.method === 'POST' && (path === '/mana/redeem' || path === '/mana/authorize')) {
-    await requireManaServer(req);
-    return;
-  }
-
-  // Rotas que não precisam de autenticação
-  if (
-    path === '/health'              ||
-    path.startsWith('/nimrod/identity/') ||
-    path.startsWith('/nimrod/missions') ||
-    path.startsWith('/nimrod/sessions/') ||
-    path.startsWith('/nimrod/arena/currency/') || // authenticated by linked GM JWT in each route
-    path === '/config'              ||
-    path === '/ws'                  ||
-    path.startsWith('/uploads/')    ||
-    path === '/nimrod/verify'           ||
-    path === '/nimrod/handshake'        ||
-    path === '/nimrod/handshake/status' ||
-    path === '/nimrod/session/presence' ||
-    path === '/nimrod/session/status'   ||
-    path === '/nimrod/session/enter'    ||
-    path === '/nimrod/calendar/status'  ||
-    path === '/nimrod/session/leave'    ||
-    path === '/nimrod/actor-map'        ||    
-    path === '/foundry/push-actors'       // autenticado por X-Nimrod-Key na rota
-  ) return;
-  // POST /sessions/:id/events e POST /sessions/:id/session-events aceitam
-  // dois caminhos de autenticação:
-  // POST /sessions/:id/events aceita dois caminhos de autenticação:
-  //   - Cloudflare Access (humano, via UI do Nimrod) → segue o fluxo normal abaixo
-  //   - X-Nimrod-Key (módulo Foundry) → pula cfAuthMiddleware; a própria rota
-  //     valida a chave novamente (via isFoundryRequest) e não depende de req.user.
-  // Chave ausente ou inválida cai no fluxo normal (nega acesso não autenticado).
-  if (/^\/sessions\/[^/]+\/(events|session-events)$/.test(path) && req.method === 'POST') {
-    if (await isFoundryRequest(req)) return; // rota trata como origem Foundry
-  }
-
-  await cfAuthMiddleware(req, reply);
-});
+fastify.addHook('onRequest', authenticateHttpRequest);
 
 // ── Rotas autenticadas ────────────────────────────────────────────────────────
 await fastify.register(userRoutes);

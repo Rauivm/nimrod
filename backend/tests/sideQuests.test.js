@@ -82,9 +82,9 @@ const PLAYER_USER = {
 const NOW      = new Date().toISOString();
 const FUTURE   = new Date(Date.now() + 3600_000).toISOString(); // +1h
 const PAST     = new Date(Date.now() - 3600_000).toISOString(); // -1h
-const ACT_ID   = 'act-uuid-001';
-const CHAR_ID  = 'char-uuid-001';
-const PART_ID  = 'part-uuid-001';
+const ACT_ID   = '11111111-1111-4111-8111-111111111111';
+const CHAR_ID  = '22222222-2222-4222-8222-222222222222';
+const PART_ID  = '33333333-3333-4333-8333-333333333333';
 
 const BASE_ACTIVITY = {
   id:                  ACT_ID,
@@ -256,7 +256,7 @@ describe('Side Quests — ciclo de vida completo', () => {
       vi.mocked(query).mockResolvedValueOnce({ rows: [], rowCount: 0 });
 
       const app = await buildTestApp({ mockUser: PLAYER_USER });
-      const res = await app.inject({ method: 'GET', url: '/sidequests/nao-existe' });
+      const res = await app.inject({ method: 'GET', url: '/sidequests/99999999-9999-4999-8999-999999999999' });
 
       expect(res.statusCode).toBe(404);
     });
@@ -517,7 +517,7 @@ describe('Side Quests — ciclo de vida completo', () => {
       vi.mocked(query).mockResolvedValueOnce({ rows: [], rowCount: 0 });
 
       const app = await buildTestApp({ mockUser: PLAYER_USER });
-      const res = await app.inject({ method: 'GET', url: '/sidequests/nao-existe/report' });
+      const res = await app.inject({ method: 'GET', url: '/sidequests/99999999-9999-4999-8999-999999999999/report' });
 
       expect(res.statusCode).toBe(404);
     });

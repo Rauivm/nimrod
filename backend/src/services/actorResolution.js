@@ -67,21 +67,21 @@ async function withIdentitySnapshot(identity) {
  *   null se o actorId não tem personagem sincronizado (ou não é um
  *   personagem ativo/válido).
  */
-export async function resolveActorOwnership(actorId) {
+export async function resolveActorOwnership(actorId, worldId=null) {
   if (!actorId) return null;
 
   const res = await query(
     `SELECT pc.id AS character_id, pc.user_id, pc.name
      FROM player_characters pc
-     WHERE pc.foundry_actor_id = $1
+     WHERE pc.foundry_actor_id = $1 AND ($2::text IS NULL OR pc.foundry_world_id=$2)
        AND pc.active = TRUE
        AND pc.retired = FALSE
        AND COALESCE(pc.dead, FALSE) = FALSE
-     LIMIT 1`,
-    [actorId],
+     LIMIT 2`,
+    [actorId,worldId],
   );
 
-  if (!res.rows.length) return null;
+  if (res.rows.length!==1) return null;
 
   return {
     userId:      res.rows[0].user_id,
@@ -126,7 +126,7 @@ export async function resolveActorOwnership(actorId) {
  * @returns {Promise<{ playerId: string, characterId: string|null, actorName: string|null } | null>}
  *   null se não foi possível resolver playerId por nenhum caminho.
  */
-export async function resolveEventIdentity({ playerId, actorId, characterId, actorName, foundryName } = {}) {
+export async function resolveEventIdentity({ playerId, actorId, characterId, actorName, foundryName, worldId } = {}) {
   let resolvedPlayerId    = playerId ?? null;
   let resolvedCharacterId = characterId ?? null;
   let resolvedActorName   = actorName?.trim() || null;
@@ -134,7 +134,7 @@ export async function resolveEventIdentity({ playerId, actorId, characterId, act
   // 1/2. actorId é a via preferencial quando playerId não veio explícito —
   //      é o caminho que o módulo Foundry usa para eventos de recurso.
   if (!resolvedPlayerId && actorId) {
-    const ownership = await resolveActorOwnership(actorId);
+    const ownership = await resolveActorOwnership(actorId,worldId);
     if (ownership) {
       return withIdentitySnapshot({
         playerId:    ownership.userId,

@@ -1,3 +1,4 @@
+import { validateUuidParams } from '../lib/validation.js';
 /**
  * routes/patchNotes.js
  *
@@ -75,6 +76,7 @@ function serializePatchNote(row) {
 }
 
 export async function patchNoteRoutes(fastify) {
+  validateUuidParams(fastify, 'id');
 
   // ── GET /patch-notes ────────────────────────────────────────────────────────
   fastify.get('/patch-notes', async () => {

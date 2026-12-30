@@ -7,6 +7,8 @@
     "start": "node src/index.js",
     "migrate": "node src/db/migrate.js",
     "test": "vitest run --reporter=verbose",
+    "test:http": "vitest run --config vitest.http.config.js",
+    "test:http:smoke": "node verification/http-smoke.mjs",
     "test:hub": "vitest run --config vitest.social-hub.config.js",
     "test:arena": "vitest run --config vitest.arena.config.js",
     "test:arena:matrix": "node verification/arena-v2-matrix.mjs",

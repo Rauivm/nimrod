@@ -1,3 +1,4 @@
+import { validateUuidParams } from '../lib/validation.js';
 import { query } from '../db/index.js';
 import { createWriteStream, mkdirSync } from 'fs';
 import { join, extname } from 'path';
@@ -30,11 +31,15 @@ async function getActiveTributeCount(characterId, table = 'character_tributes', 
 // Rotas legacy (tabela `characters`)
 // ─────────────────────────────────────────────────────────────────────────────
 export async function cemeteryRoutes(fastify) {
+  validateUuidParams(fastify, 'id');
 
   // GET /cemetery
-  fastify.get('/cemetery', async (req) => {
-    const limit  = Math.min(parseInt(req.query.limit)  || 30, 60);
-    const offset = Math.max(parseInt(req.query.offset) || 0, 0);
+  fastify.get('/cemetery', async (req, reply) => {
+    const {limit: rawLimit, offset: rawOffset} = req.query;
+    const nonnegative = value => typeof value === 'string' && /^\d+$/.test(value) && Number.isSafeInteger(Number(value));
+    if (rawLimit !== undefined && (!nonnegative(rawLimit) || Number(rawLimit)<1) || rawOffset !== undefined && !nonnegative(rawOffset)) return reply.code(400).send({error:'Paginação inválida.'});
+    const limit = Math.min(Number(rawLimit) || 30, 60);
+    const offset = Number(rawOffset) || 0;
 
     const res = await query(
       `SELECT
@@ -175,6 +180,7 @@ export async function cemeteryRoutes(fastify) {
 // Rotas player_characters (sincronizados do Foundry)
 // ─────────────────────────────────────────────────────────────────────────────
 export async function cemeteryCharacterRoutes(fastify) {
+  validateUuidParams(fastify, 'id');
 
   // GET /cemetery/characters
   // CORREÇÃO: pc.user_id (não pc.owner_id — coluna inexistente)

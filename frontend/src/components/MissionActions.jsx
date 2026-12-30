@@ -1,5 +1,6 @@
+import { startBlock } from './TableChooser.jsx';
 import { useToast } from './ui.jsx';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { api } from '../lib/api.js';
 import { useAuth, isGM } from '../contexts/AuthContext.jsx';
 import JoinMissionModal from './JoinMissionModal.jsx';
@@ -48,7 +49,11 @@ export default function MissionActions({
     ...prev,
     [key]: value
   }));
+  const lock = useRef(false);
+  const blocked = startBlock(mission);
   async function run(work) {
+    if (lock.current) return;
+    lock.current = true;
     setBusy(true);
     setError('');
     try {
@@ -56,6 +61,7 @@ export default function MissionActions({
     } catch (e) {
       setError(e.message);
     } finally {
+      lock.current=false;
       setBusy(false);
     }
   }
@@ -64,9 +70,11 @@ export default function MissionActions({
   }
   async function action(name, body = {}) {
     if (['finish', 'reopen', 'reactivate', 'cancel'].includes(name) && !window.confirm('Confirmar esta alteração de estado da missão?')) return;
+    if (name==='start' && !window.confirm('Iniciar uma nova sessão de “'+mission.title+'” e fechar as inscrições?')) return;
     await run(async () => {
       const result = await api.post(`/missions/${mission.id}/${name}`, {
         ...body,
+        ...(name==='start'?{intent:'create',previousSessionId:mission.lastSession?.id ?? null}:{expectedSessionId:mission.activeSession?.id}),
         ...(name === 'start' && foundryCode ? {
           code: foundryCode
         } : {}),
@@ -75,7 +83,9 @@ export default function MissionActions({
       });
       onChange(result.mission || result);
       setAttendance(null);
-      notify('Estado da missão atualizado.');
+      setSelectedSessionId('');
+      setFoundryCode('');
+      notify(name==='start'?'Sessão aberta. Continue no Foundry e confirme a mesa.':'Estado da missão atualizado.');
     });
   }
   function edit() {
@@ -130,6 +140,13 @@ export default function MissionActions({
     <p>Jogadores: {mission.min_players ?? '?'}–{mission.max_players} · Reservas: {mission.max_reserves} · Níveis: {mission.min_level ?? '?'}–{mission.max_level ?? '?'}</p>
     {mission.registration_deadline && <p>Inscrições até {new Date(mission.registration_deadline).toLocaleString('pt-BR')}</p>}
     {error && <p role="alert" className="ui-error">{error}</p>}
+    {manager && mutable && <div>
+      <p>{blocked || 'Confira a aventura e os participantes. Iniciar encerra as inscrições.'}</p>
+      {blocked && <button type="button" className="poster-btn poster-btn-outline" disabled={busy} onClick={()=>run(refresh)}>Atualizar inscrições</button>}
+      <button type="button" className="poster-btn poster-btn-primary" disabled={!!blocked || busy} onClick={()=>action('start')}>
+        {mission.status==='PAUSED'?'Iniciar próxima sessão':'Iniciar sessão'}
+      </button>
+    </div>}
     <div className="poster-actions">
       {mission.user_joined && mutable && <>{pending && <span>Aguardando aprovação</span>}{button('Desistir', () => run(async () => {
           await api.delete(`/missions/${mission.id}/join`);
@@ -152,7 +169,6 @@ export default function MissionActions({
       {manager && !['FINISHED', 'CANCELLED'].includes(mission.status) && button('Editar missão', edit)}
       {creator && mutable && button('Convidar narrador', () => run(async () => setGmUsers((await api.get('/users')).filter(isGM))))}
       {manager && mutable && button(open ? 'Encerrar inscrições' : 'Reabrir inscrições', () => action(open ? 'close-registrations' : 'open-registrations'))}
-      {manager && mutable && button(mission.status === 'PAUSED' ? 'Iniciar próxima sessão' : 'Iniciar sessão', () => action('start'))}
       {manager && mission.status === 'RUNNING' && button('Encerrar sessão e pausar', () => action('pause'))}
       {manager && ['RUNNING', 'PAUSED'].includes(mission.status) && button('Concluir aventura', () => action('finish'))}
       {manager && mutable && button('Cancelar missão', () => action('cancel'), !reason.trim())}

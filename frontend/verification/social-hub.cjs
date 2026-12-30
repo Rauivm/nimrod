@@ -83,6 +83,9 @@ async function setup(authenticated = true, disableWebgl = false, mobile = false,
     }
     if (url.pathname === '/api/notifications') return route.fulfill({ json: { items: [] } });
     if (url.pathname === '/api/world/calendar') return route.fulfill({ status: 503, json: { error: 'Calendar not part of this fixture' } });
+    if (url.pathname === '/api/foundry/choices') return route.fulfill({json:[{
+      id:'vale',title:'Vale',active_session_id:'mesa',session_number:3,participants:[],status:'RUNNING',display_date:'2026-01-02'
+    }]});
     if (url.pathname === '/api/foundry/launch') return route.fulfill(foundryFailure
       ? { status: 503, json: { error: 'Foundry indisponível na verificação' } }
       : { json: { url: `${base}/__foundry_fixture__` } });
@@ -286,11 +289,13 @@ async function frameDifference(page, first, second) {
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: path.join(output, 'portal.png'), fullPage: true });
     await page.getByRole('button', { name: 'Entrar no Foundry VTT', exact: true }).click();
-    await page.getByText('Foundry indisponível na verificação', { exact: true }).waitFor();
+    await page.locator('#table-select').selectOption('vale');
+    await page.getByRole('button',{name:'Continuar sessão 3'}).click();
+    await page.getByText(/Foundry indisponível na verificação/).waitFor();
     assert.equal(requests.filter(r => r.pathname === '/api/foundry/launch').length, 1);
     foundryFailure = false;
     const opened = context.waitForEvent('page');
-    await page.getByRole('button', { name: 'Entrar no Foundry VTT', exact: true }).click();
+    await page.getByRole('button',{name:'Continuar sessão 3'}).click();
     const foundryTab = await opened;
     await foundryTab.waitForURL(`${base}/__foundry_fixture__`); await foundryTab.close();
     assert.equal(requests.filter(r => r.pathname === '/api/foundry/launch').length, 2);

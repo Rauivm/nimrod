@@ -40,6 +40,8 @@ describe.runIf(enabled)('Mission board — real routes and PostgreSQL transactio
     await app.register((await import('../src/routes/missionIntegration.js')).missionIntegrationRoutes);
     await app.register((await import('../src/routes/sessions.js')).sessionRoutes);
     await app.register((await import('../src/routes/sessionEvents.js')).sessionEventRoutes);
+    process.env.FOUNDRY_PUBLIC_URL='http://127.0.0.1:53187';
+    await app.register((await import('../src/routes/foundry.js')).foundryRoutes);
     await app.ready();
   }, 30000);
   afterAll(async () => {
@@ -198,6 +200,175 @@ describe.runIf(enabled)('Mission board — real routes and PostgreSQL transactio
       statusCode: 400
     });
   });
+  async function openTable() {
+    const m=await mission(); await assign(m);await board.joinMission(m.id,players[0],{});
+    return (await board.transitionMission(m.id,gm,'START')).session;
+  }
+  it('deduplicates a concurrent standalone manual registration',async()=>{
+    const principal=await user('GM_PRINCIPAL'), body={title:'Registro de teste',requestId:randomUUID()};
+    const send=()=>request(principal,'POST','/sessions',body);
+    const [a,b]=await Promise.all([send(),send()]);
+    expect([a.statusCode,b.statusCode].sort()).toEqual([200,201]);
+    expect(a.json().id).toBe(b.json().id);
+  });
+  it('paginates 605 tied events, authorizes actual sockets and rejects foreign replays',async()=>{
+    const s=await openTable(), url='/sessions/'+s.id+'/session-events';
+    await db.query(`INSERT INTO session_events(session_id,event_type,occurred_at,payload)
+      SELECT $1,'SCENE_CHANGED','2025-01-01'::timestamp,jsonb_build_object('n',n) FROM generate_series(1,605) n`,[s.id]);
+    const {registerClient}=await import('../src/ws/broadcast.js');
+    const {EventEmitter}=await import('node:events');
+    const principal=await user('GM_PRINCIPAL'), other=await user('GM');
+    const sockets=[gm,principal,other,players[0]].map(u=>{
+      const socket=Object.assign(new EventEmitter(),{readyState:1,log:[],send(msg){this.log.push(JSON.parse(msg).type);}});
+      registerClient(socket,u.id);return socket;
+    });
+    try{
+      const body={eventType:'SCENE_CHANGED',foundryEventId:randomUUID(),payload:{sceneName:'Vale'}};
+      const post=data=>request(gm,'POST',url,data);
+      const saved=await post(body);
+      expect(saved.statusCode,saved.body).toBe(201);
+      expect((await post(body)).json().duplicate).toBe(true);
+      expect((await post({...body,payload:{}})).json().duplicate).toBeUndefined();
+      const resource={playerId:players[0].id,actorName:'Lira',resourceType:'gold',delta:2,foundryEventId:randomUUID()};
+      const r=await request(gm,'POST','/sessions/'+s.id+'/events',resource);
+      expect(r.statusCode,r.body).toBe(201);
+      const replay=await request(gm,'POST','/sessions/'+s.id+'/events',resource);
+      expect(replay.json().duplicate,replay.body).toBe(true);
+      for(const kind of ['SESSION_EVENT_LOGGED','SESSION_EVENT_CREATED'])
+        expect(sockets.map(socket=>socket.log.filter(t=>t===kind).length)).toEqual([1,1,0,0]);
+      for(const u of [other,players[0]])expect((await request(u,'GET',url)).statusCode).toBe(403);
+      const legacy=(await request(gm,'GET',url)).json();
+      expect(legacy).toHaveLength(500);expect(legacy.at(-1).id).toBe(saved.json().id);
+      const ids=[];let next;
+      do{
+        const page=(await request(gm,'GET',url+'?page=1&limit=100'+(next?'&beforeId='+next:''))).json();
+        ids.push(...page.items.map(e=>e.id));next=page.next;
+      }while(next);
+      expect(new Set(ids).size).toBe(606);expect(ids).toHaveLength(606);
+      const b=await openTable();
+      expect((await request(gm,'POST','/sessions/'+b.id+'/session-events',body)).json().duplicate).toBeUndefined();
+    }finally{sockets.forEach(s=>s.emit('close'));}
+  });
+  it('does not regress presence when a delayed disconnect follows a reconnection',async()=>{
+    const s=await openTable();
+    for(const [type,sec] of [['CONNECTED',1],['RECONNECTED',4],['DISCONNECTED',3],['HEARTBEAT',2]]){
+      const r=await request(gm,'POST','/sessions/'+s.id+'/session-events',{eventType:'PLAYER_'+type,playerId:players[0].id,occurredAt:'2026-01-01T00:00:0'+sec+'Z'});
+      expect(r.statusCode,r.body).toBe(201);
+    }
+    const [row]=await attendance.attendanceList(s.id,gm);
+    expect(row.left_at).toBeNull();expect(row.last_seen_at.toISOString()).toBe('2026-01-01T00:00:04.000Z');
+  });
+  it('Tharley must choose Vale or Farol explicitly, including retries, world contention and co-narration',async()=>{
+    const a=await openTable(), b=await openTable(), other=await user('GM');
+    const {selectTable,tableChoices}=await import('../src/services/sessionContext.js');
+    const worldId='test-'+randomUUID(), identity={user:gm,worldId};
+    const pick=(s,u=gm,extra={})=>selectTable(s.id,{user:u,worldId},{missionId:s.mission_id,worldId,...extra});
+    expect((await tableChoices(gm,worldId)).map(m=>m.active_session_id)).toEqual(expect.arrayContaining([a.id,b.id]));
+    await expect(pick(a,other)).rejects.toMatchObject({statusCode:403});
+    await expect(pick(a,gm,{missionId:b.mission_id})).rejects.toMatchObject({statusCode:409});
+    const both=await Promise.allSettled([pick(a),pick(b)]);
+    expect(both.filter(r=>r.status==='fulfilled')).toHaveLength(1);
+    const [s,t]=both[0].status==='fulfilled'?[a,b]:[b,a];
+    const ctx=await pick(s);
+    expect(ctx.contextId).toBe(both.find(r=>r.status==='fulfilled').value.contextId);
+    expect((await tableChoices(players[0],worldId)).map(m=>m.id)).toEqual([s.mission_id]);
+    await db.query('UPDATE session_logs SET narrator_ids=array_append(narrator_ids,$1) WHERE id=$2',[other.id,s.id]);
+    await expect(pick(s,other)).rejects.toMatchObject({statusCode:409});
+    await selectTable(s.id,identity,ctx,true);
+    const co=await pick(s,other);
+    expect(co.contextId).not.toBe(ctx.contextId);
+    await selectTable(s.id,{worldId,user:other},co,true);
+    await pick(t);
+    await expect(pick(s,gm,{contextId:ctx.contextId})).rejects.toMatchObject({statusCode:409});
+    await board.transitionMission(s.mission_id,gm,'PAUSE');
+    await expect(pick(s)).rejects.toMatchObject({statusCode:409});
+    await expect(board.transitionMission(s.mission_id,gm,'START',{intent:'create',previousSessionId:null})).rejects.toMatchObject({statusCode:409});
+  });
+  it('keeps the roster, submitting GM and player actions isolated by world and active binding',async()=>{
+    const worldId='world-'+randomUUID(), actorId='pc-'+randomUUID();
+    const m=await mission();await assign(m);
+    const pc=(await db.query("INSERT INTO player_characters(user_id,name,level,foundry_actor_id,foundry_world_id) VALUES($1,'Lira',4,$2,$3) RETURNING id",[players[0].id,actorId,worldId])).rows[0];
+    await board.joinMission(m.id,players[0],{characterId:pc.id});
+    const {session:s}=await board.transitionMission(m.id,gm,'START',{intent:'create',previousSessionId:null});
+    const helpers=await import('../src/services/foundryIdentity.js');
+    async function clientFor(u){
+      const proof=await helpers.createIdentityProof({worldId,foundryUserId:u.id,isGM:u.id===gm.id});
+      await helpers.approveIdentityProof(proof.proofId,u);
+      const {token}=await helpers.redeemIdentityProof(proof.proofId,proof.secret);
+      return (url,payload)=>app.inject({method:'POST',url,headers:{authorization:'Bearer '+token,'x-nimrod-key':'mission-audit-synthetic-key-only'},payload});
+    }
+    const lead=await clientFor(gm),player=await clientFor(players[0]);
+    const select='/nimrod/sessions/'+s.id+'/select',url='/sessions/'+s.id+'/session-events';
+    const ctx=(await lead(select,{missionId:m.id,worldId})).json();
+    expect((await player(select,ctx)).json().actorId).toBe(actorId);
+    expect((await request(players[0],'GET','/foundry/choices')).json().map(m=>m.id)).toEqual([m.id]);
+    const snap=(await db.query("SELECT * FROM session_events WHERE session_id=$1 AND event_type='TABLE_SELECTED'",[s.id])).rows[0];
+    expect(snap.payload.roster).toEqual([{userId:players[0].id,characterId:pc.id,levelAtStart:4}]);
+    const event={...ctx,actorId,eventType:'PLAYER_CONNECTED',foundryEventId:randomUUID()};
+    expect((await player(url,{...event,eventType:'SCENE_CHANGED'})).statusCode).toBe(403);
+    expect((await player(url,{...event,actorId:'other'})).statusCode).toBe(403);
+    expect((await player(url,{...event,worldId:'different'})).statusCode).toBe(403);
+    const logged=await player(url,event);
+    expect(logged.statusCode,logged.body).toBe(201);
+    expect(logged.json()).toMatchObject({contextId:ctx.contextId,submittedBy:players[0].id,characterId:pc.id,schemaVersion:1});
+    const delta={...ctx,actorId,foundryEventId:randomUUID(),resourceType:'gold',delta:2};
+    const resource=await lead('/sessions/'+s.id+'/events',delta);
+    expect(resource.statusCode,resource.body).toBe(201);
+    expect(resource.json()).toMatchObject({registeredBy:gm.id,playerId:players[0].id,contextId:ctx.contextId});
+    expect((await player('/sessions/'+s.id+'/events',delta)).json().duplicate).toBeUndefined();
+    expect((await lead('/sessions/'+s.id+'/events',delta)).json().duplicate).toBe(true);
+    await lead(select.replace('select','release'),ctx);
+    const next=(await lead(select,{missionId:m.id,worldId})).json();
+    expect((await player(url,{...event,contextId:next.contextId})).json().duplicate).toBeUndefined();
+    expect((await player(url,event)).statusCode).toBe(409);
+  });
+  it('binds authenticated Foundry posts, handshakes, launches and retries to one epoch', async()=>{
+    const s=await openTable(), other=await openTable();
+    const helpers=await import('../src/services/foundryIdentity.js');
+    const worldId='vale-'+randomUUID();
+    await db.query("INSERT INTO user_foundry_map(email,role,world) VALUES ($1,'GM',$2),($3,'PLAYER',$2)",[gm.email,worldId,players[0].email]);
+    const proof=await helpers.createIdentityProof({worldId,foundryUserId:'tharley',isGM:true});
+    await helpers.approveIdentityProof(proof.proofId,gm);
+    const client=await helpers.redeemIdentityProof(proof.proofId,proof.secret);
+    const headers={authorization:'Bearer '+client.token,'x-nimrod-key':'mission-audit-synthetic-key-only'};
+    const post=(url,payload)=>app.inject({method:'POST',url,headers,payload});
+    const key='/nimrod/sessions/'+s.id;
+    const hint='/foundry/launch?sessionId='+s.id+'&missionId='+s.mission_id;
+    expect((await request(players[1],'GET',hint)).statusCode).toBe(403);
+    expect((await request(players[0],'GET',hint)).statusCode).toBe(409);
+    expect((await request(gm,'GET',hint.replace(s.mission_id,other.mission_id))).statusCode).toBe(409);
+    expect((await request(gm,'GET','/foundry/launch')).statusCode).toBe(400);
+    const hs=await post('/nimrod/handshake',{worldId});
+    expect(hs.statusCode,hs.body).toBeLessThan(300);
+    const {code}=hs.json();
+    await board.linkMissionFoundrySession(s.id,gm,code);
+    const linked=await app.inject({url:'/nimrod/handshake/status?code='+code,headers});
+    expect(linked.json().sessionId).toBe(s.id);
+    expect((await app.inject({url:'/nimrod/handshake/status?code='+code+'&worldId=wrong',headers})).statusCode).toBe(404);
+    await db.query("UPDATE foundry_handshakes SET expires_at=NOW()-INTERVAL '1 hour' WHERE code=$1",[code]);
+    expect((await app.inject({url:'/nimrod/handshake/status?code='+code,headers})).statusCode).toBe(404);
+    await expect(board.linkMissionFoundrySession(s.id,gm,code)).rejects.toMatchObject({statusCode:409});
+    expect((await post(key+'/select',{missionId:s.mission_id,worldId:'wrong'})).statusCode).toBe(403);
+    const selected=await post(key+'/select',{missionId:s.mission_id,worldId});
+    expect(selected.statusCode,selected.body).toBe(200);
+    const ctx=selected.json();
+    const url='/sessions/'+s.id+'/session-events';
+    const event={...ctx,foundryEventId:randomUUID(),eventType:'SCENE_CHANGED',payload:{scene_id:'vale'}};
+    const send=await post(url,event);
+    expect(send.statusCode,send.body).toBe(201);
+    expect((await post(url,event)).json().duplicate).toBe(true);
+    expect((await post(url.replace(s.id,other.id),event)).statusCode).toBe(409);
+    expect((await request(gm,'GET','/foundry/launch?sessionId='+other.id+'&missionId='+other.mission_id)).statusCode).toBe(409);
+    const launched=await request(players[0],'GET',hint);
+    expect(launched.statusCode,launched.body).toBe(200);
+    const token=new URL(launched.json().url).searchParams.get('t');
+    expect((await post('/nimrod/verify',{token})).statusCode).toBe(200);
+    expect((await post(key+'/release',ctx)).statusCode).toBe(200);
+    expect((await post('/nimrod/verify',{token})).statusCode).not.toBe(200);
+    expect((await post(url,event)).json().duplicate).toBeUndefined();
+    expect((await post(url,{...event,contextId:null})).statusCode).toBe(409);
+    expect((await db.query('SELECT context_id FROM session_events WHERE foundry_event_id=$1',[event.foundryEventId])).rows).toEqual([{context_id:ctx.contextId}]);
+  });
   it('site and Foundry simultaneous start reuse one session, pause/resume keep identities and history', async () => {
     const m = await mission();
     await assign(m);
@@ -242,8 +413,12 @@ describe.runIf(enabled)('Mission board — real routes and PostgreSQL transactio
     const {
       session
     } = await board.transitionMission(m.id, creator, 'START');
+    await expect(attendance.recordConnection(session.id,{userId:players[0].id,eventType:'enter'})).rejects.toMatchObject({statusCode:409});
+    const {selectTable}=await import('../src/services/sessionContext.js');
+    const worldId='presence-'+randomUUID();
+    const binding=await selectTable(session.id,{worldId,user:gm},{worldId,missionId:m.id});
     await attendance.recordConnection(session.id, {
-      userId: players[0].id,
+      worldId,contextId:binding.contextId,userId: players[0].id,
       eventType: 'enter'
     });
     let rows = await attendance.attendanceList(session.id, players[0]);
@@ -251,11 +426,11 @@ describe.runIf(enabled)('Mission board — real routes and PostgreSQL transactio
     expect(rows[0].connected).toBe(true);
     await Promise.all([attendance.confirmAttendance(session.id, players[0], players[0].id, true), attendance.confirmAttendance(session.id, players[0], players[0].id, true)]);
     await attendance.recordConnection(session.id, {
-      userId: players[0].id,
+      worldId,contextId:binding.contextId,userId: players[0].id,
       eventType: 'leave'
     });
     await attendance.recordConnection(session.id, {
-      userId: players[0].id,
+      worldId,contextId:binding.contextId,userId: players[0].id,
       eventType: 'reconnect'
     });
     rows = await attendance.attendanceList(session.id, players[0]);
@@ -393,6 +568,9 @@ describe.runIf(enabled)('Mission board — real routes and PostgreSQL transactio
   it('does not identify a heartbeat by visible name or forged payload IDs',async()=>{
     const m=await mission();await assign(m);await board.joinMission(m.id,players[0],{});
     const {session}=await board.transitionMission(m.id,creator,'START');
+    // Existing session from before migration 055, never selected in the new panel.
+    expect(session.context_required).toBe(true);
+    await db.query('UPDATE session_logs SET context_required=false WHERE id=$1',[session.id]);
     const response=await app.inject({method:'POST',url:`/sessions/${session.id}/session-events`,headers:{'x-nimrod-key':'mission-audit-synthetic-key-only'},payload:{
       eventType:'PLAYER_HEARTBEAT',foundryName:players[0].display_name,
       payload:{user_id:players[0].id,display_name:players[0].display_name,is_gm:true}

@@ -38,7 +38,7 @@ export default function TokenEditor({value,onChange}) {
     if(!file)return;
     if(!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size>(library?.maxBytes || 8*1024*1024))throw new Error('Selecione PNG, JPEG ou WebP dentro do limite informado.');
     const form=new FormData();form.append('image',file);
-    const response=await fetch('/api/arena/admin/media',{method:'POST',body:form});const data=await response.json();if(!response.ok)throw new Error(data.error || 'Falha no envio.');
+    const data=await api.upload('/arena/admin/media',form);
     await load();choose(data);
   };
   const importImage=async body=> {const image=await api.post('/arena/admin/media/import',body);await load();choose(image);};

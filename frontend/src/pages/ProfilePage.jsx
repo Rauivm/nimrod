@@ -31,9 +31,7 @@ function AvatarUpload({ avatarUrl, displayName, isOwn, onUploaded }) {
       const uploadFile = await optimizeImageFile(file);
       const fd = new FormData();
       fd.append('file', uploadFile);
-      const res = await fetch('/api/me/avatar', { method: 'PATCH', body: fd });
-      if (!res.ok) throw new Error('Upload falhou');
-      const data = await res.json();
+      const data = await api.upload('/me/avatar', fd, 'PATCH');
       onUploaded?.(data.avatarUrl);
     } catch (err) {
       alert(err.message);

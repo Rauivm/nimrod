@@ -633,12 +633,8 @@ function PatchNoteForm({ onClose, onCreate }) {
       fd.append('content',      JSON.stringify({ sections }));
       if (file) fd.append('file', file);
 
-      const res = await fetch('/api/patch-notes', { method: 'POST', body: fd });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: res.statusText }));
-        throw new Error(err.error || 'Erro ao criar nota');
-      }
-      onCreate?.(await res.json());
+      const created = await api.upload('/patch-notes', fd);
+      onCreate?.(created);
       onClose?.();
     } catch (e) { alert(e.message); }
     setSubmitting(false);

@@ -63,7 +63,7 @@ export async function redeemIdentityProof(id, secret) {
     };
   });
 }
-export async function foundryClient(request) {
+export async function foundryClient(request, db={query}) {
   let payload;
   try {
     const token = request.headers.authorization?.replace(/^Bearer /, '');
@@ -74,7 +74,7 @@ export async function foundryClient(request) {
     fail(401, 'Autentique sua conta Nimrod no painel Foundry.');
   }
   if (payload.purpose !== 'foundry-client') fail(401, 'Token não destinado ao cliente Foundry.');
-  const user = (await query(`SELECT u.* FROM foundry_user_links l JOIN users u ON u.id=l.user_id
+  const user = (await db.query(`SELECT u.* FROM foundry_user_links l JOIN users u ON u.id=l.user_id
     WHERE l.world_id=$1 AND l.foundry_user_id=$2 AND l.user_id=$3`, [payload.worldId, payload.foundryUserId, payload.sub])).rows[0];
   if (!user) fail(401, 'Vínculo revogado.');
   return {

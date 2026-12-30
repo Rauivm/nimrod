@@ -186,6 +186,7 @@ async function closeActiveSession(client, mission, user, summary = null) {
     rows
   } = await client.query("UPDATE session_logs SET status='closed',closed_at=NOW(),closed_by=$2,summary=COALESCE($3,summary) WHERE mission_id=$1 AND status='open' AND deleted_at IS NULL RETURNING *", [mission.id, user.id, summary]);
   for (const session of rows) {
+    await client.query('UPDATE session_contexts SET released_at=clock_timestamp() WHERE session_id=$1 AND released_at IS NULL',[session.id]);
     await client.query(`INSERT INTO session_snapshots(session_id,player_id,actor_name,total_gold_delta,total_xp_delta,total_hp_delta,potions_used)
       SELECT $1,player_id,MAX(actor_name),COALESCE(SUM(delta) FILTER(WHERE resource_type='gold'),0),
       COALESCE(SUM(delta) FILTER(WHERE resource_type='xp'),0),COALESCE(SUM(delta) FILTER(WHERE resource_type='hp'),0),
@@ -197,7 +198,7 @@ async function closeActiveSession(client, mission, user, summary = null) {
   await client.query('UPDATE foundry_handshakes SET expires_at=NOW() WHERE mission_id=$1', [mission.id]);
   return rows[0] || null;
 }
-export async function transitionMission(id, user, action, body = {}) {
+export async function transitionMission(id, user, action, body = {}, fromPanel = false) {
   return transaction(async client => {
     const mission = await lockedMission(client, id);
     requireManager(mission, user);
@@ -206,8 +207,13 @@ export async function transitionMission(id, user, action, body = {}) {
       session: null,
       reused: true
     };
+    if (body.expectedSessionId !== undefined) {
+      const current=(await client.query("SELECT id FROM session_logs WHERE mission_id=$1 AND status='open' AND deleted_at IS NULL",[id])).rows[0];
+      if (!current || current.id!==body.expectedSessionId) fail(409,'A sessão mudou. Atualize a aventura.');
+    }
     let session = null;
     if (action === 'START') {
+      if (fromPanel && mission.gm_id!==user.id) fail(403,'Só o narrador designado pode iniciar pelo painel.');
       if (mission.status === 'RUNNING') {
         const active = await client.query("SELECT * FROM session_logs WHERE mission_id=$1 AND status='open' AND deleted_at IS NULL", [id]);
         if (!active.rows[0]) fail(409, 'Estado inconsistente: missão sem sessão ativa.');
@@ -217,6 +223,10 @@ export async function transitionMission(id, user, action, body = {}) {
         };
       }
       if (!['OPEN', 'CLOSED', 'PAUSED'].includes(mission.status)) fail(409, 'A missão não pode iniciar neste estado.');
+      const previous=(await client.query("SELECT id FROM session_logs WHERE mission_id=$1 AND deleted_at IS NULL ORDER BY started_at DESC,id DESC LIMIT 1",[id])).rows[0];
+      if ((previous && body.previousSessionId===undefined && body.intent==='create') ||
+          (body.previousSessionId!==undefined && body.previousSessionId!==(previous?.id ?? null)))
+        fail(409,'Há outra sessão no histórico. Atualize antes de iniciar.');
       if (!mission.gm_id) fail(409, 'Designe um narrador que tenha aceitado a missão.');
       if (!isGM((await client.query('SELECT role FROM users WHERE id=$1', [mission.gm_id])).rows[0])) fail(409, 'O narrador designado não possui mais uma conta GM.');
       if (!mission.min_players) fail(409, 'Configure o mínimo de participantes desta missão legada.');
@@ -226,14 +236,14 @@ export async function transitionMission(id, user, action, body = {}) {
       if (body.code) {
         const hs = await client.query('SELECT * FROM foundry_handshakes WHERE code=$1 FOR UPDATE', [String(body.code).trim().toUpperCase()]);
         handshake = hs.rows[0];
-        if (!handshake || handshake.expires_at && new Date(handshake.expires_at) <= new Date() || handshake.mission_id && handshake.mission_id !== id) fail(400, 'Código inválido, expirado ou usado em outra missão.');
+        if (!handshake || handshake.session_id || handshake.expires_at && new Date(handshake.expires_at) <= new Date() || handshake.mission_id && handshake.mission_id !== id) fail(400, 'Código inválido, expirado ou usado em outra missão.');
       }
       let arc = (await client.query("SELECT * FROM mission_arcs WHERE mission_id=$1 AND status='active' AND deleted_at IS NULL ORDER BY arc_number DESC LIMIT 1", [id])).rows[0];
       if (!arc) arc = (await client.query(`INSERT INTO mission_arcs(mission_id,title,arc_number,primary_gm_id)
         SELECT $1,$2,COALESCE(MAX(arc_number),0)+1,$3 FROM mission_arcs WHERE mission_id=$1 RETURNING *`, [id, mission.title, mission.gm_id])).rows[0];
       const players = (await client.query("SELECT user_id FROM mission_participants WHERE mission_id=$1 AND type='PLAYER' AND approval_status='APPROVED' ORDER BY joined_at,id", [id])).rows.map(p => p.user_id);
-      session = (await client.query(`INSERT INTO session_logs(title,campaign,session_number,opened_by,primary_gm_id,narrator_ids,player_ids,arc_id,mission_id)
-        SELECT $2,$3,COALESCE(MAX(session_number),0)+1,$4,$5,$6,$7,$8,$1 FROM session_logs WHERE mission_id=$1 RETURNING *`, [id, body.title?.trim() || mission.title, mission.title, user.id, mission.gm_id, [mission.gm_id], players, arc.id])).rows[0];
+      session = (await client.query(`INSERT INTO session_logs(title,campaign,session_number,opened_by,primary_gm_id,narrator_ids,player_ids,arc_id,mission_id,context_required)
+        SELECT $2,$3,COALESCE(MAX(session_number),0)+1,$4,$5,$6,$7,$8,$1,true FROM session_logs WHERE mission_id=$1 RETURNING *`, [id, body.title?.trim() || mission.title, mission.title, user.id, mission.gm_id, [mission.gm_id], players, arc.id])).rows[0];
       await client.query(`INSERT INTO session_character_roster(session_id,user_id,character_id,level_at_start)
         SELECT $1,mp.user_id,pc.id,CASE WHEN pc.level>0 THEN pc.level END
         FROM mission_participants mp
@@ -364,12 +374,16 @@ export async function linkMissionFoundrySession(sessionId, user, code) {
   if (!original?.mission_id) return null; // Keep standalone legacy session handling.
   return transaction(async client => {
     const mission = await lockedMission(client, original.mission_id);
-    requireManager(mission, user);
-    const session = (await client.query('SELECT * FROM session_logs WHERE id=$1 AND deleted_at IS NULL', [sessionId])).rows[0];
+    const session = (await client.query('SELECT * FROM session_logs WHERE id=$1 AND deleted_at IS NULL FOR UPDATE', [sessionId])).rows[0];
+    if (!isGM(user) || !session?.narrator_ids.includes(user.id)) requireManager(mission,user);
     if (session?.status !== 'open') fail(409, 'A sessão não está aberta.');
     if (typeof code !== 'string' || !code.trim()) fail(400, 'Código obrigatório.');
     const handshake = (await client.query('SELECT * FROM foundry_handshakes WHERE code=$1 FOR UPDATE', [code.trim().toUpperCase()])).rows[0];
     if (!handshake || handshake.expires_at && new Date(handshake.expires_at) <= new Date() || handshake.session_id && handshake.session_id !== session.id) fail(409, 'Código inválido, expirado ou já usado.');
+    const conflicts=await client.query(`SELECT 1 FROM session_contexts WHERE session_id=$1 AND world_id<>$2 AND released_at IS NULL
+      UNION ALL SELECT 1 FROM foundry_handshakes WHERE session_id=$1 AND world_id<>$2 AND (expires_at IS NULL OR expires_at>now())`,[session.id,handshake.world_id]);
+    if(conflicts.rowCount || (handshake.mission_id && handshake.mission_id!==mission.id)) fail(409,'O código não corresponde à mesa desta aventura.');
+    if(handshake.session_id===session.id)return {ok:true,sessionId:session.id,worldId:handshake.world_id};
     await client.query('UPDATE foundry_handshakes SET session_id=$2,mission_id=$3,claimed_at=COALESCE(claimed_at,NOW()),claimed_by=$4 WHERE code=$1', [handshake.code, session.id, mission.id, user.id]);
     await history(client, mission, user, 'FOUNDRY_LINKED', null, {
       sessionId: session.id,

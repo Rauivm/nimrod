@@ -1,3 +1,4 @@
+import { projectConnection } from './sessionAudit.js';
 import { transaction, query } from '../db/index.js';
 import { fail, requireUuid, managesMission, requireManager } from './missionRules.js';
 import { lockedMission, history } from './missionBoard.js';
@@ -67,7 +68,7 @@ export async function confirmAttendance(sessionId, user, targetId, confirmed, re
 export async function recordConnection(sessionId, {
   userId,
   actorId,
-  eventType
+  eventType, worldId, contextId
 }) {
   if (!['enter', 'leave', 'reconnect', 'heartbeat'].includes(eventType)) fail(400, 'Evento de conexão inválido.');
   return transaction(async client => {
@@ -76,6 +77,11 @@ export async function recordConnection(sessionId, {
       mission
     } = await sessionMission(client, sessionId);
     if (session.status !== 'open') fail(409, 'Sessão encerrada.');
+    await client.query('SELECT id FROM session_logs WHERE id=$1 FOR UPDATE',[sessionId]);
+    const binding=(await client.query('SELECT id,world_id FROM session_contexts WHERE session_id=$1 AND released_at IS NULL',[sessionId])).rows[0];
+    if (binding || worldId || contextId || session.context_required) {
+      if (!binding || binding.id!==contextId || binding.world_id!==worldId) fail(409,'Mesa alterada. Confira a sessão.');
+    }
     let pc;
     if (!userId && actorId) {
       pc = (await client.query('SELECT id,user_id FROM player_characters WHERE foundry_actor_id=$1 AND active=TRUE', [actorId])).rows[0];
@@ -85,19 +91,16 @@ export async function recordConnection(sessionId, {
       persisted: false,
       reason: 'Conta não vinculada ou fora da lista da sessão.'
     };
-    const characterId = pc?.id || (await client.query('SELECT character_id FROM mission_participants WHERE mission_id=$1 AND user_id=$2', [mission.id, userId])).rows[0]?.character_id || null;
+    const characterId = pc?.id || (await client.query('SELECT character_id FROM session_character_roster WHERE session_id=$1 AND user_id=$2', [session.id, userId])).rows[0]?.character_id || null;
     const type = {
       enter: 'PLAYER_CONNECTED',
       leave: 'PLAYER_DISCONNECTED',
       reconnect: 'PLAYER_RECONNECTED',
       heartbeat: 'PLAYER_HEARTBEAT'
     }[eventType];
-    await client.query('INSERT INTO session_events(session_id,mission_id,event_type,player_id,character_id,payload) VALUES($1,$2,$3,$4,$5,$6)', [sessionId, mission.id, type, userId, characterId, JSON.stringify({
-      connectionOnly: true
-    })]);
-    await client.query(`INSERT INTO session_attendance(session_id,mission_id,user_id,character_id,left_at,last_seen_at)
-      VALUES($1,$2,$3,$4,CASE WHEN $5 THEN NOW() ELSE NULL END,NOW())
-      ON CONFLICT(session_id,user_id) DO UPDATE SET last_seen_at=NOW(),left_at=CASE WHEN $5 THEN NOW() ELSE NULL END`, [sessionId, mission.id, userId, characterId, eventType === 'leave']);
+    const event=await client.query(`INSERT INTO session_events(session_id,mission_id,event_type,player_id,character_id,payload,context_id,occurred_at,submitted_by,schema_version)
+      VALUES($1,$2,$3,$4,$5,$6,$7,clock_timestamp(),$8,1) RETURNING *`,[sessionId,mission.id,type,userId,characterId,{connectionOnly:true},binding?.id,binding ? userId : null]);
+    await projectConnection(client,event.rows[0]);
     return {
       persisted: true,
       userId

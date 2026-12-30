@@ -1,3 +1,5 @@
+import { captureContext } from '../services/sessionContext.js';
+import { publishSession, eventWindow, lockOpenSession, checkReplay, projectConnection } from '../services/sessionAudit.js';
 /**
  * src/routes/sessionEvents.js
  *
@@ -22,31 +24,23 @@
  * null. Isso é intencional: session_events existe para capturar TUDO, não
  * só o que já está sincronizado com o Nimrod.
  *
- * ── session_attendance é uma PROJEÇÃO, não uma segunda origem ──────────────
- * session_events é a única fonte de verdade para presença. session_attendance
- * (entered_at/left_at/last_seen_at) é um estado DERIVADO, atualizado como
- * efeito colateral de processar eventos PLAYER_CONNECTED/DISCONNECTED/
- * RECONNECTED/HEARTBEAT — nunca escrito diretamente por nenhum outro
- * caminho. Isso existe apenas por conveniência de leitura (consultas
- * rápidas de "quem está online agora" sem varrer a timeline inteira); se a
- * projeção falhar por qualquer motivo, o evento em session_events (a fonte
- * de verdade) já foi gravado e nunca é perdido — a projeção pode, em
- * princípio, ser reconstruída do zero reprocessando a timeline.
- * 
+ * A projeção de presença é atômica com o evento.
  */
 
-import { query } from '../db/index.js';
-import { broadcast } from '../ws/broadcast.js';
+import { query, transaction } from '../db/index.js';
 import { assertRateLimit } from '../middleware/rateLimit.js';
 import { isGMPrincipal, requireGM } from '../lib/roles.js';
 import { isFoundryRequest } from '../lib/foundryAuth.js';
 import { isValidUuid } from '../lib/validation.js';
-import { resolveEventIdentity, resolveActorOwnership } from '../services/actorResolution.js';
+import { resolveActorOwnership } from '../services/actorResolution.js';
 
 function serializeSessionEvent(row) {
   return {
     id:             row.id,
     sessionId:      row.session_id,
+    contextId:      row.context_id ?? null,
+    submittedBy:    row.submitted_by ?? null,
+    schemaVersion:  row.schema_version ?? null,
     missionId:      row.mission_id ?? null,
     eventType:      row.event_type,
     occurredAt:     row.occurred_at,
@@ -60,10 +54,6 @@ function serializeSessionEvent(row) {
     createdAt:      row.created_at,
   };
 }
-// ── Projeção: session_events → session_attendance ──────────────────────────
-// Único ponto do sistema que escreve em session_attendance. Ver nota de
-// arquitetura no topo do arquivo — isto é um efeito colateral best-effort,
-// nunca uma segunda fonte de verdade.
 const PLAYER_HANDLERS_EVENT_TYPES = Object.freeze({
   CONNECTED:    'PLAYER_CONNECTED',
   DISCONNECTED: 'PLAYER_DISCONNECTED',
@@ -78,50 +68,6 @@ function compactObject(obj) {
     Object.entries(obj).filter(([, value]) => value !== undefined && value !== null && value !== ''),
   );
 }
-
-/**
- * Aplica o efeito de um evento de presença recém-gravado sobre
- * session_attendance. Chamada DEPOIS que o INSERT em session_events já
- * teve sucesso — uma falha aqui nunca deve derrubar a resposta da rota
- * nem sugerir que o evento não foi registrado (ele foi; isto é só a
- * projeção de leitura rápida).
- *
- * @returns {Promise<void>}
- */
-async function applyAttendanceProjection({ sessionId, missionId, eventType, playerId, characterId, actorName, occurredAt }) {
-  if (!playerId || !ATTENDANCE_PROJECTED_TYPES.has(eventType)) return;
-
-  const ts = occurredAt ? new Date(occurredAt) : new Date();
-
-  if (eventType === PLAYER_HANDLERS_EVENT_TYPES.CONNECTED || eventType === PLAYER_HANDLERS_EVENT_TYPES.RECONNECTED) {
-    // left_at = NULL: reconectou/entrou de novo, limpa qualquer saída anterior
-    await query(
-      `INSERT INTO session_attendance
-         (session_id, mission_id, user_id, character_id, actor_name, entered_at, last_seen_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $6)
-       ON CONFLICT (session_id, user_id) DO UPDATE SET
-         character_id = CASE WHEN session_attendance.confirmed_at IS NOT NULL THEN session_attendance.character_id
-                             ELSE COALESCE(EXCLUDED.character_id, session_attendance.character_id) END,
-         actor_name   = COALESCE(EXCLUDED.actor_name,   session_attendance.actor_name),
-         last_seen_at = EXCLUDED.last_seen_at,
-         left_at      = NULL`,
-      [sessionId, missionId, playerId, characterId, actorName, ts],
-    );
-  } else if (eventType === PLAYER_HANDLERS_EVENT_TYPES.DISCONNECTED) {
-    await query(
-      `UPDATE session_attendance
-       SET left_at = $1, last_seen_at = $1
-       WHERE session_id = $2 AND user_id = $3 AND left_at IS NULL`,
-      [ts, sessionId, playerId],
-    );
-  } else if (eventType === PLAYER_HANDLERS_EVENT_TYPES.HEARTBEAT) {
-    await query(
-      `UPDATE session_attendance SET last_seen_at = $1 WHERE session_id = $2 AND user_id = $3`,
-      [ts, sessionId, playerId],
-    );
-  }
-}
-
 
 export async function sessionEventRoutes(fastify) {
 
@@ -154,7 +100,7 @@ export async function sessionEventRoutes(fastify) {
     const sl = session.rows[0];
 
     if (sl.status !== 'open') {
-      return reply.code(400).send({ error: `Sessão já está com status "${sl.status}" e não aceita novos eventos.` });
+      return reply.code(409).send({ code: 'SESSION_CLOSED', error: `Sessão já está com status "${sl.status}" e não aceita novos eventos.` });
     }
 
     if (!isFoundryOrigin && !isGMPrincipal(req.user) && !sl.narrator_ids.includes(req.user.id)) {
@@ -173,58 +119,50 @@ export async function sessionEventRoutes(fastify) {
       occurredAt     = null,
     } = req.body ?? {};
 
-    if (!eventType?.trim()) {
+    if (typeof eventType !== 'string' || !eventType.trim()) {
       return reply.code(400).send({ error: 'eventType é obrigatório.' });
     }
-    if (payload !== null && typeof payload !== 'object') {
+    if ((occurredAt !== null && (typeof occurredAt !== 'string' || !Number.isFinite(Date.parse(occurredAt)))) ||
+        [actorId,actorName,foundryName,foundryEventId].some(v => v !== null && (typeof v !== 'string' || !v.trim()))) {
+      return reply.code(400).send({error:'Data ou identificação do evento inválida.'});
+    }
+    if (payload !== null && (typeof payload !== 'object' || Array.isArray(payload))) {
       return reply.code(400).send({ error: 'payload deve ser um objeto.' });
     }
 
-    // Resolução de identidade — best-effort, NUNCA bloqueante. Diferente
-    // de resource_deltas, aqui não exigimos que a resolução funcione: um
-    // actorId de NPC (nunca sincronizado) ou de um personagem ainda não
-    // sincronizado continua gerando o evento normalmente, só sem
-    // character_id/player_id preenchidos.
-    let resolvedCharacterId = characterId ?? null;
-    let resolvedPlayerId    = playerId    ?? null;
-    let resolvedActorName   = actorName   ?? null;
-    let resolvedIdentity    = null;
-
-    const isFoundryConnection = isFoundryOrigin && ATTENDANCE_PROJECTED_TYPES.has(eventType.trim());
-    if (!isFoundryConnection && (actorId || foundryName || resolvedPlayerId || resolvedCharacterId)) {
-      resolvedIdentity = await resolveEventIdentity({
-        playerId: resolvedPlayerId,
-        actorId,
-        characterId: resolvedCharacterId,
-        actorName,
-        foundryName,
-      });
-      if (resolvedIdentity) {
-        resolvedPlayerId    = resolvedIdentity.playerId;
-        resolvedCharacterId = resolvedCharacterId ?? resolvedIdentity.characterId;
-        resolvedActorName   = resolvedActorName   ?? resolvedIdentity.actorName;
-      }
-      // identity === null (ex: NPC, personagem não sincronizado) → segue
-      // sem interromper; actor_id bruto é preservado abaixo de qualquer forma.
+    if (['TABLE_SELECTED','TABLE_RELEASED'].includes(eventType.trim()))
+      return reply.code(403).send({error:'Evento reservado à confirmação da mesa.'});
+    const connection = ATTENDANCE_PROJECTED_TYPES.has(eventType.trim());
+    const isFoundryConnection = isFoundryOrigin && connection;
+    if (!isFoundryOrigin && ((playerId && !isValidUuid(playerId)) || (characterId && !isValidUuid(characterId)))) {
+      return reply.code(400).send({error:'Identificação inválida.'});
     }
-
-    if (resolvedPlayerId && !isValidUuid(resolvedPlayerId)) {
-      return reply.code(400).send({ error: `playerId inválido: "${resolvedPlayerId}".` });
+    const owner = actorId ? await resolveActorOwnership(actorId,isFoundryOrigin ? req.body.worldId : null) : null;
+    // Never infer ownership from a display name or from IDs provided by the module.
+    let resolvedPlayerId = owner?.userId ?? (!isFoundryOrigin ? playerId : null);
+    let resolvedCharacterId = owner?.characterId ?? (!isFoundryOrigin ? characterId : null);
+    if (!isFoundryOrigin && ((playerId && playerId !== resolvedPlayerId) || (characterId && characterId !== resolvedCharacterId))) {
+      return reply.code(400).send({error:'Ator e ficha incompatíveis.'});
     }
-    if (resolvedCharacterId && !isValidUuid(resolvedCharacterId)) {
-      return reply.code(400).send({ error: `characterId inválido: "${resolvedCharacterId}".` });
+    if (resolvedCharacterId && !owner) {
+      const pc=(await query('SELECT user_id FROM player_characters WHERE id=$1 AND active AND NOT retired AND NOT COALESCE(dead,false)',[resolvedCharacterId])).rows[0];
+      if (!pc?.user_id || (playerId && pc.user_id!==playerId)) return reply.code(400).send({error:'Ficha incompatível com o jogador.'});
+      resolvedPlayerId=pc.user_id;
     }
-
-    if (isFoundryConnection) {
-      const stable = actorId ? await resolveActorOwnership(actorId) : null;
-      resolvedPlayerId = stable?.userId || null;
-      resolvedCharacterId = stable?.characterId || null;
-      resolvedIdentity = stable ? {playerId:stable.userId,characterId:stable.characterId,actorName:stable.actorName} : null;
-      if (resolvedPlayerId && !(await query("SELECT 1 FROM mission_participants WHERE mission_id=$1 AND user_id=$2 AND type='PLAYER' AND approval_status='APPROVED'",[sl.mission_id,resolvedPlayerId])).rows.length) {
-        resolvedPlayerId=null; resolvedCharacterId=null; resolvedIdentity=null;
+    if (connection && resolvedPlayerId && sl.mission_id) {
+      const seat = await query(`SELECT 1 FROM session_logs s
+        JOIN mission_participants p ON p.mission_id=s.mission_id AND p.user_id=$2 AND p.type='PLAYER' AND p.approval_status='APPROVED'
+        LEFT JOIN session_character_roster r ON r.session_id=s.id AND r.user_id=p.user_id
+        WHERE s.id=$1 AND $2=ANY(s.player_ids) AND ($3::uuid IS NULL OR r.character_id IS NULL OR r.character_id=$3)`,
+        [sl.id,resolvedPlayerId,resolvedCharacterId]);
+      if (!seat.rows.length) {
+        if (!isFoundryOrigin) return reply.code(400).send({error:'Jogador ou ficha fora da sessão.'});
+        resolvedPlayerId=null;
+        resolvedCharacterId=null;
       }
     }
-
+    const resolvedActorName = owner?.actorName ?? actorName;
+    const resolvedIdentity = resolvedPlayerId ? {playerId:resolvedPlayerId,characterId:resolvedCharacterId} : null;
     const basePayload = {...(payload ?? {})};
     if(isFoundryConnection) {
       // Labels and client-provided Nimrod IDs are never an identity proof.
@@ -248,16 +186,17 @@ export async function sessionEventRoutes(fastify) {
         }
       : basePayload;
 
-    let res;
-    try {
-      res = await query(
+    const saved = await transaction(async client => {
+      await lockOpenSession(client, sl.id);
+      const {contextId,submittedBy}=await captureContext(client,req,sl,isFoundryOrigin,resolvedIdentity);
+      const res = await client.query(
         `INSERT INTO session_events
            (session_id, mission_id, event_type, occurred_at,
             actor_id, actor_name, character_id, player_id,
-            payload, foundry_event_id)
+            payload, foundry_event_id, context_id, submitted_by, schema_version)
          VALUES ($1, $2, $3, COALESCE($4::timestamptz, NOW()),
-                 $5, $6, $7, $8, $9, $10)
-         RETURNING *`,
+                 $5, $6, $7, $8, $9, $10, $11, $12, 1)
+         ON CONFLICT (foundry_event_id) DO NOTHING RETURNING *`,
         [
           req.params.id,
           sl.mission_id ?? null,
@@ -268,29 +207,17 @@ export async function sessionEventRoutes(fastify) {
           resolvedCharacterId,
           resolvedPlayerId,
           JSON.stringify(enrichedPayload),
-          foundryEventId ?? null,
+          foundryEventId ?? null, contextId, submittedBy,
         ],
       );
-    } catch (err) {
-      if (err.code === '23505' && err.constraint?.includes('foundry_event_id')) {
-        return reply.code(409).send({ error: 'Evento já registrado (foundry_event_id duplicado).' });
-      }
-      throw err;
-    }
-
-    const event = serializeSessionEvent(res.rows[0]);
-    applyAttendanceProjection({
-      sessionId:   req.params.id,
-      missionId:   sl.mission_id ?? null,
-      eventType:   event.eventType,
-      playerId:    event.playerId,
-      characterId: event.characterId,
-      actorName:   event.actorName,
-      occurredAt:  event.occurredAt,
-    }).catch(err => {
-      req.log.warn({ err, sessionId: req.params.id, eventId: event.id }, 'Falha ao projetar presença em session_attendance');
+      if (!res.rows.length) return checkReplay(client,'session_events',sl.id,req.body,resolvedPlayerId,resolvedCharacterId,enrichedPayload,contextId,submittedBy,resolvedActorName);
+      if (connection) await projectConnection(client,res.rows[0]);
+      return res.rows[0];
     });
-    broadcast('SESSION_EVENT_LOGGED', { sessionId: req.params.id, event });
+    if (saved.duplicate) return reply.code(409).send(saved);
+    const event = serializeSessionEvent(saved);
+    if (connection && saved.player_id && sl.mission_id) await publishSession('SESSION_CONNECTION_UPDATED',{sessionId:sl.id});
+    await publishSession('SESSION_EVENT_LOGGED', { sessionId: req.params.id, event });
     return reply.code(201).send(event);
   });
 
@@ -319,13 +246,14 @@ export async function sessionEventRoutes(fastify) {
     const where  = ['session_id = $1'];
 
     if (eventType) {
-      const types = eventType.split(',').map(t => t.trim()).filter(Boolean);
+      const types = String(eventType).split(',').map(t => t.trim()).filter(Boolean);
       params.push(types);
       where.push(`event_type = ANY($${params.length})`);
     }
 
     const parsedLimit = Math.min(Math.max(parseInt(limit, 10) || 500, 1), 2000);
-    params.push(parsedLimit);
+    if (req.query.technical === 'hide') where.push("event_type <> 'PLAYER_HEARTBEAT'");
+    const window = eventWindow(req,params,where,'se',parsedLimit);
 
 
     const res = await query(
@@ -333,11 +261,10 @@ export async function sessionEventRoutes(fastify) {
        FROM session_events se
        LEFT JOIN users u ON u.id = se.player_id
        WHERE ${where.join(' AND ')}
-       ORDER BY se.occurred_at ASC
-       LIMIT $${params.length}`,
+       ${window.order}`,
       params,
     );
 
-    return res.rows.map(serializeSessionEvent);
+    return window.result(res.rows,serializeSessionEvent);
   });
 }

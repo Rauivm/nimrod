@@ -41,7 +41,7 @@ const PLAYER_USER = {
 };
 
 const CHARACTER_ROW = {
-  id: 'c1',
+  id: '33333333-3333-4333-8333-333333333333',
   foundry_actor_id: 'foundry-1',
   name: 'Thorin Oakenshield',
   level: 5,
@@ -81,7 +81,7 @@ describe('/me/characters routes', () => {
       expect(res.statusCode).toBe(200);
       const body = JSON.parse(res.body);
       expect(body).toHaveLength(1);
-      expect(body[0].id).toBe('c1');
+      expect(body[0].id).toBe('33333333-3333-4333-8333-333333333333');
       expect(body[0].name).toBe('Thorin Oakenshield');
       expect(body[0].classe).toBe('Fighter');
       expect(body[0].race).toBe('Dwarf');
@@ -122,13 +122,13 @@ describe('/me/characters routes', () => {
       expect(body).toHaveLength(2);
       
       // Unlinked character
-      expect(body[0].id).toBe('c1');
+      expect(body[0].id).toBe('33333333-3333-4333-8333-333333333333');
       expect(body[0].isLinked).toBe(false);
       expect(body[0].userId).toBeNull();
       expect(body[0].userDisplayName).toBeNull();
 
       // Linked to current user
-      expect(body[1].id).toBe('c1');
+      expect(body[1].id).toBe('33333333-3333-4333-8333-333333333333');
       expect(body[1].isLinked).toBe(true);
       expect(body[1].userId).toBe(PLAYER_USER.id);
       expect(body[1].userDisplayName).toBe('Player One');
@@ -155,14 +155,14 @@ describe('/me/characters routes', () => {
 
       expect(res.statusCode).toBe(200);
       const body = JSON.parse(res.body);
-      expect(body.id).toBe('c1');
+      expect(body.id).toBe('33333333-3333-4333-8333-333333333333');
       expect(body.userId).toBe(PLAYER_USER.id);
       
       expect(broadcast).toHaveBeenCalledWith(
         'CHARACTER_UPDATED',
         expect.objectContaining({
           userId: PLAYER_USER.id,
-          character: expect.objectContaining({ id: 'c1' }),
+          character: expect.objectContaining({ id: '33333333-3333-4333-8333-333333333333' }),
         })
       );
     });
@@ -173,7 +173,7 @@ describe('/me/characters routes', () => {
       const app = await buildTestApp({ mockUser: PLAYER_USER });
       const res = await app.inject({
         method: 'POST',
-        url: '/me/characters/nonexistent/link',
+        url: '/me/characters/99999999-9999-4999-8999-999999999999/link',
       });
 
       expect(res.statusCode).toBe(404);
@@ -249,14 +249,14 @@ describe('/me/characters routes', () => {
 
       expect(res.statusCode).toBe(200);
       const body = JSON.parse(res.body);
-      expect(body.id).toBe('c1');
+      expect(body.id).toBe('33333333-3333-4333-8333-333333333333');
       expect(body.userId).toBeNull();
 
       expect(broadcast).toHaveBeenCalledWith(
         'CHARACTER_UPDATED',
         expect.objectContaining({
           userId: PLAYER_USER.id,
-          character: expect.objectContaining({ id: 'c1' }),
+          character: expect.objectContaining({ id: '33333333-3333-4333-8333-333333333333' }),
         })
       );
     });
@@ -283,7 +283,7 @@ describe('/me/characters routes', () => {
       const app = await buildTestApp({ mockUser: PLAYER_USER });
       const res = await app.inject({
         method: 'DELETE',
-        url: '/me/characters/nonexistent/link',
+        url: '/me/characters/99999999-9999-4999-8999-999999999999/link',
       });
 
       expect(res.statusCode).toBe(404);

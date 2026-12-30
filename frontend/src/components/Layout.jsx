@@ -1,3 +1,4 @@
+import { TableChooser } from './TableChooser.jsx';
 import NotificationCenter from './NotificationCenter.jsx';
 import { NotificationProvider } from '../contexts/NotificationContext.jsx';
 import { Outlet, NavLink, Link, useLocation } from 'react-router-dom';
@@ -140,6 +141,7 @@ export default function Layout() {
       {user && <div className="app-account"><span className="app-account-avatar">{(user.displayName || user.name || '?')[0]}</span><div><Link to="/profile">{user.displayName || user.name}</Link><small>{roleLabel(user.role)}</small></div><Button variant="ghost" className="ui-icon-button" aria-label="Editar nome de exibição" onClick={() => setShowEdit(true)}><Pencil size={15} /></Button></div>}
       <p className="app-sidebar-footnote"><span className="element-affinity-mark"><ElementIcon icon={theme.icon} size={14} /></span>{theme.epithet}</p>
     </aside>
+    <TableChooser />
     <div className="app-workspace" inert={menuOpen ? '' : undefined}><main id="main-content" className="site-main" tabIndex={-1}><Outlet /></main><footer className="app-footer"><span>NIMROD</span> Um mundo. Infinitas histórias.</footer></div>
     {showEdit && <EditDisplayNameModal onClose={() => setShowEdit(false)} />}
     {showThemes && <ElementThemePicker onClose={() => setShowThemes(false)} />}

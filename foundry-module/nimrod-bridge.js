@@ -1,32 +1,10 @@
 /**
- * nimrod-bridge.js — Nimrod Bridge v3
- *
- * FLUXO:
- *   1. GM abre o mundo → módulo inicializa
- *   2. Verifica se há código salvo nas world settings (sessão já vinculada)
- *   3. Se não: gera novo código via POST /nimrod/handshake e exibe no painel
- *   4. Narrador copia o código e cola no Nimrod ao clicar "Iniciar campanha"
- *   5. Nimrod chama POST /missions/:id/start com o código → vincula sessão
- *   6. Módulo detecta via polling → ativa sync de eventos
- *   7. Ao encerrar no Nimrod → expires_at = now → módulo para eventos
- *
- * CÓDIGO NÃO EXPIRA AUTOMATICAMENTE:
- *   O código é válido durante toda a campanha. Se o Foundry reiniciar,
- *   o mesmo código é reutilizado (lido das world settings).
- *   Só é invalidado quando o narrador encerra a campanha no Nimrod.
- *
- * ESCOPO — o que este módulo NÃO faz:
- *   Presença (conectou/desconectou/reconectou/heartbeat/idle) NÃO é mais
- *   responsabilidade deste módulo. nimrod-bridge só entrega a sessão
- *   vinculada (activeSessionId na world setting); nimrod-session/
- *   PlayerHandlers.js assume a partir daí como única fonte de verdade
- *   para presença. Isso evita duas implementações independentes
- *   registrando o mesmo tipo de fato.
+ * O link e o código sugerem uma sessão. Apenas a confirmação autenticada
+ * no painel mission-panel inicia o vínculo e a captura neste cliente.
  */
 
 const MODULE_ID  = 'nimrod-bridge';
 const POLL_MS    = 5_000;
-const STATUS_CHECK_MS = 30_000;
 
 const CALENDAR_CHECK_MS = 60_000; // estação muda no máximo 1x por sessão — não precisa ser mais frequente que isso
 
@@ -83,7 +61,7 @@ Hooks.once('init', () => {
   game.settings.register(MODULE_ID, 'handshakeCode', {
     name: 'Código de handshake (auto)', scope: 'world', config: false, type: String, default: '',
   });
-  // SessionId ativo — propagado ao nimrod-session
+  // Compatibilidade com configurações antigas. Não inicia a captura.
   game.settings.register(MODULE_ID, 'activeSessionId', {
     name: 'Sessão Ativa (auto)', scope: 'world', config: false, type: String, default: '',
   });
@@ -102,7 +80,6 @@ const State = {
   sessionId:   null,
   linked:      false,
   pollTimer:   null,
-  watchTimer:  null,
   panel:       null,
   calendarTimer:   null,
   lastSeasonKey:   null,
@@ -112,7 +89,10 @@ const State = {
 
 // ─── HTTP ─────────────────────────────────────────────────────────────────────
 
-const base = () => (game.settings.get(MODULE_ID, 'nimrodUrl') ?? '').replace(/\/$/, '');
+const base = () => {
+    const url=String(game.settings.get(MODULE_ID, 'nimrodUrl') || '').trim().replace(/\/$/, '');
+    return !url || url.endsWith('/api') ? url : url+'/api';
+  };
 const key  = () => game.settings.get(MODULE_ID, 'nimrodApiKey') ?? '';
 const hdrs = () => ({ 'Content-Type': 'application/json', 'X-Nimrod-Key': key() });
 
@@ -131,7 +111,7 @@ async function nPost(path, body) {
 
 async function nGet(path) {
   const res = await fetch(`${base()}${path}`, { headers: hdrs() });
-  if (!res.ok) { const e = await res.json().catch(() => ({ error: res.statusText })); throw new Error(e.error ?? `HTTP ${res.status}`); }
+  if(!res.ok)throw Object.assign(new Error('HTTP '+res.status),{status:res.status});
   return res.json();
 }
 
@@ -140,16 +120,6 @@ function clearLaunchTokenFromUrl() {
   if (!url.searchParams.has('t')) return;
   url.searchParams.delete('t');
   window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
-}
-
-async function openMappedActor(actorName) {
-  if (!actorName) return;
-  const actor = game.actors?.find(a => a.name === actorName);
-  if (!actor) {
-    console.warn(`[${MODULE_ID}] Actor mapeado não encontrado: ${actorName}`);
-    return;
-  }
-  actor.sheet?.render(true);
 }
 
 async function consumeLaunchToken() {
@@ -166,18 +136,14 @@ async function consumeLaunchToken() {
     clearLaunchTokenFromUrl();
 
     const sessionId = contextValue(ctx, 'sessionId', 'activeSessionId');
-    const actorName = contextValue(ctx, 'actorName', 'actor', 'a');
-
-    if (sessionId) {
-      await onLinked(sessionId);
-    }
-    await openMappedActor(actorName);
+    if (!sessionId || ctx.world !== game.world.id) throw new Error('Confira o mundo da aventura.');
+    Hooks.callAll('nimrodTableHint',{sessionId,missionId:ctx.missionId});
 
     console.info(`%c[${MODULE_ID}] JWT Nimrod validado.`, 'color:#4a9a6a;font-weight:bold');
     return true;
   } catch (err) {
-    console.warn(`[${MODULE_ID}] JWT Nimrod inválido ou expirado:`, err.message);
     clearLaunchTokenFromUrl();
+    ui.notifications.warn('Nimrod · Link expirado ou mundo incorreto. Confira a aventura e abra novamente pelo Nimrod.');
     return false;
   }
 }
@@ -202,7 +168,7 @@ function renderPanel() {
         <button class="nb-x" title="Fechar">×</button>
       </div>`;
   } else {
-    const code = State.code ?? '–';
+    const code = /^[A-Z0-9]{7}$/.test(State.code) ? State.code : '–';
     panel.innerHTML = `
       <div class="nb-header">
         <span class="nb-icon">🎲</span>
@@ -213,7 +179,7 @@ function renderPanel() {
         <span class="nb-code" id="nb-code-text">${code}</span>
         <button class="nb-copy" title="Copiar código" id="nb-copy-btn">📋</button>
       </div>
-      <div class="nb-hint">Cole este código no Nimrod ao iniciar a campanha</div>
+      <div class="nb-hint">Para vincular por código, use Missões no Nimrod. Depois confirme a mesa neste mundo.</div>
       <div class="nb-actions">
         <button class="nb-btn" id="nb-new-btn">↺ Novo código</button>
       </div>
@@ -229,6 +195,7 @@ function renderPanel() {
   style.id = 'nb-style';
   style.textContent = `
     #nb-panel { position:fixed; bottom:16px; right:16px; z-index:9999; background:#1a1008; border:1px solid #7a5c18; border-radius:8px; padding:12px 14px; box-shadow:0 8px 32px rgba(0,0,0,.7); font-family:sans-serif; color:#e8c870; width:240px; user-select:none; }
+    @media(max-width:580px){ #nb-panel {bottom:72px;max-width:78vw} }
     #nb-panel .nb-header { display:flex; align-items:center; gap:6px; margin-bottom:8px; }
     #nb-panel .nb-row { display:flex; align-items:center; gap:10px; }
     #nb-panel .nb-row-gap { display:flex; gap:6px; align-items:center; }
@@ -277,7 +244,7 @@ function renderPanel() {
   useBtn?.addEventListener('click', async () => {
     const input = panel.querySelector('#nb-manual-input');
     const val = input?.value?.trim().toUpperCase();
-    if (!val || val.length < 4) return;
+    if(!/^[A-Z0-9]{7}$/.test(val))return ui.notifications.warn('Nimrod · Confira os sete caracteres do código.');
     await setCodeAndSave(val);
     startPolling();
     renderPanel();
@@ -307,7 +274,6 @@ async function initiateHandshake(forceNew = false) {
     const saved = game.settings.get(MODULE_ID, 'handshakeCode') || '';
     if (saved) {
       State.code = saved;
-      console.info(`%c[${MODULE_ID}] Reutilizando código salvo: ${saved}`, 'color:#c9a84c');
       renderPanel();
       startPolling();
       return;
@@ -318,10 +284,9 @@ async function initiateHandshake(forceNew = false) {
   if (State.pollTimer) { clearInterval(State.pollTimer); State.pollTimer = null; }
 
   try {
-    const worldState = collectWorld();
+    const worldState = {worldId:game.world.id};
     const data = await nPost('/nimrod/handshake', worldState);
     await setCodeAndSave(data.code);
-    console.info(`%c[${MODULE_ID}] Novo código: ${data.code}`, 'color:#c9a84c;font-weight:bold');
     renderPanel();
     startPolling();
   } catch (err) {
@@ -331,31 +296,22 @@ async function initiateHandshake(forceNew = false) {
   }
 }
 
-function collectWorld() {
-  const players = (game.users ?? []).filter(u => u.active).map(u => ({
-    foundryUserId: u.id, foundryName: u.name, isGM: u.isGM,
-    characterName: u.character?.name ?? null, actorId: u.character?.id ?? null,
-    hp: u.character?.system?.attributes?.hp?.value ?? null,
-  }));
-  const tokens = (canvas?.tokens?.placeables ?? []).map(t => ({
-    tokenId: t.id, actorId: t.actor?.id ?? null, actorName: t.actor?.name ?? t.name,
-    hp: t.actor?.system?.attributes?.hp?.value ?? null, isPC: t.actor?.type === 'character',
-  }));
-  return { worldId: game.world?.id ?? 'unknown', gmName: game.user?.name ?? null, players, tokens };
-}
-
-// ─── Polling ─────────────────────────────────────────────────────────────────
-
 async function pollStatus() {
   if (!State.code || State.linked) return;
+  const code=State.code;
   try {
-    const data = await nGet(`/nimrod/handshake/status?code=${encodeURIComponent(State.code)}`);
-    if (data.linked && data.sessionId) onLinked(data.sessionId);
+    const data = await nGet('/nimrod/handshake/status?code='+encodeURIComponent(code)+'&worldId='+encodeURIComponent(game.world.id));
+    if(code!==State.code)return;
+    if (data.linked && data.sessionStatus==='open' && data.sessionId && !State.linked) {
+      clearInterval(State.pollTimer);
+      Hooks.callAll('nimrodTableHint',{sessionId:data.sessionId,missionId:data.missionId});
+    }
   } catch (err) {
-    // 404 pode significar código inválido — não para o polling (pode ter sido
-    // gerado um novo código no servidor)
-    if (err.message.includes('404')) {
-      console.warn(`[${MODULE_ID}] Código não encontrado no servidor. Gere um novo se necessário.`);
+    if(err.status===404 && State.code===code && !State.linked){
+      clearInterval(State.pollTimer);
+      await setCodeAndSave('');
+      ui.notifications.warn('Nimrod · Código indisponível ou expirado. Gere um novo ou escolha a mesa em Missões e presença.');
+      renderPanel();
     }
   }
 }
@@ -367,69 +323,14 @@ function startPolling() {
 
 // ─── Vinculação ───────────────────────────────────────────────────────────────
 
-async function onLinked(sessionId) {
-  clearInterval(State.pollTimer); State.pollTimer = null;
-  State.linked = true; State.sessionId = sessionId;
-  console.info(`%c[${MODULE_ID}] ✅ Sessão vinculada: ${sessionId}`, 'color:#4a9a6a;font-weight:bold');
-
-  try {
-    if (game.settings.settings?.has('nimrod-session.activeSessionId')) {
-      await game.settings.set('nimrod-session', 'activeSessionId', sessionId);
-    }
-    await game.settings.set(MODULE_ID, 'activeSessionId', sessionId);
-  } catch {}
-
-  renderPanel();
-  ui.notifications?.info(`[${MODULE_ID}] Sessão Nimrod vinculada!`);
-  //await syncPresence(sessionId);
-  //registerPresenceHooks(sessionId);
-  startSessionWatcher(sessionId);
-  startCalendarWatcher();
-}
-
-// ─── Presença ────────────────────────────────────────────────────────────────
-
-async function sendPresence(sessionId, type, user, actor) {
-  if (!base() || !key() || !sessionId) return;
-  try {
-    await fetch(`${base()}/nimrod/session/presence`, {
-      method: 'POST', headers: hdrs(), keepalive: type === 'leave',
-      body: JSON.stringify({
-        sessionId, eventType: type,
-        foundryUserId: user.id, foundryName: user.name,
-        characterName: actor?.name ?? null, actorId: actor?.id ?? null,
-        hp: actor?.system?.attributes?.hp?.value ?? null,
-        occurredAt: new Date().toISOString(),
-      }),
-    });
-  } catch (e) { console.warn(`[${MODULE_ID}] Presença (${type}):`, e.message); }
-}
-
-async function syncPresence(sessionId) {
-  for (const u of (game.users ?? [])) {
-    if (!u.active) continue;
-    await sendPresence(sessionId, 'enter', u, u.character);
-  }
-}
-
-function registerPresenceHooks(sessionId) {
-  Hooks.on('userConnected', async (user, connected) => {
-    if (!State.linked || State.sessionId !== sessionId) return;
-    await sendPresence(sessionId, connected ? 'enter' : 'leave', user, user.character);
-  });
-  Hooks.on('updateUser', async (user, changes) => {
-    if (!State.linked || State.sessionId !== sessionId || !('character' in (changes ?? {}))) return;
-    const actor = game.actors?.get(changes.character);
-    await sendPresence(sessionId, 'reconnect', user, actor ?? null);
-  });
-  window.addEventListener('beforeunload', () => {
-    sendPresence(sessionId, 'leave', game.user, game.user?.character ?? null);
-    // Limpa settings ao sair (sessão encerrada externamente)
-    // Mantém o código — pode ser reutilizado na próxima abertura
-  }, { once: true });
-}
-
-// ─── Clima por estação ──────────────────────────────────────────────────────
+Hooks.on('nimrodTableChanged',ctx=>{
+  clearInterval(State.pollTimer);
+  State.sessionId=ctx?.sessionId ?? null;
+  State.linked=Boolean(ctx);
+  if(ctx)startCalendarWatcher();
+  else stopCalendarWatcher();
+  if(game.user.isGM)renderPanel();
+});
 
 /**
  * Troca o clima da cena atual pro clima configurado da estação, via FXMaster.
@@ -541,90 +442,10 @@ function stopCalendarWatcher() {
 
 // ─── Watcher de encerramento ─────────────────────────────────────────────────
 
-function startSessionWatcher(sessionId) {
-  if (State.watchTimer) clearInterval(State.watchTimer);
-  State.watchTimer = setInterval(async () => {
-    if (!State.linked || State.sessionId !== sessionId) { clearInterval(State.watchTimer); return; }
-    try {
-      const data = await nGet(`/nimrod/session/status?sessionId=${sessionId}`);
-      if (data.status === 'closed') {
-        clearInterval(State.watchTimer);
-        onSessionClosed(sessionId);
-      }
-    } catch { /* silencioso */ }
-  }, STATUS_CHECK_MS);
-}
-
-function onSessionClosed(sessionId) {
-  console.info(`%c[${MODULE_ID}] Sessão encerrada pelo Nimrod.`, 'color:#c04040');
-  State.linked = false; State.sessionId = null;
-  stopCalendarWatcher();
-
-  // Limpa código salvo — campanha encerrada
-  game.settings.set(MODULE_ID, 'handshakeCode', '').catch(() => {});
-  game.settings.set(MODULE_ID, 'activeSessionId', '').catch(() => {});
-  if (game.settings.settings?.has('nimrod-session.activeSessionId')) {
-    game.settings.set('nimrod-session', 'activeSessionId', '').catch(() => {});
-  }
-  ui.notifications?.warn(`[${MODULE_ID}] A campanha foi encerrada pelo narrador no Nimrod.`);
-  State.code = null;
-  renderPanel();
-}
-
-// ─── Entry point ──────────────────────────────────────────────────────────────
-
 Hooks.once('ready', async () => {
-  const launchedFromNimrod = await consumeLaunchToken();
-
-  if (!game.user.isGM) {
-    if (!launchedFromNimrod) {
-      console.info(`[${MODULE_ID}] Não é GM — aguardando sessionId do GM.`);
-    }
-    return;
-  }
-
-  if (launchedFromNimrod) return;
-
-  if (!base() || !key()) {
-    console.info(`[${MODULE_ID}] URL/API Key não configuradas — aguardando configuração.`);
-    State.linked = false;
-    renderPanel();
-    return;
-  }
-
-  // Verifica se há sessão salva — mas NÃO confia cegamente: valida contra o
-  // backend antes de marcar como vinculada. Uma setting "presa" de uma sessão
-  // já encerrada não deve fazer o módulo abrir já como "vinculado".
-  const savedSession = game.settings.get(MODULE_ID, 'activeSessionId') || '';
-  const savedCode     = game.settings.get(MODULE_ID, 'handshakeCode')    || '';
-
-  if (savedSession) {
-    try {
-      const data = await nGet(`/nimrod/session/status?sessionId=${savedSession}`);
-      if (data.status === 'open') {
-        // Sessão realmente ainda aberta no Nimrod — restaura normalmente
-        State.linked    = true;
-        State.sessionId = savedSession;
-        State.code      = savedCode || null;
-        console.info(`%c[${MODULE_ID}] Sessão ativa restaurada: ${savedSession}`, 'color:#4a9a6a');
-        renderPanel();
-//        await syncPresence(savedSession);
-//        registerPresenceHooks(savedSession);
-        startSessionWatcher(savedSession);
-        startCalendarWatcher();
-        return;
-      }
-      console.info(`[${MODULE_ID}] Sessão salva (${savedSession}) não está mais aberta (status: ${data.status}) — limpando e reiniciando handshake.`);
-    } catch (err) {
-      console.warn(`[${MODULE_ID}] Não foi possível validar sessão salva: ${err.message} — limpando e reiniciando handshake.`);
-    }
-
-    // Sessão salva é inválida/encerrada — limpa o estado preso
-    await game.settings.set(MODULE_ID, 'activeSessionId', '').catch(() => {});
-    State.linked    = false;
-    State.sessionId = null;
-  }
-
-  console.info(`%c[${MODULE_ID}] Inicializando handshake…`, 'color:#c9a84c;font-weight:bold');
-  await initiateHandshake(false);
+  if (await consumeLaunchToken()) return;
+  if (!game.user.isGM) return;
+  // Codes may suggest a destination but cannot select it or start recording.
+  if (base() && key()) await initiateHandshake(false);
+  else renderPanel();
 });

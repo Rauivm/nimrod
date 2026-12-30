@@ -45,9 +45,12 @@ export async function diaryFixture(staticRoot) {
       await board.joinMission(id,account,{characterId:hero.id});
     const play = async (title,action) => {
       const {session} = await board.transitionMission(id,gm,'START',{title});
+      const {selectTable}=await import('../src/services/sessionContext.js');
+      const worldId='diary-test';
+      const {contextId}=await selectTable(session.id,{user:gm,worldId},{missionId:id,worldId});
       for (const account of [player,ally]) await attendance.confirmAttendance(session.id,account,account.id,true);
-      await attendance.recordConnection(session.id,{userId:visitor.id,eventType:'enter'});
-      await attendance.recordConnection(session.id,{userId:player.id,eventType:'reconnect'});
+      await attendance.recordConnection(session.id,{worldId,contextId,userId:visitor.id,eventType:'enter'});
+      await attendance.recordConnection(session.id,{worldId,contextId,userId:player.id,eventType:'reconnect'});
       await db.query("UPDATE session_logs SET gm_notes='SEGREDO DO GM' WHERE id=$1",[session.id]);
       await board.transitionMission(id,gm,action,{confirmed:true});
       return session.id;

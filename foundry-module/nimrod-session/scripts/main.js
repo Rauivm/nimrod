@@ -25,7 +25,7 @@
  *   PLAYERs editando suas próprias fichas, sem duplicar entre clientes
  *   conectados simultaneamente:
  *
- *     if (userId !== game.user.id) return;
+ *     if (userId !== game.user.id || !SessionSync.activeSessionId) return;
  *
  * Identidade dos eventos:
  *   Todo evento enviado carrega `actorId` (Foundry actor._id), nunca
@@ -75,27 +75,8 @@ Hooks.once('init', () => {
     default: '',
   });
 
-  // Preenchido automaticamente pelo nimrod-bridge após o handshake
-  game.settings.register(MODULE_ID, 'activeSessionId', {
-    name:    'NS.Settings.ActiveSessionId',
-    hint:    'Preenchido automaticamente após o handshake com o Foundry.',
-    scope:   'world',
-    config:  true,
-    type:    String,
-    default: '',
-    onChange: (val) => {
-      SessionSync.clearSentCache();
-      console.log(`%cnimrod-session | Sessão ativa → ${val || '(nenhuma)'}`, 'color:#c9a84c');
-      // Se acabou de receber um sessionId e os hooks ainda não foram registrados, registra
-      if (val && !_hooksRegistered) _registerHooks();
-      // Presença tem ciclo de vida próprio (timers de heartbeat/idle) —
-      // liga ao entrar em sessão, desliga ao sair, independente do gate
-      // "uma vez para sempre" usado pelos hooks de recurso/item.
-      if (val) PlayerHandlers.register();
-      else     PlayerHandlers.unregister();
-    },
-  });
-
+  // A legacy world setting is never a selection for the current browser.
+  game.settings.register(MODULE_ID,'activeSessionId',{scope:'world',config:false,type:String,default:''});
   game.settings.register(MODULE_ID, 'onlyPlayerOwned', {
     name: 'NS.Settings.OnlyPlayerOwned', hint: 'NS.Settings.OnlyPlayerOwnedHint',
     scope: 'world', config: true, type: Boolean, default: true,
@@ -139,9 +120,12 @@ function _registerHooks() {
   const preUpdateCache = new Map();
   const preActorStateCache = new Map();
   const preItemUpdateCache = new Map();
+  Hooks.on('nimrodTableChanged',()=>{
+    preUpdateCache.clear(); preActorStateCache.clear(); preItemUpdateCache.clear();
+  });
 
   Hooks.on('preUpdateActor', (actor, changes, options, userId) => {
-    if (userId !== game.user.id) return; // só quem originou a mudança guarda snapshot
+    if (userId !== game.user.id || !SessionSync.activeSessionId) return; // só quem originou a mudança guarda snapshot
 
     const sys = changes?.system ?? {};
     const snapshot = {};
@@ -175,7 +159,7 @@ function _registerHooks() {
   });
 
   Hooks.on('updateActor', async (actor, changes, options, userId) => {
-    if (userId !== game.user.id) return; // só quem originou a mudança envia
+    if (userId !== game.user.id || !SessionSync.activeSessionId) return; // só quem originou a mudança envia
 
     const onlyOwned = game.settings.get(MODULE_ID, 'onlyPlayerOwned');
     if (onlyOwned && (!actor.hasPlayerOwner || actor.type !== 'character')) return;
@@ -201,7 +185,7 @@ function _registerHooks() {
       // deleteCombat abaixo). Mantido como rede de segurança.
       if (ev.delta === 0 && !ev.deltaMeta?.snapshot) continue;
 
-      await SessionSync.sendEvent({
+      void SessionSync.sendEvent({
         actorId: actor.id,
         actorName: actor.name,
         ...ev,
@@ -243,7 +227,7 @@ function _registerHooks() {
       }
 
       for (const eventType of structuralEvents) {
-        await SessionSync.sendSessionEvent({
+        void SessionSync.sendSessionEvent({
           eventType,
           actorId: actor.id,
           actorName: actor.name,
@@ -255,7 +239,7 @@ function _registerHooks() {
   });
 
   Hooks.on('preUpdateItem', (item, changes, options, userId) => {
-    if (userId !== game.user.id) return;
+    if (userId !== game.user.id || !SessionSync.activeSessionId) return;
     if (!game.settings.get(MODULE_ID, 'trackItems')) return;
 
     const sys = changes?.system ?? {};
@@ -283,7 +267,7 @@ function _registerHooks() {
   });
 
   Hooks.on('updateItem', async (item, changes, options, userId) => {
-    if (userId !== game.user.id) return;
+    if (userId !== game.user.id || !SessionSync.activeSessionId) return;
     if (!game.settings.get(MODULE_ID, 'trackItems')) return;
 
     const actor = item.parent;
@@ -301,7 +285,7 @@ function _registerHooks() {
 
     for (const ev of resourceEvents) {
       if (ev.delta === 0) continue;
-      await SessionSync.sendEvent({
+      void SessionSync.sendEvent({
         actorId: actor.id,
         actorName: actor.name,
         ...ev,
@@ -310,7 +294,7 @@ function _registerHooks() {
     }
 
     for (const ev of sessionEvents) {
-      await SessionSync.sendSessionEvent({
+      void SessionSync.sendSessionEvent({
         actorId: actor.id,
         actorName: actor.name,
         ...ev,
@@ -321,7 +305,7 @@ function _registerHooks() {
 
   console.log("register createItem");
   Hooks.on('createItem', async (item, options, userId) => {
-    if (userId !== game.user.id) return; // só quem originou a mudança envia
+    if (userId !== game.user.id || !SessionSync.activeSessionId) return; // só quem originou a mudança envia
     if (!game.settings.get(MODULE_ID, 'trackItems')) return;
     const actor = item.parent;
     if (!(actor instanceof Actor) || !actor.id) return;
@@ -330,14 +314,14 @@ function _registerHooks() {
     if (!SessionSync.activeSessionId) return;
     const ev = EventDetector.fromItemCreate(actor, item);
     if (!ev) return;
-    await SessionSync.sendEvent({
+    void SessionSync.sendEvent({
       actorId: actor.id, actorName: actor.name, ...ev,
       foundryEventId: `${game.world.id}-createItem-${item.id}-${Date.now()}`,
     });
   });
   console.log("register deleteItem");
   Hooks.on('deleteItem', async (item, options, userId) => {
-    if (userId !== game.user.id) return; // só quem originou a mudança envia
+    if (userId !== game.user.id || !SessionSync.activeSessionId) return; // só quem originou a mudança envia
     if (!game.settings.get(MODULE_ID, 'trackItems')) return;
 
     const actor = item.parent;
@@ -351,7 +335,7 @@ function _registerHooks() {
     const ev = EventDetector.fromItemDelete(actor, item);
     if (!ev) return;
 
-    await SessionSync.sendEvent({
+    void SessionSync.sendEvent({
       actorId: actor.id,
       actorName: actor.name,
       ...ev,
@@ -363,7 +347,7 @@ function _registerHooks() {
     if (!SessionSync.activeSessionId) return;
 
     const actor = combatant?.actor ?? null;
-    await SessionSync.sendSessionEvent({
+    void SessionSync.sendSessionEvent({
       eventType,
       actorId: actor?.id ?? null,
       actorName: actor?.name ?? combatant?.name ?? null,
@@ -384,44 +368,44 @@ function _registerHooks() {
   }
 
   Hooks.on('createCombat', async (combat, options, userId) => {
-    if (userId !== game.user.id) return;
-    await sendCombatEvent(combat, EventType.COMBAT_STARTED);
+    if (userId !== game.user.id || !SessionSync.activeSessionId) return;
+    void sendCombatEvent(combat, EventType.COMBAT_STARTED);
   });
 
   Hooks.on('updateCombat', async (combat, changes, options, userId) => {
-    if (userId !== game.user.id) return;
+    if (userId !== game.user.id || !SessionSync.activeSessionId) return;
     if (changes?.round !== undefined) {
-      await sendCombatEvent(combat, EventType.COMBAT_ROUND_CHANGED, { changes: { round: changes.round } });
+      void sendCombatEvent(combat, EventType.COMBAT_ROUND_CHANGED, { changes: { round: changes.round } });
     }
     if (changes?.turn !== undefined) {
-      await sendCombatEvent(combat, EventType.COMBAT_TURN_CHANGED, { changes: { turn: changes.turn } });
+      void sendCombatEvent(combat, EventType.COMBAT_TURN_CHANGED, { changes: { turn: changes.turn } });
     }
   });
 
   Hooks.on('createCombatant', async (combatant, options, userId) => {
-    if (userId !== game.user.id) return;
-    await sendCombatEvent(combatant.parent, EventType.COMBAT_ENTERED, { combatant });
+    if (userId !== game.user.id || !SessionSync.activeSessionId) return;
+    void sendCombatEvent(combatant.parent, EventType.COMBAT_ENTERED, { combatant });
   });
 
   Hooks.on('deleteCombatant', async (combatant, options, userId) => {
-    if (userId !== game.user.id) return;
-    await sendCombatEvent(combatant.parent, EventType.COMBAT_EXITED, { combatant });
+    if (userId !== game.user.id || !SessionSync.activeSessionId) return;
+    void sendCombatEvent(combatant.parent, EventType.COMBAT_EXITED, { combatant });
   });
 
   Hooks.on('updateCombatant', async (combatant, changes, options, userId) => {
-    if (userId !== game.user.id) return;
+    if (userId !== game.user.id || !SessionSync.activeSessionId) return;
     if (changes?.defeated !== true) return;
-    await sendCombatEvent(combatant.parent, EventType.COMBAT_DEFEATED, {
+    void sendCombatEvent(combatant.parent, EventType.COMBAT_DEFEATED, {
       combatant,
       changes: { defeated: true },
     });
   });
 
   Hooks.on('deleteCombat', async (combat, options, userId) => {
-    if (userId !== game.user.id) return; // só quem originou o encerramento envia
+    if (userId !== game.user.id || !SessionSync.activeSessionId) return; // só quem originou o encerramento envia
     if (!SessionSync.activeSessionId) return;
 
-    await sendCombatEvent(combat, EventType.COMBAT_ENDED);
+    void sendCombatEvent(combat, EventType.COMBAT_ENDED);
 
     if (!game.settings.get(MODULE_ID, 'trackHp'))  return;
     for (const combatant of (combat.combatants?.contents ?? [])) {
@@ -433,7 +417,7 @@ function _registerHooks() {
       // aceito pelo backend apenas quando deltaMeta.snapshot === true. Todo
       // outro evento com delta=0 é descartado (ver updateActor abaixo, que
       // pula eventos com `ev.delta === 0`).
-      await SessionSync.sendEvent({
+      void SessionSync.sendEvent({
         actorId: actor.id, actorName: actor.name,
         resourceType: 'hp', delta: 0,
         valueBefore: null, valueAfter: Number(hp.value ?? 0),
@@ -459,7 +443,7 @@ function _registerHooks() {
           onClick: () => {
             const s = SessionSync.status();
             ui.notifications.info(
-              `Nimrod | ${s.enabled ? '✅' : '⏹'} | Sessão: ${s.activeSessionId?.slice(0,8) || 'nenhuma'} | ${s.sentCount} eventos`,
+              `Nimrod | ${s.enabled ? '✅' : '⏹'} | Sessão: ${s.activeSessionId?.slice(0,8) || 'nenhuma'} | ${s.sentCount} eventos · ${s.pending} pendentes ${s.problem}`,
             );
           },
         },
@@ -488,20 +472,20 @@ function _registerHooks() {
 // 3. READY
 // ═══════════════════════════════════════════════════════════════════════════
 
+Hooks.on('nimrodTableChanged',context=>{
+  PlayerHandlers.unregister();
+  SessionSync.setContext(context);
+  if(context){
+    _registerHooks();
+    if(!context.narrator && context.actorId) PlayerHandlers.register();
+  }
+});
 Hooks.once('ready', () => {
   _exposeApi();
 
   // Hooks são registrados para QUALQUER usuário (GM ou PLAYER) — o filtro
   // de origem acontece dentro de cada handler via comparação de userId
   // (ver comentário no topo do arquivo).
-
-  // Se o sessionId já está disponível (reload com sessão em andamento), registra imediatamente
-  if (SessionSync.activeSessionId) {
-    _registerHooks();
-    PlayerHandlers.register();
-  } else {
-    console.log('nimrod-session | Aguardando handshake para registrar hooks…');
-  }
 
   _logStatus();
 });
@@ -553,7 +537,7 @@ function _logStatus() {
   console.log('Sync:              ', SessionSync.enabled);
   console.log('URL:               ', SessionSync.baseUrl || '(não configurada)');
   console.log('API Key:           ', SessionSync.apiKey ? '✅' : '⚠️ ausente');
-  console.log('Sessão ativa:      ', SessionSync.activeSessionId || '(aguardando handshake)');
+  console.log('Sessão ativa:      ', SessionSync.activeSessionId || '(confirme a mesa no painel Nimrod)');
   console.log('Hooks registrados: ', _hooksRegistered ? '✅' : '⏳ aguardando');
   console.groupEnd();
 }

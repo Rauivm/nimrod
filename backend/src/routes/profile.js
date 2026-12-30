@@ -1,3 +1,4 @@
+import { validateUuidParams } from '../lib/validation.js';
 /**
  * routes/profile.js
  *
@@ -117,6 +118,7 @@ async function getMissionCounts(userId) {
 }
 
 export async function profileRoutes(fastify) {
+  validateUuidParams(fastify, 'id', 'userId', 'charId');
 
   fastify.get('/me/characters', async (req) => {
     const res = await query(

@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "lint": "eslint src --max-warnings 0",
     "test": "node --test verification/*.test.mjs",
+    "test:contracts": "node verification/endpoint-contracts.mjs",
     "test:ui": "node verification/redesign.cjs",
     "test:arena:ui": "node verification/arena.cjs",
     "test:hub:ui": "node verification/social-hub.cjs",

@@ -1,9 +1,11 @@
+import { validateUuidParams } from '../lib/validation.js';
 import { query } from '../db/index.js';
 import { getOnlineUserIds, broadcast } from '../ws/broadcast.js';
 import { pickFallbackName } from '../middleware/auth.js';
 import { isGM, isGMPrincipal, isAdmin, requireGM, requireGMPrincipal, requireAdmin } from '../lib/roles.js';
 
 export async function userRoutes(fastify) {
+  validateUuidParams(fastify, 'id');
 
   // ── GET /me ───────────────────────────────────────────────────────────────
   fastify.get('/me', async (req) => serializeMe(req.user));
@@ -13,6 +15,7 @@ export async function userRoutes(fastify) {
   // Empty / missing input → backend picks a random fallback (never frontend).
   fastify.patch('/me/display-name', async (req, reply) => {
     const raw = req.body?.displayName ?? req.body?.name ?? '';
+    if (typeof raw !== 'string') return reply.code(400).send({ error: 'O nome deve ser um texto.' });
     const displayName = raw.trim() || pickFallbackName();
 
     if (displayName.length > 40) {
@@ -31,6 +34,7 @@ export async function userRoutes(fastify) {
   // ── PATCH /me  (legacy / general update, kept for compat) ─────────────────
   fastify.patch('/me', async (req, reply) => {
     const raw = req.body?.displayName ?? req.body?.name ?? '';
+    if (typeof raw !== 'string') return reply.code(400).send({ error: 'O nome deve ser um texto.' });
     const displayName = raw.trim() || pickFallbackName();
 
     if (displayName.length > 40) {
@@ -151,10 +155,14 @@ export async function userRoutes(fastify) {
     }
 
     const res = await query(
-      'UPDATE users SET role = $1 WHERE id = $2 RETURNING *',
-      [req.body.role, req.params.id],
+      "UPDATE users SET role = $1 WHERE id = $2 AND ($3::boolean OR role <> 'GM_PRINCIPAL') RETURNING *",
+      [req.body.role, req.params.id, isGMPrincipal(req.user)],
     );
-    if (!res.rows.length) return reply.code(404).send({ error: 'User not found' });
+    if (!res.rows.length) {
+      const target = await query('SELECT id FROM users WHERE id = $1', [req.params.id]);
+      if (target.rows.length) return reply.code(403).send({error:'Apenas o GM Principal pode alterar outro GM Principal.'});
+      return reply.code(404).send({ error: 'User not found' });
+    }
 
     const updated = res.rows[0];
     broadcast('ROLE_UPDATED', { userId: updated.id, role: updated.role });

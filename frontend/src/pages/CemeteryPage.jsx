@@ -292,11 +292,7 @@ const FoundryCharCard = memo(function FoundryCharCard({ char, onUpdate }) {
     try {
       const fd = new FormData();
       fd.append('file', file);
-      const res = await fetch(`/api/cemetery/pc/${char.id}/upload-image`, {
-        method: 'POST', body: fd,
-      });
-      if (!res.ok) throw new Error('Upload falhou');
-      const data = await res.json();
+      const data = await api.upload(`/cemetery/pc/${char.id}/upload-image`, fd);
       onUpdate?.({ ...char, imageUrl: data.imageUrl });
     } catch (err) {
       alert(err.message);
@@ -410,11 +406,7 @@ function CreateCharModal({ onClose, onCreated }) {
       fd.append('description', form.description);
       if (imgFile) fd.append('image', imgFile);
 
-      await fetch('/api/cemetery', {
-        method: 'POST',
-        body: fd,
-        headers: { Authorization: `Bearer ${localStorage.getItem('token') || ''}` },
-      });
+      await api.upload('/cemetery', fd);
       onCreated?.();
       onClose?.();
     } catch (err) { alert(err.message); }

@@ -1,13 +1,22 @@
+import { tableAccess, tableChoices, validateLaunch } from '../services/sessionContext.js';
 import { recordConnection } from '../services/missionAttendance.js';
 import { query } from '../db/index.js';
 import { signFoundryToken, verifyFoundryToken } from '../services/foundryAuth.js';
 import { resolveFoundryMapping } from '../services/foundryMap.js';
 import { readFoundryActorsDb, syncFoundryActors, upsertFoundryActors } from '../services/foundrySync.js';
-import { resolveEventIdentity } from '../services/actorResolution.js';
 import { isFoundryRequest } from '../lib/foundryAuth.js';
 import { isGM, isGMPrincipal, isAdmin, requireGM, requireGMPrincipal, requireAdmin } from '../lib/roles.js';
 import { getCalendarState, getSeasonKey } from '../services/calendarService.js';
-import { broadcast } from "../ws/broadcast.js";
+
+// The configured world disambiguates multiple links. Never infer a session from a world.
+async function launchWorld(user) {
+  const configured=(await query('SELECT world FROM user_foundry_map WHERE email=$1',[user.email])).rows[0]?.world;
+  const links=(await query('SELECT world_id FROM foundry_user_links WHERE user_id=$1',[user.id])).rows;
+  if(!links.length)return configured || 'main';
+  if(links.some(l=>l.world_id===configured))return configured;
+  if(links.length===1 && (!configured || configured==='main'))return links[0].world_id;
+  throw Object.assign(new Error('Confira o mundo associado à conta em Gerenciar associações.'),{statusCode:409});
+}
 
 function resolveFoundryLaunchUrl() {
   const publicUrl = process.env.FOUNDRY_PUBLIC_URL?.trim();
@@ -120,6 +129,10 @@ export async function foundryRoutes(fastify) {
 
 
   // ── GET /foundry/launch ────────────────────────────────────────────────────
+  fastify.get('/foundry/choices',async req=>{
+    return tableChoices(req.user,await launchWorld(req.user));
+  });
+
   fastify.get('/foundry/launch', async (req, reply) => {
     const foundryBaseUrl = resolveFoundryLaunchUrl();
     if (!foundryBaseUrl) {
@@ -131,63 +144,22 @@ export async function foundryRoutes(fastify) {
     }
 
     const { email } = req.user;
+    const sessionId=req.query?.sessionId || req.query?.activeSessionId;
+    if (!sessionId) return reply.code(400).send({error:'Escolha uma sessão antes de entrar na mesa.'});
+    const context=await tableAccess({query},sessionId,req.user,await launchWorld(req.user),req.query?.missionId);
     const mapping = await resolveFoundryMapping(undefined, email);
-    const activeSessionId = req.query?.sessionId || req.query?.activeSessionId || null;
-
-    let sessionContext = {};
-    if (activeSessionId) {
-      const sessionRes = await query(
-        `SELECT sl.id, sl.status, sl.mission_id, m.creator_id, m.gm_id
-         FROM session_logs sl
-         LEFT JOIN missions m ON m.id = sl.mission_id
-         WHERE sl.id = $1 AND sl.deleted_at IS NULL`,
-        [activeSessionId],
-      );
-      if (!sessionRes.rows.length) {
-        return reply.code(404).send({ error: 'Session not found.' });
-      }
-
-      const session = sessionRes.rows[0];
-      if (session.status !== 'open') {
-        return reply.code(400).send({ error: 'Session is not open.' });
-      }
-      if (!session.mission_id) {
-        return reply.code(400).send({ error: 'Session is not linked to a mission.' });
-      }
-
-      const participantRes = await query(
-        `SELECT character_id
-         FROM mission_participants
-         WHERE mission_id = $1 AND user_id = $2 AND type='PLAYER' AND approval_status='APPROVED'
-         LIMIT 1`,
-        [session.mission_id, req.user.id],
-      );
-      const isMissionAuthor = session.creator_id === req.user.id;
-      const participant = participantRes.rows[0] ?? null;
-      if (!isMissionAuthor && session.gm_id !== req.user.id && !participant) {
-        return reply.code(403).send({ error: 'Only mission participants can enter this session.' });
-      }
-
-      sessionContext = {
-        activeSessionId,
-        sessionId: activeSessionId,
-        missionId: session.mission_id,
-        userId: req.user.id,
-        characterId: participant?.character_id ?? null,
-        isMissionAuthor,
-      };
-    }
-
+    const role=context.narrator && context.worldId===mapping.world ? mapping.role : "PLAYER";
+    const sessionContext = {...context, activeSessionId:sessionId,userId:req.user.id};
     const token   = signFoundryToken({
       e:         email,
-      r:         mapping.role,
-      w:         mapping.world,
-      a:         mapping.actor_name,
+      r:         role,
+      w:         context.worldId,
+      a:         null,
       email,
-      role:      mapping.role,
-      world:     mapping.world,
-      actorName: mapping.actor_name,
-      actor:     mapping.actor_name,
+      role,
+      world:     context.worldId,
+      actorName: null,
+      actor:     null,
       ...sessionContext,
       exp:Math.floor(Date.now()/1000)+300,
     }, secret);
@@ -205,6 +177,7 @@ export async function foundryRoutes(fastify) {
 
     try {
       const payload = verifyFoundryToken(token, secret);
+      await validateLaunch(payload);
       return reply.send(payload);
     } catch {
       return reply.code(401).send({ error: 'Invalid token' });
@@ -230,7 +203,8 @@ export async function foundryRoutes(fastify) {
     const missionId = payload.missionId ?? null;
     const userId = payload.userId ?? null;
     if (!sessionId || !missionId || !userId) return reply.code(400).send({ error:'Token sem contexto de sessão.' });
-    const result = await recordConnection(sessionId,{ userId,eventType:leaving?'leave':'enter' });
+    await validateLaunch(payload);
+    const result = await recordConnection(sessionId,{ userId,worldId:payload.world,contextId:payload.contextId,eventType:leaving?'leave':'enter' });
     return { ok:true,...result };
   }
 
@@ -259,37 +233,17 @@ export async function foundryRoutes(fastify) {
 
     // Gera código único de 7 caracteres (sem 0/O/1/I para legibilidade)
     const ALPHABET = 'ACDEFGHJKLMNPQRTUVWXYZ234679';
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
     let code;
     for (let attempt = 0; attempt < 10; attempt++) {
-      const candidate = Array.from({ length: 7 }, () =>
-        ALPHABET[Math.floor(Math.random() * ALPHABET.length)],
-      ).join('');
-      const dup = await query(
-        `SELECT 1 FROM foundry_handshakes WHERE code = $1 AND expires_at > NOW()`,
-        [candidate],
-      );
-      if (!dup.rows.length) { code = candidate; break; }
+      const candidate = Array.from({length:7},()=>ALPHABET[Math.floor(Math.random()*ALPHABET.length)]).join('');
+      // A collision must never detach a previous table, including non-expiring codes.
+      const inserted=await query(`INSERT INTO foundry_handshakes(code,world_id,gm_name,players,tokens,expires_at)
+        VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(code) DO NOTHING RETURNING code`,
+        [candidate,worldId.trim(),gmName,JSON.stringify(players),JSON.stringify(tokens),expiresAt.toISOString()]);
+      if(inserted.rowCount){code=candidate;break;}
     }
-    if (!code) return reply.code(500).send({ error: 'Não foi possível gerar código único.' });
-
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
-
-    await query(
-      `INSERT INTO foundry_handshakes (code, world_id, gm_name, players, tokens, expires_at)
-       VALUES ($1, $2, $3, $4, $5, $6)
-       ON CONFLICT (code) DO UPDATE SET
-         world_id   = EXCLUDED.world_id,
-         gm_name    = EXCLUDED.gm_name,
-         players    = EXCLUDED.players,
-         tokens     = EXCLUDED.tokens,
-         expires_at = EXCLUDED.expires_at,
-         claimed_at = NULL,
-         session_id = NULL,
-         claimed_by = NULL`,
-      [code, worldId.trim(), gmName ?? null,
-       JSON.stringify(players), JSON.stringify(tokens), expiresAt.toISOString()],
-    );
-
+    if (!code) return reply.code(503).send({error:'Não foi possível gerar código. Tente novamente.'});
     req.log.info({ worldId }, 'foundry handshake created');
     return reply.code(201).send({ code, expiresAt: expiresAt.toISOString() });
   });
@@ -310,7 +264,7 @@ export async function foundryRoutes(fastify) {
     if (!code?.trim()) return reply.code(400).send({ error: 'code é obrigatório.' });
 
     const res = await query(
-      `SELECT fh.code, fh.claimed_at, fh.session_id, fh.expires_at,
+      `SELECT fh.code, fh.world_id, fh.claimed_at, fh.session_id, fh.expires_at,
               sl.mission_id, sl.status AS session_status
        FROM foundry_handshakes fh
        LEFT JOIN session_logs sl ON sl.id = fh.session_id
@@ -322,7 +276,8 @@ export async function foundryRoutes(fastify) {
 
     const hs = res.rows[0];
 
-    if (!hs.claimed_at && new Date(hs.expires_at) < new Date()) {
+    if(req.query.worldId && hs.world_id!==req.query.worldId)return reply.code(404).send({error:'Código inválido neste mundo.'});
+    if ((hs.expires_at && new Date(hs.expires_at) <= new Date()) || (hs.session_id && hs.session_status !== 'open')) {
       return reply.code(404).send({ error: 'Código expirado.' });
     }
 
@@ -346,16 +301,7 @@ export async function foundryRoutes(fastify) {
   //         actorId?, hp?, occurredAt? }
   // eventType: 'enter' | 'leave' | 'reconnect'
   //
-  // Resolução de identidade (em ordem):
-  //   1. resolveEventIdentity({ actorId, actorName: characterName }) — mesma
-  //      função usada por POST /sessions/:id/events. Só resolve personagens
-  //      já sincronizados (foundry_actor_id preenchido).
-  //   2. Fallbacks específicos de presença (mais permissivos, pois presença
-  //      é "melhor esforço": rastrear quem está online não exige que o
-  //      personagem já tenha sido sincronizado com o Foundry):
-  //        a. user_foundry_map.actor_name = characterName ou foundryName
-  //        b. users.name / display_name = foundryName
-  // Se nenhuma resolução funcionar, registra apenas o WS event (sem DB insert).
+  // Compatibilidade para mesas antigas sem vínculo autenticado.
   fastify.post('/nimrod/session/presence', async (req, reply) => {
     if (!(await isFoundryRequest(req))) return reply.code(401).send({ error: 'Invalid API key.' });
 

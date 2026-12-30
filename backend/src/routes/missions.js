@@ -1,3 +1,4 @@
+import { publishSession } from '../services/sessionAudit.js';
 import { query, transaction } from '../db/index.js';
 import { joinMission, participantAction, editMission, transitionMission, gmRequest, resolveGmRequest, vacancyAlert, missionHistory } from '../services/missionBoard.js';
 import { fail,validateMissionFields,requireUuid,validateRequestBody } from '../services/missionRules.js';
@@ -482,7 +483,7 @@ export async function missionRoutes(fastify) {
     fastify.post(`/missions/:id/${path}`, async req => {
       const result = await transitionMission(req.params.id,req.user,action,req.body || {});
       const mission = await changed(req.params.id,req.user.id);
-      if (result.session) broadcast(action==='START'?'SESSION_CREATED':'SESSION_CLOSED',serializeSessionSummary(result.session));
+      if (result.session && !result.reused) await publishSession(action==='START'?'SESSION_CREATED':'SESSION_CLOSED',serializeSessionSummary(result.session));
       if (action === 'START') return { ...result,mission };
       return mission;
     });

@@ -1,3 +1,4 @@
+import { validateUuidParams } from '../lib/validation.js';
 /**
  * routes/sideQuests.js
  *
@@ -25,6 +26,7 @@ import { requireGM, requireAuth } from '../lib/roles.js';
 import { ManaAccess } from '../services/manaAccess.js';
 
 export async function sideQuestRoutes(fastify) {
+  validateUuidParams(fastify, 'id');
   fastify.post('/sidequests/:id/launch', {
     schema: {
       params: { type: 'object', properties: { id: { type: 'string', format: 'uuid' } } },

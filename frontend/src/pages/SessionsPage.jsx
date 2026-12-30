@@ -51,14 +51,16 @@ const FILTER_RESOURCE_TYPES = [...RESOURCE_TYPES, AUDIT_RESOURCE];
 const STATUS_LABELS = { open: 'Aberta', closed: 'Encerrada', archived: 'Arquivada' };
 
 const AUDIT_EVENT_LABELS = {
-  SESSION_STARTED: 'Sessao iniciada',
-  SESSION_ENDED: 'Sessao encerrada',
-  PLAYER_CONNECTED: 'Jogador entrou na sessao',
-  PLAYER_DISCONNECTED: 'Jogador saiu da sessao',
+  TABLE_SELECTED: 'Mesa confirmada',
+  TABLE_RELEASED: 'Mesa liberada',
+  SESSION_STARTED: 'Sessão iniciada',
+  SESSION_ENDED: 'Sessão encerrada',
+  PLAYER_CONNECTED: 'Jogador entrou na sessão',
+  PLAYER_DISCONNECTED: 'Jogador saiu da sessão',
   PLAYER_RECONNECTED: 'Jogador reconectou',
   PLAYER_IDLE: 'Jogador ficou inativo',
-  PLAYER_ACTIVE: 'Jogador voltou a atividade',
-  PLAYER_HEARTBEAT: 'Presenca confirmada',
+  PLAYER_ACTIVE: 'Jogador voltou à atividade',
+  PLAYER_HEARTBEAT: 'Sinal de conexão',
   SCENE_CHANGED: 'Cena alterada',
   PLAYER_VIEWED_SCENE: 'Jogador visualizou cena',
   TOKEN_APPEARED: 'Token apareceu na cena',
@@ -124,7 +126,7 @@ function eventTime(event) {
 }
 
 function sortEventsDesc(events) {
-  return [...events].sort((a, b) => eventTime(b) - eventTime(a));
+  return [...events].sort((a, b) => eventTime(b) - eventTime(a) || b.id.localeCompare(a.id));
 }
 
 function humanizeAuditType(type) {
@@ -161,7 +163,7 @@ function normalizeAuditEvent(event) {
     delta: null,
     valueBefore: null,
     valueAfter: null,
-    deltaMeta: payload,
+    deltaMeta: event.eventType==='TABLE_SELECTED' ? {versão:payload.version,sessão:payload.sessionNumber,fichasNaEscalação:payload.roster?.length} : payload,
     description: auditDescription(event),
     actorName: event.actorName ?? event.playerName ?? payload.actorName ?? payload.actor_name ?? payload.characterName ?? payload.character_name ?? 'Mesa',
     registeredByName: event.playerName ?? null,
@@ -194,14 +196,10 @@ function useSessionList() {
   useEffect(() => { load(); }, [load]);
 
   useEffect(() => {
-    const upsert = (s) => setSessions(prev => {
-      const next = prev.filter(x => x.id !== s.id);
-      return [s, ...next].sort((a, b) => new Date(b.startedAt) - new Date(a.startedAt));
-    });
-    const u1 = on('SESSION_CREATED', upsert);
-    const u2 = on('SESSION_CLOSED',  upsert);
-    return () => { u1(); u2(); };
-  }, [on]);
+    const u1 = on('SESSION_CREATED', load);
+    const u2 = on('SESSION_CLOSED', load);
+    return () => {u1();u2();};
+  }, [on,load]);
 
   return { sessions, loading, error, reload: load };
 }
@@ -210,53 +208,62 @@ function useSessionList() {
 // Hook: useSessionEvents
 // ─────────────────────────────────────────────────────────────────────────────
 
-function useSessionEvents(sessionId) {
-  const [error, setError] = useState('');
-  const request = useRef(0);
-  const [events, setEvents]   = useState([]);
-  const [loading, setLoading] = useState(false);
-  const { on } = useWs();
-
-  const load = useCallback(async (id) => {
-    if (!id) return;
-    setLoading(true);
-    const version = ++request.current;
-    setError('');
-    try {
-      const [resourceEvents, auditEvents] = await Promise.all([api.get(`/sessions/${id}/events`), api.get(`/sessions/${id}/session-events`)]);
-      if (version === request.current) setEvents(sortEventsDesc([...resourceEvents.map(normalizeResourceEvent), ...auditEvents.map(normalizeAuditEvent)]));
-    } catch (e) { if (version === request.current) setError(e.message); }
-    finally { if (version === request.current) setLoading(false); }
-  }, []);
-
-  const invalidate = useCallback(() => { request.current++; }, []);
-  useEffect(() => { setEvents([]); load(sessionId); return invalidate; }, [load, sessionId, invalidate]);
-
-  useEffect(() => {
-    if (!sessionId) return;
-    const u1 = on('SESSION_EVENT_CREATED', ({ sessionId: sid, event }) => {
-      if (sid !== sessionId) return;
-      const normalized = normalizeResourceEvent(event);
-      setEvents(prev => sortEventsDesc([normalized, ...prev.filter(e => e.id !== normalized.id)]));
-    });
-    const u2 = on('SESSION_EVENT_UPDATED', ({ sessionId: sid, event }) => {
-      if (sid !== sessionId) return;
-      const normalized = normalizeResourceEvent(event);
-      setEvents(prev => sortEventsDesc(prev.map(e => e.id === normalized.id ? normalized : e)));
-    });
-    const u3 = on('SESSION_EVENT_DELETED', ({ sessionId: sid, eventId }) => {
-      if (sid !== sessionId) return;
-      setEvents(prev => prev.filter(e => e.id !== eventId));
-    });
-    const u4 = on('SESSION_EVENT_LOGGED', ({ sessionId: sid, event }) => {
-      if (sid !== sessionId) return;
-      const normalized = normalizeAuditEvent(event);
-      setEvents(prev => sortEventsDesc([normalized, ...prev.filter(e => e.id !== normalized.id)]));
-    });
-    return () => { u1(); u2(); u3(); u4(); };
-  }, [on, sessionId]);
-
-  return { events, loading, error, reload: () => load(sessionId) };
+function useSessionEvents(sessionId, technical) {
+  const {on,connected}=useWs();
+  const [data,setData]=useState(null);
+  const [loading,setLoading]=useState(false);
+  const [error,setError]=useState('');
+  const version=useRef(0);
+  const key=sessionId+'-'+technical;
+  const current=data?.key===key?data:null;
+  const load=useCallback(async(cursor=null)=>{
+    if(!sessionId)return;
+    const n=++version.current;
+    setLoading(true);setError('');
+    const read=async(path,after,extra='')=>{
+      if(after===null)return {items:[],next:null};
+      const page=await api.get('/sessions/'+sessionId+'/'+path+'?page=1&limit=80'+extra+(after?'&beforeId='+after:''));
+      return Array.isArray(page)?{items:page,next:null}:page;
+    };
+    try{
+      const [resources,audit]=await Promise.all([
+        read('events',technical?null:cursor?.resources),
+        read('session-events',cursor?.audit,technical?'&eventType=PLAYER_HEARTBEAT':'&technical=hide')
+      ]);
+      if(version.current!==n)return;
+      const incoming=[...resources.items.map(normalizeResourceEvent),...audit.items.map(normalizeAuditEvent)];
+      setData(prev=>{
+        const old=cursor && prev?.key===key ? prev.events:[];
+        const events=sortEventsDesc([...new Map([...old,...incoming].map(e=>[e.id,e])).values()]);
+        return {key,events,cursor:{resources:resources.next,audit:audit.next}};
+      });
+    }catch(e){if(version.current===n){setError(e.message);if(!cursor)setData(null);}}
+    finally{if(version.current===n)setLoading(false);}
+  },[key,sessionId,technical]);
+  const invalidate=useCallback(()=>{version.current++;},[]);
+  useEffect(()=>{
+    load();
+    let timer;
+    const refresh=({sessionId:sid,event,eventId})=>{
+      if(sid!==sessionId || (event && technical!==(event.eventType==='PLAYER_HEARTBEAT')))return;
+      if(event?.id || eventId){
+        const row=event && (event.eventType?normalizeAuditEvent(event):normalizeResourceEvent(event));
+        setData(prev=>{
+          if(prev?.key!==key)return prev;
+          const remaining=prev.events.filter(e=>e.id!==(row?.id ?? eventId));
+          return {...prev,events:row?sortEventsDesc([row,...remaining]):remaining};
+        });
+        return;
+      }
+      if(timer)return;
+      timer=setTimeout(()=>{timer=null;load();},350);
+    };
+    const off=['SESSION_EVENT_CREATED','SESSION_EVENT_UPDATED','SESSION_EVENT_DELETED','SESSION_EVENT_LOGGED','SESSION_AUDIT_CHANGED']
+      .map(type=>on(type,refresh));
+    return ()=>{invalidate();clearTimeout(timer);off.forEach(fn=>fn());};
+  },[sessionId,load,on,connected,technical,invalidate,key]);
+  return {events:current?.events??[],loading,error,reload:()=>load(),more:!!(current?.cursor.resources || current?.cursor.audit),
+    older:()=>load(current?.cursor)};
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -325,7 +332,7 @@ function SessionIdBadge({ id }) {
   return (
     <button
       onClick={handleCopy}
-      title={`ID da sessão (clique para copiar):\n${id}\n\nCole este valor no campo "Active Session ID"\nnas configurações do módulo nimrod-session no Foundry.`}
+      title="Copiar referência da sessão"
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 4,
         padding: '2px 7px 2px 6px',
@@ -726,6 +733,7 @@ function EventFilters({ filter, onChange, playerOptions }) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function NewSessionModal({ onClose, onCreated }) {
+  const saving=useRef(false), request=useRef(null);
   const [form, setForm]   = useState({ title: '', campaign: '', gmNotes: '' });
   const [busy, setBusy]   = useState(false);
   const [error, setError] = useState('');
@@ -737,10 +745,14 @@ function NewSessionModal({ onClose, onCreated }) {
 
   async function submit(e) {
     e.preventDefault();
+    if (saving.current)return;
     if (!form.title.trim()) { setError('Nome da sessão é obrigatório.'); return; }
     setBusy(true); setError('');
     try {
+      saving.current=true;
+      request.current ??= window.crypto.randomUUID();
       const session = await api.post('/sessions', {
+        requestId:request.current,
         title:    form.title.trim(),
         campaign: form.campaign.trim() || null,
         gmNotes:  form.gmNotes.trim() || null,
@@ -750,6 +762,7 @@ function NewSessionModal({ onClose, onCreated }) {
     } catch (err) {
       setError(err.message || 'Erro ao criar sessão.');
     } finally {
+      saving.current=false;
       setBusy(false);
     }
   }
@@ -757,7 +770,8 @@ function NewSessionModal({ onClose, onCreated }) {
   return (
     <ModalOverlay onClose={onClose}>
       <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <ModalHeader title="Nova Sessão" icon={BookOpen} onClose={onClose} />
+        <ModalHeader title="Registro avulso" icon={BookOpen} onClose={onClose} />
+        <p>Este registro manual não abre uma aventura no Foundry. Para jogar, use Entrar na mesa.</p>
 
         <FormField label="Nome da sessão *" htmlFor="s-title">
           <input
@@ -1152,13 +1166,7 @@ function DeleteEventModal({ event, onClose, onDeleted }) {
     if (!reason.trim()) { setError('Motivo do cancelamento é obrigatório.'); return; }
     setBusy(true); setError('');
     try {
-      await fetch(`/api/sessions/${event.sessionId}/events/${event.id}`, {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deleteReason: reason.trim() }),
-      }).then(async r => {
-        if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.error || 'Erro'); }
-      });
+      await api.delete(`/sessions/${event.sessionId}/events/${event.id}`, { deleteReason: reason.trim() });
       onDeleted(event.id);
       onClose();
     } catch (err) {
@@ -1349,24 +1357,19 @@ function SessionsWorkspace() {
     [sessions, activeId],
   );
 
-  const { events, loading: loadingEvents, error: eventsError, reload: reloadEvents } = useSessionEvents(activeId);
-
-  // Seleciona a sessão mais recente aberta ao carregar
-  useEffect(() => {
-    if (activeId || !sessions.length) return;
-    const open = sessions.find(s => s.status === 'open') ?? sessions[0];
-    if (open) setActiveId(open.id);
-  }, [sessions, activeId]);
+  const [technical,setTechnical]=useState(false);
+  const {events,loading:loadingEvents,error:eventsError,reload:reloadEvents,more,older}=useSessionEvents(activeSession?.id,technical);
 
   // Filtra eventos
   const filteredEvents = useMemo(() => {
+    if(technical)return events;
     return events.filter(e => {
       if (filter.resourceType && e.resourceType !== filter.resourceType) return false;
       if (filter.playerId     && e.playerId     !== filter.playerId)     return false;
       if (filter.source       && e.source       !== filter.source)       return false;
       return true;
     });
-  }, [events, filter]);
+  }, [events, filter, technical]);
 
   // Lista de jogadores únicos nos eventos (para o filtro)
   const playerOptions = useMemo(() => {
@@ -1379,7 +1382,7 @@ function SessionsWorkspace() {
   }, [events]);
 
   // Handlers de modal
-  function handleCreated(session) { setActiveId(session.id); }
+  function handleCreated(session) { reloadSessions(); setActiveId(session.id); }
   function handleClosed(session)  { /* WS cuida da atualização */ }
   function handleEventCreated()   { /* WS cuida do append */ }
   function handleEdited(event)    { /* WS cuida do update */ }
@@ -1408,7 +1411,7 @@ function SessionsWorkspace() {
           {isGMPrincipal && (
             <button
               onClick={() => setShowNewModal(true)}
-              title="Nova sessão"
+              title="Abrir registro manual sem aventura"
               style={{
                 display: 'flex', alignItems: 'center', gap: 5,
                 padding: '4px 10px', borderRadius: 3,
@@ -1418,7 +1421,7 @@ function SessionsWorkspace() {
                 fontFamily: 'var(--font-display)', letterSpacing: '0.5px',
               }}
             >
-              <Plus size={11} /> Nova
+              <Plus size={11} /> Registro avulso
             </button>
           )}
         </div>
@@ -1442,7 +1445,7 @@ function SessionsWorkspace() {
                 key={s.id}
                 session={s}
                 active={s.id === activeId}
-                onClick={() => { setActiveId(s.id); setShowDrawer(false); }}
+                onClick={() => { setActiveId(s.id); setShowDrawer(false); setTechnical(false); setFilter({resourceType:'',source:'',playerId:''}); setSidebarOpen(false); }}
               />
             ))
           )}
@@ -1470,7 +1473,7 @@ function SessionsWorkspace() {
 
           {activeSession ? (
             <>
-              <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ flex: '1 1 190px', minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <span style={{
                     fontFamily: 'var(--font-display)', fontSize: 14,
@@ -1532,8 +1535,14 @@ function SessionsWorkspace() {
           )}
         </div>
 
+        {activeSession && <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:8,padding:'8px 12px'}}>
+          <Button aria-pressed={!technical} onClick={()=>setTechnical(false)}>Linha do tempo</Button>
+          <Button aria-pressed={technical} onClick={()=>setTechnical(true)}>Sinais técnicos</Button>
+          <Button disabled={loadingEvents} onClick={reloadEvents}>Atualizar</Button>
+          <small>{technical?'Sinais de conexão não confirmam presença.':'Mais recentes primeiro · sem sinais periódicos'}</small>
+        </div>}
         {/* Filtros do log */}
-        {activeSession && (
+        {activeSession && !technical && (
           <EventFilters
             filter={filter}
             onChange={setFilter}
@@ -1549,7 +1558,7 @@ function SessionsWorkspace() {
               title="Nenhuma sessão selecionada"
               sub={isGMPrincipal ? 'Abra uma nova sessão ou selecione uma existente.' : 'Selecione uma sessão na lista.'}
             />
-          ) : loadingEvents ? (
+          ) : loadingEvents && !events.length ? (
             [1, 2, 3, 4].map(i => (
               <div key={i} className="skeleton" style={{ height: 52, margin: '4px 8px', borderRadius: 4 }} />
             ))
@@ -1557,7 +1566,7 @@ function SessionsWorkspace() {
             <EmptyState
               icon={Scroll}
               title="Sem eventos"
-              sub={events.length > 0 ? 'Nenhum evento corresponde aos filtros.' : activeSession.status === 'open' ? 'Registre o primeiro evento desta sessão.' : 'Esta sessão não tem eventos registrados.'}
+              sub={technical ? 'Ainda não há sinais de conexão nesta sessão.' : events.length > 0 ? 'Nenhum evento corresponde aos filtros.' : activeSession.status === 'open' ? 'Registre o primeiro evento desta sessão.' : 'Esta sessão não tem eventos registrados.'}
             />
           ) : (
             filteredEvents.map(event => (
@@ -1570,6 +1579,7 @@ function SessionsWorkspace() {
               />
             ))
           )}
+          {activeSession && more && <Button disabled={loadingEvents} onClick={older}>{loadingEvents?'Carregando…':'Carregar registros anteriores'}</Button>}
         </div>
 
         {/* Contagem */}

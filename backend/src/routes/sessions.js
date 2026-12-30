@@ -1,3 +1,5 @@
+import { captureContext } from '../services/sessionContext.js';
+import { publishSession, eventWindow, lockOpenSession, checkReplay } from '../services/sessionAudit.js';
 /**
  * routes/sessions.js
  *
@@ -23,13 +25,13 @@
  * Aqui apenas verificamos req.user.role — sem tocar em headers ou JWT.
  */
 
-import { query } from '../db/index.js';
+import { query, transaction } from '../db/index.js';
 import { transitionMission,linkMissionFoundrySession } from '../services/missionBoard.js';
 import { broadcast } from '../ws/broadcast.js';
 import { assertRateLimit } from '../middleware/rateLimit.js';
 import { isGM, isGMPrincipal, requireGM, requireGMPrincipal } from '../lib/roles.js';
 import { isFoundryRequest } from '../lib/foundryAuth.js';
-import { isValidUuid } from '../lib/validation.js';
+import { isValidUuid, validateUuidParams } from '../lib/validation.js';
 import { resolveEventIdentity } from '../services/actorResolution.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -68,6 +70,7 @@ function serializeEvent(row) {
   return {
     id:            row.id,
     sessionId:     row.session_id,
+    contextId:     row.context_id ?? null,
     arcId:         row.arc_id         ?? null,
     missionId:     row.mission_id     ?? null,
     characterId:   row.character_id   ?? null,
@@ -206,6 +209,7 @@ function validateEventBody(body, reply) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export async function sessionRoutes(fastify) {
+  validateUuidParams(fastify, 'id', 'eid');
 
   // ── POST /sessions/:id/link-foundry ───────────────────────────────────────
   // Vincula uma sessão aberta a um handshake do Foundry via código curto.
@@ -222,7 +226,7 @@ export async function sessionRoutes(fastify) {
   //   404 sessão ou código não encontrado
   fastify.post('/sessions/:id/link-foundry', async (req, reply) => {
     const linked=await linkMissionFoundrySession(req.params.id,req.user,req.body?.code);
-    if(linked) {broadcast('FOUNDRY_SESSION_LINKED',linked);return linked;}
+    if(linked) {await publishSession('FOUNDRY_SESSION_LINKED',linked);return linked;}
     if (!requireGM(req, reply)) return reply;
 
     if (!isValidUuid(req.params.id)) {
@@ -293,16 +297,18 @@ export async function sessionRoutes(fastify) {
     }
 
     // Vincula: atualiza o handshake com session_id e claimed_at
-    await query(
+    const claim=await query(
       `UPDATE foundry_handshakes
        SET session_id = $1, claimed_at = NOW(), claimed_by = $2
-       WHERE code = $3`,
+       WHERE code = $3 AND session_id IS NULL AND claimed_at IS NULL AND mission_id IS NULL
+         AND (expires_at IS NULL OR expires_at>NOW())`,
       [sl.id, req.user.id, normalizedCode],
     );
+    if(!claim.rowCount)return reply.code(409).send({error:'O código foi usado ou expirou. Gere outro no Foundry.'});
 
     // Notifica via WS o módulo Foundry (que faz polling em /nimrod/handshake/status)
     // e também os clientes Nimrod conectados (ex.: para mostrar ícone de vinculado)
-    broadcast('FOUNDRY_SESSION_LINKED', {
+    await publishSession('FOUNDRY_SESSION_LINKED', {
       sessionId: sl.id,
       worldId:   hs.world_id,
       gmName:    hs.gm_name,
@@ -409,6 +415,8 @@ export async function sessionRoutes(fastify) {
       foundrySceneId = null,
     } = req.body;
 
+    const requestId=req.body.requestId ?? null;
+    if(requestId!==null && !isValidUuid(requestId))return reply.code(400).send({error:'Identificador de criação inválido.'});
     // Garante que o próprio GM Principal está na lista de narradores
     const resolvedNarratorIds = narratorIds.includes(req.user.id)
       ? narratorIds
@@ -419,9 +427,9 @@ export async function sessionRoutes(fastify) {
          (title, campaign, session_number, scheduled_at,
           opened_by, primary_gm_id,
           narrator_ids, player_ids,
-          gm_notes, tags, foundry_scene_id)
-       VALUES ($1, $2, $3, $4, $5, $5, $6, $7, $8, $9, $10)
-       RETURNING *`,
+          gm_notes, tags, foundry_scene_id, creation_request_id)
+       VALUES ($1, $2, $3, $4, $5, $5, $6, $7, $8, $9, $10, $11)
+       ON CONFLICT (opened_by,creation_request_id) DO NOTHING RETURNING *`,
       [
         title.trim(),
         campaign       ?? null,
@@ -432,12 +440,16 @@ export async function sessionRoutes(fastify) {
         playerIds,
         gmNotes        ?? null,
         tags,
-        foundrySceneId ?? null,
+        foundrySceneId ?? null, requestId,
       ],
     );
-
+    if(!res.rows.length){
+      const previous=(await query('SELECT id FROM session_logs WHERE opened_by=$1 AND creation_request_id=$2 AND deleted_at IS NULL',[req.user.id,requestId])).rows[0];
+      if(!previous)return reply.code(409).send({error:'Registro indisponível. Atualize a lista.'});
+      return serializeSession(await fetchSession(previous.id));
+    }
     const session = await fetchSession(res.rows[0].id);
-    broadcast('SESSION_CREATED', serializeSession(session));
+    await publishSession('SESSION_CREATED', serializeSession(session));
     return reply.code(201).send(serializeSession(session));
   });
 
@@ -536,7 +548,7 @@ export async function sessionRoutes(fastify) {
     if (session?.mission_id) {
       await transitionMission(session.mission_id,req.user,'PAUSE',req.body || {});
       const closed = await fetchSession(session.id);
-      broadcast('SESSION_CLOSED',{id:closed.id,missionId:closed.mission_id,status:closed.status,closedAt:closed.closed_at});
+      await publishSession('SESSION_CLOSED',{id:closed.id,missionId:closed.mission_id,status:closed.status,closedAt:closed.closed_at});
       broadcast('MISSION_UPDATED',{id:session.mission_id});
       return serializeSession(closed);
     }
@@ -601,7 +613,7 @@ export async function sessionRoutes(fastify) {
     }
 
     const closed = await fetchSession(session.id);
-    broadcast('SESSION_CLOSED', serializeSession(closed));
+    await publishSession('SESSION_CLOSED', serializeSession(closed));
     return serializeSession(closed);
   });
 
@@ -624,14 +636,7 @@ export async function sessionRoutes(fastify) {
     const session = await fetchSession(req.params.id);
     if (!session) return reply.code(404).send({ error: 'Sessão não encontrada.' });
 
-    // GM e GM_PRINCIPAL sempre têm acesso
-    if (isGM(req.user)) {
-      return { narrator: true };
-    }
-
-    // PLAYER: verifica se está na lista de narradores da sessão
-    const isNarrator = session.narrator_ids.includes(req.user.id);
-    return { narrator: isNarrator };
+    return { narrator: isGMPrincipal(req.user) || (isGM(req.user) && session.narrator_ids.includes(req.user.id)) };
   });
 
   // ── POST /sessions/:id/events ──────────────────────────────────────────────
@@ -698,14 +703,14 @@ export async function sessionRoutes(fastify) {
       source         = isFoundryOrigin ? 'foundry' : 'manual',
     } = req.body;
 
-    const resolvedSource = VALID_SOURCES.has(source) ? source : (isFoundryOrigin ? 'foundry' : 'manual');
+    const resolvedSource = isFoundryOrigin ? 'foundry' : (VALID_SOURCES.has(source) ? source : 'manual');
 
     // Resolução única de identidade — mesma função usada por
     // POST /nimrod/session/presence. Regra estrita: actorId só resolve
     // se o personagem já foi sincronizado (foundry_actor_id preenchido).
     // resource_deltas exige sempre um dono — eventos sem ator/jogador
     // pertencem a session_events, não aqui.
-    const identity = await resolveEventIdentity({ playerId, actorId, characterId, actorName });
+    const identity = await resolveEventIdentity(isFoundryOrigin ? {actorId,worldId:req.body.worldId} : {playerId,actorId,characterId,actorName});
     if (!identity) {
       return reply.code(400).send(
         actorId
@@ -742,25 +747,22 @@ export async function sessionRoutes(fastify) {
       participant = participantCheck.rows.length > 0;
     }
 
-    // registered_by: chamadas humanas usam req.user.id; chamadas do módulo
-    // Foundry (X-Nimrod-Key) não têm req.user — usa o próprio jogador
-    // resolvido como autor do registro.
-    const registeredBy = isFoundryOrigin ? resolvedPlayerId : req.user.id;
-
-    let res;
-    try {
-      res = await query(
+    const res = await transaction(async client=>{
+      await lockOpenSession(client,sl.id);
+      const {contextId,submittedBy}=await captureContext(client,req,sl,isFoundryOrigin,identity);
+      const registeredBy=submittedBy ?? resolvedPlayerId;
+      const inserted=await client.query(
         `INSERT INTO resource_deltas
            (session_id, player_id, actor_name,
             registered_by, source,
             resource_type, delta,
             value_before, value_after, delta_meta,
             description, foundry_event_id, occurred_at,
-            out_of_session, arc_id, mission_id, character_id, participant)
+            out_of_session, arc_id, mission_id, character_id, participant, context_id)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
                  COALESCE($13::timestamptz, NOW()),
-                 FALSE, $14, $15, $16, $17)
-         RETURNING *`,
+                 FALSE, $14, $15, $16, $17, $18)
+         ON CONFLICT (foundry_event_id) DO NOTHING RETURNING *`,
         [
           req.params.id,
           resolvedPlayerId,
@@ -778,25 +780,20 @@ export async function sessionRoutes(fastify) {
           sl.arc_id     ?? null,
           sl.mission_id ?? null,
           resolvedCharacterId ?? null,
-          participant,
+          participant, contextId,
         ],
       );
-    } catch (err) {
-      // Chave duplicada em foundry_event_id → idempotência para o módulo Foundry
-      if (err.code === '23505' && err.constraint?.includes('foundry_event_id')) {
-        return reply.code(409).send({ error: 'Evento já registrado (foundry_event_id duplicado).' });
-      }
-      throw err;
-    }
-
-    // Busca o evento serializado com os joins de nome
+      if(!inserted.rows.length) return checkReplay(client,'resource_deltas',sl.id,req.body,resolvedPlayerId,resolvedCharacterId,deltaMeta,contextId,registeredBy,resolvedActorName,resolvedSource);
+      return inserted;
+    });
+    if(res.duplicate) return reply.code(409).send(res);
     const eventRes = await query(
       `${EVENT_SELECT} WHERE rd.id = $1`,
       [res.rows[0].id],
     );
     const event = serializeEvent(eventRes.rows[0]);
 
-    broadcast('SESSION_EVENT_CREATED', { sessionId: req.params.id, event });
+    await publishSession('SESSION_EVENT_CREATED', { sessionId: req.params.id, event });
     return reply.code(201).send(event);
   });
 
@@ -820,7 +817,7 @@ export async function sessionRoutes(fastify) {
       return reply.code(403).send({ error: 'Acesso negado a esta sessão.' });
     }
 
-    const limit        = Math.min(parseInt(req.query.limit) || 50, 200);
+    const limit        = Math.max(1,Math.min(parseInt(req.query.limit) || 50, 200));
     const before       = req.query.before       ?? null;
     const playerId     = req.query.playerId     ?? null;
     const resourceType = req.query.resourceType ?? null;
@@ -849,16 +846,9 @@ export async function sessionRoutes(fastify) {
       where.push(`rd.occurred_at < $${params.length}`);
     }
 
-    params.push(limit);
-    const res = await query(
-      `${EVENT_SELECT}
-       WHERE ${where.join(' AND ')}
-       ORDER BY rd.occurred_at DESC
-       LIMIT $${params.length}`,
-      params,
-    );
-
-    return res.rows.map(serializeEvent);
+    const window=eventWindow(req,params,where,'rd',limit);
+    const res=await query(`${EVENT_SELECT} WHERE ${where.join(' AND ')} ${window.order}`,params);
+    return window.result(res.rows,serializeEvent);
   });
 
   // ── PATCH /sessions/:id/events/:eid ───────────────────────────────────────
@@ -943,7 +933,7 @@ export async function sessionRoutes(fastify) {
     const updated = await query(`${EVENT_SELECT} WHERE rd.id = $1`, [ev.id]);
     const event   = serializeEvent(updated.rows[0]);
 
-    broadcast('SESSION_EVENT_UPDATED', { sessionId: req.params.id, event });
+    await publishSession('SESSION_EVENT_UPDATED', { sessionId: req.params.id, event });
     return event;
   });
 
@@ -979,7 +969,7 @@ export async function sessionRoutes(fastify) {
       [req.user.id, deleteReason.trim(), req.params.eid],
     );
 
-    broadcast('SESSION_EVENT_DELETED', { sessionId: req.params.id, eventId: req.params.eid });
+    await publishSession('SESSION_EVENT_DELETED', { sessionId: req.params.id, eventId: req.params.eid });
     return { deleted: true, eventId: req.params.eid };
   });
 }

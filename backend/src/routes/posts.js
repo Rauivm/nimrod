@@ -1,3 +1,4 @@
+import { validateUuidParams } from '../lib/validation.js';
 import { query, transaction } from '../db/index.js';
 import { broadcast } from '../ws/broadcast.js';
 import { notifyPostCreated } from '../services/notifier/notifier.js';
@@ -43,11 +44,14 @@ const POST_SELECT = `
 `;
 
 export async function postRoutes(fastify) {
+  validateUuidParams(fastify, 'id');
 
   // ── GET /posts ─────────────────────────────────────────────────────────────
-  fastify.get('/posts', async (req) => {
-    const limit  = Math.min(parseInt(req.query.limit) || 20, 50);
+  fastify.get('/posts', async (req, reply) => {
+    if (req.query.limit !== undefined && (typeof req.query.limit !== 'string' || !/^\d+$/.test(req.query.limit) || Number(req.query.limit)<1)) return reply.code(400).send({error:'Limite inválido.'});
+    const limit = Math.min(Number(req.query.limit) || 20, 50);
     const before = req.query.before;
+    if (before !== undefined && (typeof before !== 'string' || !Number.isFinite(Date.parse(before)))) return reply.code(400).send({error:'Cursor de data inválido.'});
 
     const params = [req.user.id];
     let where = 'WHERE p.parent_id IS NULL';

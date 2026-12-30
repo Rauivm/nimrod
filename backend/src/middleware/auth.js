@@ -89,7 +89,7 @@ export async function cfAuthMiddleware(request, reply) {
   request.user = await upsertUser(
     email,
     name,
-    process.env.DEV_USER_ROLE ?? 'PLAYER',
+    'PLAYER',
     false
   );
 }

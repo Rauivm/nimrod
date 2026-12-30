@@ -10,3 +10,22 @@
 .mission-controls details { border-block: 1px solid var(--border); padding: var(--space-2) 0; }
 .mission-controls > div:has(> h4) > div { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); padding-block: var(--space-3); border-bottom: 1px solid var(--border); }
 @media (max-width: 600px) { .mission-controls .poster-edit-form { grid-template-columns: 1fr; } }
+
+.table-choice { background:var(--bg-card); color:var(--text); border:1px solid var(--gold-dim); border-radius:16px; width:min(540px,94vw); max-height:90dvh; padding:clamp(16px,4vw,28px); line-height:1.5; }
+.table-choice::backdrop { background:#06090dcc; }
+.table-choice header,.table-choice footer {display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.table-choice header strong {font-size:12px;letter-spacing:.12em;color:var(--gold-bright)}
+.table-choice h2 {font:500 28px var(--font-display);margin:16px 0}
+.table-choice section {padding:14px 16px;margin:16px 0;background:var(--bg);border-radius:10px;overflow-wrap:anywhere}
+.table-choice p,.table-choice h3 {margin:10px 0}
+.table-choice button,.table-choice select {background:var(--bg);color:var(--text);border:1px solid var(--border-bright);border-radius:8px;min-height:44px;padding:8px 12px;font:inherit;cursor:pointer}
+.table-choice select {display:block;width:100%;margin:6px 0 16px;font-size:16px}
+.table-choice a {color:var(--gold-bright)}
+.table-choice .table-primary {background:#e6c486;color:#221808;font-weight:700;flex:1 0 100%}
+.table-choice button:disabled {opacity:.6;cursor:default}
+.table-choice :focus-visible {outline:3px solid var(--gold-bright);outline-offset:2px}
+
+dialog.table-choice {margin:auto}
+.sessions-toolbar {flex-wrap:wrap;height:auto}
+.sessions-toolbar button {flex-shrink:0}
+.sessions-main button[aria-pressed="true"] {border-color:var(--gold);color:var(--gold-bright);background:rgba(201,168,76,.12)}

@@ -74,38 +74,10 @@ export class SceneHandlers {
     this.#registerSceneChanged();
     this.#registerPlayerViewedScene();
     this.#registerTokenLifecycle();
-    this.#reportCurrentSceneNow(); // ver comentário em #reportCurrentSceneNow
+    // The canvas may still belong to the previous campaign. Record only new changes.
+    Hooks.on('nimrodTableChanged',()=>{this.#previousSceneId=null;this.#previousSceneName=null;});
     console.log('%cnimrod-session | SceneHandlers registrado', 'color:#4a9a6a');
   }
-
-  /**
-   * Emite um PLAYER_VIEWED_SCENE imediatamente no registro, para a cena que
-   * JÁ está carregada no canvas neste momento. Necessário porque
-   * `canvasReady` pode ter disparado ANTES deste registro rodar (o
-   * handshake ainda não tinha terminado quando o canvas terminou de
-   * carregar pela primeira vez) — sem isso, a primeira visualização de
-   * cena de cada cliente seria silenciosamente perdida. Mesmo padrão usado
-   * em PlayerHandlers#reportConnected().
-   */
-  static async #reportCurrentSceneNow() {
-    if (!canvas?.ready || !SessionSync.activeSessionId) return;
-
-    const character = game.user.character ?? null;
-
-    await SessionSync.sendSessionEvent({
-      eventType:   SceneEventType.PLAYER_VIEWED_SCENE,
-      actorId:     character?.id   ?? null,
-      actorName:   character?.name ?? null,
-      foundryName: game.user.name,
-      payload: {
-        scene_id:   canvas.scene?.id   ?? null,
-        scene_name: canvas.scene?.name ?? null,
-        initial:    true, // distingue do relato via hook canvasReady futuro
-      },
-    });
-  }
-
-  // ─── SCENE_CHANGED — fato de mesa, filtrado por origem ────────────────────
 
   static #registerSceneChanged() {
     Hooks.on('updateScene', async (scene, changes, options, userId) => {

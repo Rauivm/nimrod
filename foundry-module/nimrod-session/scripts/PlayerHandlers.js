@@ -54,9 +54,11 @@ export const PlayerEventType = Object.freeze({
 export class PlayerHandlers {
 
   static #heartbeatTimer = null;
+  static #idleController;
   static #idleTimer      = null;
   static #isIdle         = false;
   static #registered     = false;
+  static #listeners = false;
 
   // ─── Settings ────────────────────────────────────────────────────────────
 
@@ -91,6 +93,7 @@ export class PlayerHandlers {
   }
 
   static async #emit(eventType, extraPayload = {}) {
+    if(!this.#registered)return;
     const identity = this.#selfIdentity();
     return SessionSync.sendSessionEvent({
       eventType,
@@ -111,8 +114,11 @@ export class PlayerHandlers {
     this.#registered = true;
 
     this.#reportConnected();
-    this.#registerSocketLifecycle();
-    this.#registerDisconnectOnUnload();
+    if(!this.#listeners){
+      this.#registerSocketLifecycle();
+      this.#registerDisconnectOnUnload();
+      this.#listeners=true;
+    }
     this.#startHeartbeat();
     this.#registerIdleDetection();
 
@@ -121,6 +127,7 @@ export class PlayerHandlers {
 
   /** Desfaz timers/listeners — chamado quando a sessão é encerrada. */
   static unregister() {
+    this.#idleController?.abort();
     if (this.#heartbeatTimer) clearInterval(this.#heartbeatTimer);
     if (this.#idleTimer)      clearTimeout(this.#idleTimer);
     this.#heartbeatTimer = null;
@@ -155,7 +162,10 @@ export class PlayerHandlers {
   // ─── Fechamento de aba/navegador ──────────────────────────────────────────
 
   static #registerDisconnectOnUnload() {
+    let reported=false;
     const handler = () => {
+      if(reported)return;
+      reported=true;
       // sendSessionEvent → fetch com keepalive é responsabilidade do
       // SessionSync/#post; navegador pode ainda assim descartar a
       // requisição em fechamentos abruptos — é best-effort por natureza.
@@ -180,7 +190,9 @@ export class PlayerHandlers {
     const timeoutMin = game.settings.get(MODULE_ID, 'idleTimeoutMin') || 5;
     const timeoutMs  = timeoutMin * 60 * 1000;
 
+    this.#idleController=new AbortController();
     const resetIdleTimer = () => {
+      if(!this.#registered)return;
       if (this.#isIdle) {
         this.#isIdle = false;
         this.#emit(PlayerEventType.ACTIVE);
@@ -195,7 +207,7 @@ export class PlayerHandlers {
     // Qualquer input do usuário reseta o timer — passive:true por
     // performance (não precisamos bloquear o evento nativo).
     ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart'].forEach(evt => {
-      document.addEventListener(evt, resetIdleTimer, { passive: true });
+      document.addEventListener(evt, resetIdleTimer, { passive: true, signal:this.#idleController.signal });
     });
 
     resetIdleTimer(); // arma o primeiro timer

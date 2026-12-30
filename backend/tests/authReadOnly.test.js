@@ -38,6 +38,12 @@ describe('Authentication without unchanged user writes', () => {
     expect(query.mock.calls[1][0]).toContain('INSERT INTO users');
   });
 
+  it('never uses the development role to provision a production account', async () => {
+    const {query,auth}=await setup([[],[row]],{DEV_USER_ROLE:'GM_PRINCIPAL'});
+    await auth(request());
+    expect(query.mock.calls[1][1][2]).toBe('PLAYER');
+  });
+
   it('updates a changed authenticated name without changing the stored role', async () => {
     const {query, auth} = await setup([[{...row, role:'GM'}], [{...row, name:'New name', role:'GM'}]]);
     const req = request(); req.headers['cf-access-user-name'] = 'New name';

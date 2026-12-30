@@ -1,3 +1,6 @@
+import { selectTable, tableChoices } from '../services/sessionContext.js';
+import { isGM } from '../lib/roles.js';
+import { publishSession } from '../services/sessionAudit.js';
 import { query } from '../db/index.js';
 import { isFoundryRequest } from '../lib/foundryAuth.js';
 import { fail, requireUuid,validateRequestBody } from '../services/missionRules.js';
@@ -58,15 +61,17 @@ export async function missionIntegrationRoutes(fastify) {
     return redeemIdentityProof(req.params.id, req.body?.secret);
   });
   fastify.get('/nimrod/missions', async req => {
-    const {
-      user
-    } = await foundryClient(req);
-    return (await query(`SELECT m.*,(m.creator_id=$1 OR m.gm_id=$1) AS "canManage",COALESCE((SELECT json_agg(json_build_object('userId',mp.user_id,'name',COALESCE(u.display_name,u.name),'type',mp.type,'approvalStatus',mp.approval_status))
-      FROM mission_participants mp JOIN users u ON u.id=mp.user_id WHERE mp.mission_id=m.id),'[]') AS participants,
-      (SELECT id FROM session_logs WHERE mission_id=m.id AND status='open' AND deleted_at IS NULL LIMIT 1) AS active_session_id
-      FROM missions m WHERE kind='MISSION' AND (gm_id=$1 OR creator_id=$1 OR EXISTS(SELECT 1 FROM mission_participants WHERE mission_id=m.id AND user_id=$1 AND approval_status='APPROVED'))
-      ORDER BY m.created_at DESC LIMIT 100`, [user.id])).rows;
+    const {user,worldId}=await foundryClient(req);
+    return tableChoices(user,worldId);
   });
+  for (const action of ['select','release']) {
+    fastify.post('/nimrod/sessions/:id/'+action, async req=>{
+      const identity=await foundryClient(req);
+      const result=await selectTable(req.params.id,identity,req.body ?? {},action==='release');
+      await publishSession('SESSION_AUDIT_CHANGED',{sessionId:req.params.id});
+      return result;
+    });
+  }
   for (const [path, action] of Object.entries({
     start: 'START',
     pause: 'PAUSE',
@@ -76,7 +81,8 @@ export async function missionIntegrationRoutes(fastify) {
       const {
         user
       } = await foundryClient(req);
-      const result = await transitionMission(req.params.id, user, action, req.body || {});
+      if (!isGM(user)) fail(403,'Conta de narrador necessária.');
+      const result = await transitionMission(req.params.id, user, action, req.body || {}, true);
       const {
         getMissionWithCounts,
         serializeSessionSummary
@@ -85,7 +91,7 @@ export async function missionIntegrationRoutes(fastify) {
       broadcast('MISSION_UPDATED', {
         id: mission.id
       });
-      if (result.session) broadcast(action === 'START' ? 'SESSION_CREATED' : 'SESSION_CLOSED', serializeSessionSummary(result.session));
+      if (result.session && !result.reused) await publishSession(action === 'START' ? 'SESSION_CREATED' : 'SESSION_CLOSED', serializeSessionSummary(result.session));
       return {
         ...result,
         mission
@@ -98,7 +104,7 @@ export async function missionIntegrationRoutes(fastify) {
       user
     } = await foundryClient(req);
     const attendance = await confirmAttendance(req.params.id, user, req.body?.userId || user.id, req.body?.confirmed, req.body?.reason);
-    broadcast('SESSION_ATTENDANCE_UPDATED', {
+    await publishSession('SESSION_ATTENDANCE_UPDATED', {
       sessionId: req.params.id
     });
     return {
@@ -106,14 +112,13 @@ export async function missionIntegrationRoutes(fastify) {
     };
   });
   fastify.post('/nimrod/sessions/:id/connection', async req => {
-    const {
-      user
-    } = await foundryClient(req);
+    const {user,worldId}=await foundryClient(req);
     const result = await recordConnection(req.params.id, {
       userId: user.id,
-      eventType: req.body?.eventType
+      eventType: req.body?.eventType, worldId, contextId:req.body?.contextId
     });
-    if (result.persisted) broadcast('SESSION_CONNECTION_UPDATED', {
+    if(result.persisted) await publishSession('SESSION_AUDIT_CHANGED',{sessionId:req.params.id});
+    if (result.persisted) await publishSession('SESSION_CONNECTION_UPDATED', {
       sessionId: req.params.id
     });
     return result;
@@ -121,7 +126,7 @@ export async function missionIntegrationRoutes(fastify) {
   fastify.get('/sessions/:id/attendance', async req => attendanceList(req.params.id, req.user));
   fastify.post('/sessions/:id/attendance', async req => {
     const attendance = await confirmAttendance(req.params.id, req.user, req.body?.userId || req.user.id, req.body?.confirmed, req.body?.reason);
-    broadcast('SESSION_ATTENDANCE_UPDATED', {
+    await publishSession('SESSION_ATTENDANCE_UPDATED', {
       sessionId: req.params.id
     });
     return {

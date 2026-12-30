@@ -241,8 +241,7 @@ export const MissionPoster = memo(function MissionPoster({ mission: initialMissi
   };
 
   const enterFoundry = async () => {
-    const sessionId = mission.activeSession?.id || mission.lastSession?.id || null;
-    await launch(sessionId ? { sessionId } : {});
+    if (activeSession) await launch({sessionId:activeSession.id,missionId:mission.id});
   };
 
   const updateReactions = useCallback((reactions) => {
@@ -417,8 +416,8 @@ export const MissionPoster = memo(function MissionPoster({ mission: initialMissi
               />
             )}
 
-            {!isNotice && isRunning && (canManage || (isUserPlayer && mission.user_approval_status==='APPROVED')) && (
-              <button onClick={enterFoundry} disabled={launchingFoundry} className="poster-btn poster-btn-primary">Entrar na aventura</button>
+            {!isNotice && isRunning && activeSession && (canManage || (isUserPlayer && mission.user_approval_status==='APPROVED')) && (
+              <button onClick={enterFoundry} disabled={launchingFoundry} className="poster-btn poster-btn-primary">Continuar no Foundry</button>
             )}
             {!isNotice ? <MissionActions mission={mission} onChange={emitMission} /> : canManage && (
               <button className="poster-btn poster-btn-outline" onClick={()=>{setEditing(true);setEditData({title:mission.title,description:mission.description});}}>Editar aviso</button>
