@@ -124,7 +124,7 @@ for(const e of entries){
  else matched.push({...e,route:candidates[0].path});
 }
 const key=r=>r.method+' '+r.path.replace(/:[^/]+/g,':param');
-const grouped=Object.groupBy(routes,key);
+const grouped=routes.reduce((acc,r)=>{(acc[key(r)]??=[]).push(r);return acc},Object.create(null));
 const duplicate=Object.entries(grouped).filter(([,v])=>v.length>1);
 const report={summary:{backendRoutes:routes.length,frontendCalls:entries.filter(e=>e.source.startsWith('frontend/')).length,foundryCalls:entries.filter(e=>e.source.startsWith('foundry-module/')).length,matched:matched.length,missing:missing.length,ambiguous:ambiguous.length,dynamic:dynamic.length,duplicate:duplicate.length},missing,ambiguous,dynamic,duplicate,matched,routes};
 console.log(JSON.stringify(process.argv.includes('--full')?report:{...report,matched:undefined,routes:undefined},null,2));

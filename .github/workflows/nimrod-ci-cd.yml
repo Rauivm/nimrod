@@ -1,0 +1,136 @@
+name: Nimrod - CI e release
+
+on:
+  push:
+    branches: [sprint-5-taverna]
+  pull_request:
+    branches: [sprint-5-taverna]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nimrod-ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: nimrod_ci
+          POSTGRES_PASSWORD: nimrod-ci-fixture-only
+          POSTGRES_DB: postgres
+        ports:
+          - 55438:5432
+        options: >-
+          --health-cmd "pg_isready -U nimrod_ci -d postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - name: Install dependencies
+        run: |
+          npm --prefix backend ci
+          npm --prefix frontend ci
+      - name: Prepare strictly disposable databases
+        run: |
+          docker exec "${{ job.services.postgres.id }}" psql -U nimrod_ci -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE endpoint_audit_test;'
+          docker exec "${{ job.services.postgres.id }}" psql -U nimrod_ci -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE mission_audit_test;'
+      - name: Validate deployment logic without touching a server
+        run: |
+          bash -n scripts/nimrod-auto-deploy.sh
+          bash -n scripts/install-nimrod-auto-deploy.sh
+          python3 scripts/test-nimrod-auto-deploy.py
+      - name: Frontend tests and contract inventory
+        working-directory: frontend
+        run: |
+          npm test
+          npm run test:contracts
+          npm run build
+      - name: Backend HTTP and mission regression
+        working-directory: backend
+        env:
+          ENDPOINT_TEST_DATABASE_URL: postgresql://nimrod_ci:nimrod-ci-fixture-only@127.0.0.1:55438/endpoint_audit_test
+          MISSION_TEST_DATABASE_URL: postgresql://nimrod_ci:nimrod-ci-fixture-only@127.0.0.1:55438/mission_audit_test
+        run: |
+          mkdir -p "$RUNNER_TEMP/nimrod-ci"
+          npm run test:http
+          set -o pipefail
+          npm run test:http:smoke | tee "$RUNNER_TEMP/nimrod-ci/http-smoke.log"
+          node node_modules/vitest/vitest.mjs run --config vitest.missions.config.js
+      - name: Upload sanitized smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nimrod-http-smoke
+          path: ${{ runner.temp }}/nimrod-ci/http-smoke.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  release:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/sprint-5-taverna' && github.repository == 'Rauivm/nimrod'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build images from the verified commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          short="${GITHUB_SHA:0:12}"
+          docker build --platform linux/amd64 --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "nimrod-backend:git-$short" backend
+          docker build --platform linux/amd64 --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "nimrod-frontend:git-$short" frontend
+          mkdir -p "$RUNNER_TEMP/nimrod-release"
+          docker save "nimrod-backend:git-$short" "nimrod-frontend:git-$short" | gzip -1 > "$RUNNER_TEMP/nimrod-release/nimrod-images.tar.gz"
+      - name: Create immutable-version manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/nimrod-release"
+          short="${GITHUB_SHA:0:12}"
+          archive_hash="$(sha256sum nimrod-images.tar.gz | cut -d' ' -f1)"
+          backend_id="$(docker image inspect --format '{{.Id}}' "nimrod-backend:git-$short")"
+          frontend_id="$(docker image inspect --format '{{.Id}}' "nimrod-frontend:git-$short")"
+          jq -n --arg sha "$GITHUB_SHA" --arg branch "$GITHUB_REF_NAME" \
+            --arg hash "$archive_hash" --arg backend "$backend_id" --arg frontend "$frontend_id" \
+            '{revision:$sha,branch:$branch,architecture:"linux/amd64",archive:"nimrod-images.tar.gz",archiveSha256:$hash,backendImageId:$backend,frontendImageId:$frontend}' > manifest.json
+      - name: Publish verified artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="nimrod-auto-$GITHUB_SHA"
+          cd "$RUNNER_TEMP/nimrod-release"
+          if existing=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,assets 2>/dev/null); then
+            if jq -e '.isDraft==false and ([.assets[].name]|sort)==["manifest.json","nimrod-images.tar.gz"]' <<<"$existing" >/dev/null; then
+              echo "Release $tag already published; will not overwrite assets."
+              exit 0
+            fi
+            echo "Existing incomplete release requires review; will not overwrite it." >&2
+            exit 1
+          fi
+          actual="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)"
+          if [[ "$actual" != "$GITHUB_SHA" ]]; then
+            echo "A newer commit is pending CI; this release is superseded."
+            exit 0
+          fi
+          gh release create "$tag" manifest.json nimrod-images.tar.gz --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "Nimrod CI ${GITHUB_SHA:0:12}" \
+            --notes "Automated release from successful HTTP, mission and frontend verification." --latest=false
