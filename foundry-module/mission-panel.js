@@ -6,6 +6,8 @@
     pollTimer = null,
     pendingProof = null;
   let renderVersion=0, active=null, changing=false, hintSession=null;
+  let discovering=false, discoveryTimer=null;
+  const offeredSessions = new Set();
   function changeTable(ctx){
     active=ctx;
     Hooks.callAll('nimrodTableChanged',ctx);
@@ -279,6 +281,7 @@
     manage.style.cssText='display:block;margin-top:10px;color:#edcf8e;';
   }
   async function open() {
+    if(dialog?.open)return;
     dialog?.remove();
     if(active)selected=active.missionId;
     dialog = document.createElement('dialog');
@@ -296,6 +299,38 @@
       message(error.message);
     }
   }
+  // Only offer a session after the actual Foundry login and the verified
+  // Nimrod association. Listing is read-only; the existing explicit select
+  // action remains the sole way to bind a table and begin audit capture.
+  function eligibleSessions(missions, identity) {
+    return missions.filter(m => m.status==='RUNNING' && m.active_session_id &&
+      (m.narrator ? game.user.isGM && (!m.context_id || m.narrator_id===identity.userId)
+                  : Boolean(m.context_id)));
+  }
+  async function discoverSessions() {
+    if(discovering || active || changing || dialog?.open || !baseUrl())return;
+    const identity=currentIdentity();
+    if(!identity.token)return;
+    discovering=true;
+    try {
+      const missions=await request('/nimrod/missions');
+      if(active || changing || dialog?.open || currentIdentity().token!==identity.token)return;
+      const eligible=eligibleSessions(missions,identity);
+      if(!eligible.length)return;
+      const fresh=eligible.filter(m=>!offeredSessions.has(m.active_session_id));
+      if(!fresh.length)return;
+      for(const m of eligible)offeredSessions.add(m.active_session_id);
+      // Don't choose between campaigns for the narrator. A single eligible
+      // session is highlighted, but still requires the explicit confirmation.
+      selected=eligible.length===1?eligible[0].id:null;
+      hintSession=eligible.length===1?eligible[0].active_session_id:null;
+      await open();
+      message(eligible.length===1?'Há uma missão aguardando sua confirmação.':'Há sessões disponíveis. Escolha a aventura que vai jogar.');
+    } catch(error) {
+      // Integration outage must never prevent an ordinary Foundry login.
+      console.warn('[nimrod-bridge] Não foi possível consultar missões disponíveis.',error.message);
+    } finally {discovering=false;}
+  }
   Hooks.once('init', () => game.settings.register(moduleId, 'missionIdentity', {
     scope: 'client',
     config: false,
@@ -311,6 +346,8 @@
   Hooks.once('ready', () => {
     const launcher = button('Nimrod: missões e presença', document.body, open);
     launcher.style.cssText = 'position:fixed;bottom:16px;left:16px;z-index:9999;background:#21190f;color:#edcf8e;padding:10px;border:1px solid #b28b42;';
+    void discoverSessions();
+    discoveryTimer=setInterval(()=>void discoverSessions(),15000);
     // Connection heartbeat is separate from confirmation and retries after temporary failures.
     pollTimer = setInterval(async () => {
       const ctx=active;
@@ -337,6 +374,7 @@
     }, 30000);
     window.addEventListener('beforeunload', () => {
       clearInterval(pollTimer);
+      clearInterval(discoveryTimer);
     });
   });
 })();

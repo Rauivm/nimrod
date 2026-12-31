@@ -1,8 +1,8 @@
 {
   "id": "nimrod-bridge",
   "title": "Nimrod Bridge",
-  "description": "Reads Nimrod launch JWTs, activates linked Nimrod sessions, records presence, and opens mapped actor sheets.",
-  "version": "1.1.0",
+  "description": "Discovers open Nimrod sessions after normal Foundry login and confirms the selected table and presence using a verified association.",
+  "version": "1.2.0",
   "compatibility": {
     "minimum": "13",
     "verified": "14"

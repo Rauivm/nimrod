@@ -72,17 +72,11 @@ export function TableChooser() {
       if(!active){
         const result=await api.post('/missions/'+id+'/start',{intent:'create',previousSessionId:m.last_session_id});
         await refresh({missionId:id,sessionId:result.session.id});
-        setMessage(result.reused?'Sessão já aberta. Confira antes de entrar.':'Sessão criada. Continue no Foundry para confirmar o mundo.');
+        setMessage(result.reused?'Sessão já aberta. Confira antes de entrar.':'Sessão criada. Abra o Foundry normalmente e confirme a missão após o login.');
       } else {
-        const params=new URLSearchParams({missionId:id,sessionId:active});
-        const tab=window.open('about:blank','_blank');
-        if(!tab)throw new Error('Permita a abertura da aba do Foundry.');
-        tab.opener=null;
-        try {
-          const {url}=await api.get('/foundry/launch?'+params);
-          tab.location.replace(url);
-          dialog.current.close();
-        } catch(e){tab.close();throw e;}
+        // Foundry authenticates its own user normally. Its authenticated
+        // mission panel discovers eligible open sessions; no JWT in URL.
+        await openFoundry();
       }
     } catch(e){setError(e.message+' Atualize a lista antes de tentar novamente.');}
     finally{lock.current=false;setBusy(false);}
@@ -103,10 +97,10 @@ export function TableChooser() {
     {m && <section>
       <h3>{m.title}</h3>
       <p>{stateName[m.status]} · {active?'Início':m.datetime?'Agendamento':m.last_session_id?'Última sessão':'Cadastro'} em {new Date(m.display_date).toLocaleString('pt-BR')}</p>
-      <p>{blocked || (active ? (m.narrator?'Confirme esta sessão em Missões e presença no Foundry. Nenhuma sessão nova será criada.':'Entre com a ficha inscrita. Confirme sua presença na mesa.'):`${count} jogadores confirmados. Iniciar fecha as inscrições e cria uma nova sessão desta aventura.`)}</p>
+      <p>{blocked || (active ? (m.narrator?'Abra o Foundry normalmente. Após o login, confirme a sessão no painel Nimrod. Nenhuma sessão nova será criada.':'Abra o Foundry normalmente, com a conta e ficha inscritas. Confirme sua entrada no painel Nimrod.'):`${count} jogadores confirmados. Iniciar fecha as inscrições e cria uma nova sessão desta aventura.`)}</p>
     </section>}
     <aside className="table-access">
-      <p>Precisa preparar o mundo, vincular sua conta ou apenas entrar no Foundry? A entrada normal não inicia nem registra uma sessão.</p>
+      <p>Precisa preparar o mundo, vincular sua conta ou apenas entrar no Foundry? A entrada normal não inicia nem registra uma sessão. Se houver uma sessão disponível, o painel Nimrod poderá sugeri-la após o login.</p>
       <button type="button" disabled={openingFoundry} onClick={openFoundry}>{openingFoundry?'Abrindo Foundry…':'Abrir Foundry sem iniciar missão'}</button>
       {accessError && <p role="alert">{accessError}</p>}
     </aside>
