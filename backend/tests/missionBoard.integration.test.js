@@ -112,6 +112,25 @@ describe.runIf(enabled)('Mission board — real routes and PostgreSQL transactio
     expect((await home(players[3], 10)).every(m => !m.recommended_character)).toBe(true);
     expect((await request(players[0], 'GET', '/missions?limit=1')).json()[0].id).toBe(newest.id);
   });
+  it('lists a narrator mesa with a single verified world despite a legacy mapping, rejects ambiguous links', async () => {
+    const m=await mission(); await assign(m);
+    const worldId='verified-'+randomUUID();
+    await db.query("INSERT INTO user_foundry_map(email,role,world) VALUES($1,'GM','old-world')",[gm.email]);
+    const helpers=await import('../src/services/foundryIdentity.js');
+    async function link(world) {
+      const proof=await helpers.createIdentityProof({worldId:world,foundryUserId:'gm-'+randomUUID(),isGM:true});
+      await helpers.approveIdentityProof(proof.proofId,gm);
+      await helpers.redeemIdentityProof(proof.proofId,proof.secret);
+    }
+    await link(worldId);
+    const choices=await request(gm,'GET','/foundry/choices');
+    expect(choices.statusCode,choices.body).toBe(200);
+    expect(choices.json().some(row=>row.id===m.id)).toBe(true);
+    await link('other-'+randomUUID());
+    expect((await request(gm,'GET','/foundry/choices')).statusCode).toBe(409);
+    await db.query('UPDATE user_foundry_map SET world=$2 WHERE email=$1',[gm.email,worldId]);
+    expect((await request(gm,'GET','/foundry/choices')).statusCode).toBe(200);
+  });
   it('creates for PLAYER without date, narrator or implicit enrollment; defaults two reserves', async () => {
     const m = await mission();
     expect(m.gm_id).toBeNull();

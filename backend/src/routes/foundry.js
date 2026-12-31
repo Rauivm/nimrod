@@ -14,7 +14,9 @@ async function launchWorld(user) {
   const links=(await query('SELECT world_id FROM foundry_user_links WHERE user_id=$1',[user.id])).rows;
   if(!links.length)return configured || 'main';
   if(links.some(l=>l.world_id===configured))return configured;
-  if(links.length===1 && (!configured || configured==='main'))return links[0].world_id;
+  // A single verified link supersedes a stale legacy world mapping.
+  // Multiple verified worlds still need an explicit matching mapping.
+  if(links.length===1)return links[0].world_id;
   throw Object.assign(new Error('Confira o mundo associado à conta em Gerenciar associações.'),{statusCode:409});
 }
 

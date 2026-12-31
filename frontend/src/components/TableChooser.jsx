@@ -15,9 +15,31 @@ export function TableChooser() {
   const [rows,setRows]=useState([]), [id,setId]=useState('');
   const [busy,setBusy]=useState(false), [error,setError]=useState('');
   const [message,setMessage]=useState('');
+  const [openingFoundry,setOpeningFoundry]=useState(false);
+  const [accessError,setAccessError]=useState('');
+  // Normal Foundry authentication; no launch token or session mutation.
+  async function openFoundry() {
+    setAccessError('');
+    const tab=window.open('about:blank','_blank');
+    if(!tab){setAccessError('Permita a abertura da aba do Foundry.');return;}
+    tab.opener=null;
+    setOpeningFoundry(true);
+    try {
+      const {foundryUrl}=await api.get('/config');
+      if(!foundryUrl)throw new Error('Endereço do Foundry indisponível. Consulte o administrador.');
+      const url=new URL(foundryUrl);
+      if(!['https:','http:'].includes(url.protocol))throw new Error('Endereço do Foundry inválido.');
+      url.pathname=url.pathname.replace(/\/game\/?$/,'/');
+      url.search='';
+      url.hash='';
+      tab.location.replace(url.toString());
+      dialog.current?.close();
+    } catch(e){tab.close();setAccessError(e.message);}
+    finally{setOpeningFoundry(false);}
+  }
   async function refresh(hint={}) {
     const n=++sequence.current;
-    setRows([]);setId('');setError('');setMessage('');setBusy(true);
+    setRows([]);setId('');setError('');setAccessError('');setMessage('');setBusy(true);
     try {
       const data=await api.get('/foundry/choices');
       if (sequence.current!==n) return;
@@ -83,6 +105,11 @@ export function TableChooser() {
       <p>{stateName[m.status]} · {active?'Início':m.datetime?'Agendamento':m.last_session_id?'Última sessão':'Cadastro'} em {new Date(m.display_date).toLocaleString('pt-BR')}</p>
       <p>{blocked || (active ? (m.narrator?'Confirme esta sessão em Missões e presença no Foundry. Nenhuma sessão nova será criada.':'Entre com a ficha inscrita. Confirme sua presença na mesa.'):`${count} jogadores confirmados. Iniciar fecha as inscrições e cria uma nova sessão desta aventura.`)}</p>
     </section>}
+    <aside className="table-access">
+      <p>Precisa preparar o mundo, vincular sua conta ou apenas entrar no Foundry? A entrada normal não inicia nem registra uma sessão.</p>
+      <button type="button" disabled={openingFoundry} onClick={openFoundry}>{openingFoundry?'Abrindo Foundry…':'Abrir Foundry sem iniciar missão'}</button>
+      {accessError && <p role="alert">{accessError}</p>}
+    </aside>
     <footer><a href="/missions">Ver missões</a><button type="button" disabled={busy} onClick={()=>refresh()}>Atualizar lista</button>
       {m && <button className="table-primary" type="button" disabled={busy || !!blocked} onClick={confirm}>
         {active?'Continuar sessão '+m.session_number:m.status==='PAUSED'?'Iniciar próxima sessão':'Iniciar sessão'}
