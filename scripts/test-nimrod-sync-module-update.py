@@ -19,6 +19,18 @@ class ModuleUpdate(unittest.TestCase):
  def test_reject_divergent_modified_file(self):
   old=fixture("4.3.0");new=fixture("4.3.1");new["currency.js"]=b"new";live=dict(old);live["currency.js"]=b"local"
   with self.assertRaisesRegex(RuntimeError,"Local module changes"):m.planned_files(old,new,live)
+ def test_accept_format_only_manifest_difference(self):
+  old=fixture("4.3.0");new=fixture("4.3.1");new["currency.js"]=b"new";live=dict(old)
+  live["module.json"]=b'{ "version": "4.3.0", "id": "nimrod-sync" }'
+  self.assertEqual(set(m.planned_files(old,new,live)),{"currency.js","module.json"})
+ def test_reject_meaningful_manifest_difference(self):
+  old=fixture("4.3.0");new=fixture("4.3.1");live=dict(old)
+  live["module.json"]=b'{"id":"nimrod-sync","version":"4.3.0","description":"local"}'
+  with self.assertRaisesRegex(RuntimeError,"Local module changes"):m.planned_files(old,new,live)
+ def test_reject_duplicate_manifest_key(self):
+  old=fixture("4.3.0");new=fixture("4.3.1");live=dict(old)
+  live["module.json"]=b'{"id":"other","id":"nimrod-sync","version":"4.3.0"}'
+  with self.assertRaisesRegex(RuntimeError,"Local module changes"):m.planned_files(old,new,live)
  def test_version_increase_required(self):
   old=fixture("4.3.0");new=dict(old);new["currency.js"]=b"new"
   with self.assertRaisesRegex(RuntimeError,"version must increase"):m.planned_files(old,new,old)

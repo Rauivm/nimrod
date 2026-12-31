@@ -66,16 +66,32 @@ def version(data):
         raise ValueError("Invalid Nimrod Sync manifest")
     return tuple(map(int,v.split(".")))
 
+def same_file(name, left, right):
+    if left==right:return True
+    if name!="module.json":return False
+    # The installed manifest may have different whitespace or key ordering.
+    # Compare canonical JSON, not a relaxed field subset; real changes must still block.
+    def strict_object(pairs):
+        result={}
+        for key,value in pairs:
+            if key in result:raise ValueError("Duplicate manifest key")
+            result[key]=value
+        return result
+    def canonical(data):
+        return json.dumps(json.loads(data,object_pairs_hook=strict_object),sort_keys=True,separators=(",",":"))
+    try:return canonical(left)==canonical(right)
+    except (ValueError,UnicodeError):return False
+
 def planned_files(base, proposed, installed):
     """Only replace files changed upstream and unchanged locally."""
-    different=[name for name in FILES if base[name]!=proposed[name]]
-    conflicts=[name for name in different if installed[name]!=base[name] and installed[name]!=proposed[name]]
+    different=[name for name in FILES if not same_file(name,base[name],proposed[name])]
+    conflicts=[name for name in different if not same_file(name,installed[name],base[name]) and not same_file(name,installed[name],proposed[name])]
     if conflicts:
         raise RuntimeError("Local module changes require review: "+", ".join(conflicts))
     before=version(installed["module.json"])
     after=version(proposed["module.json"])
     if not different:return []
-    if before==after and all(installed[name]==proposed[name] for name in different):
+    if before==after and all(same_file(name,installed[name],proposed[name]) for name in different):
         return []
     if after<=before:
         raise RuntimeError("Module version must increase before automatic publication")
