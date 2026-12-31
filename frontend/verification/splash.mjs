@@ -46,14 +46,6 @@ async function open({ width = 1440, height = 900, reducedMotion = 'no-preference
   if (!brokenImage) await page.locator('.intro-emblem').evaluate(image => image.decode());
   return { context, page };
 }
-async function freezeVisual(page, time) {
-  await page.evaluate(time => {
-    for (const animation of document.getAnimations()) { animation.pause(); animation.currentTime = time; }
-    const weave = document.querySelector('.intro-weave');
-    weave?.pauseAnimations();
-    weave?.setCurrentTime(time / 1000);
-  }, time);
-}
 async function completedOnce(page) {
   await page.locator('output[data-completed="1"]').waitFor();
   assert.equal(await page.locator('.nimrod-splash').count(), 0);
@@ -62,19 +54,35 @@ async function completedOnce(page) {
 }
 try {
   const desktop = await open();
-  await freezeVisual(desktop.page, 1150);
-  await desktop.page.screenshot({ path: fileURLToPath(new URL('desktop-convergence.png', output)) });
-  await freezeVisual(desktop.page, 3800);
-  await desktop.page.screenshot({ path: fileURLToPath(new URL('desktop-emblem.png', output)) });
+  assert.equal(await desktop.page.locator('.intro-formation-art').count(), 1);
+  assert.equal(await desktop.page.locator('.intro-formation-effects').count(), 1);
+  assert.equal(await desktop.page.locator('.intro-piece, .intro-living').count(), 0);
+  const effects = desktop.page.locator('.intro-formation-effects');
+  const phase = () => effects.getAttribute('data-phase');
+  await desktop.page.clock.runFor(620);
+  for (const [index, element] of ['fire', 'water', 'earth', 'air'].entries()) {
+    if (index) await desktop.page.clock.runFor(1020);
+    assert.equal(await phase(), 'arrival');
+    assert.equal(await effects.getAttribute('data-element'), element,
+      'individual elements approach the camera in sequence');
+    assert.ok(Number(await effects.getAttribute('data-depth')) > 3.5,
+      'the approaching element reaches foreground scale');
+    await desktop.page.screenshot({ path: fileURLToPath(new URL('camera-'+element+'.png', output)) });
+  }
+  await desktop.page.clock.runFor(1430);
+  assert.equal(await phase(), 'formation');
+  await desktop.page.screenshot({ path: fileURLToPath(new URL('camera-formation.png', output)) });
   await desktop.page.clock.runFor(1000);
+  assert.equal(await phase(), 'settled');
+  await desktop.page.screenshot({ path: fileURLToPath(new URL('camera-emblem.png', output)) });
   await desktop.page.evaluate(() => window.rerenderSplash());
-  await desktop.page.clock.runFor(4605);
+  await desktop.page.clock.runFor(800);
   await completedOnce(desktop.page);
   await desktop.context.close();
 
   for (const [name, width, height] of [['mobile', 390, 844], ['landscape', 844, 390]]) {
     const sample = await open({ width, height });
-    await freezeVisual(sample.page, 3800);
+    await sample.page.clock.runFor(6100);
     const bounds = await sample.page.locator('.intro-art').boundingBox();
     assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width);
     await sample.page.screenshot({ path: fileURLToPath(new URL(`${name}-emblem.png`, output)) });
@@ -84,7 +92,7 @@ try {
   }
 
   const reduced = await open({ reducedMotion: 'reduce' });
-  assert.equal(await reduced.page.locator('.intro-weave, .intro-piece').count(), 0);
+  assert.equal(await reduced.page.locator('.intro-formation-art, .intro-formation-effects, .intro-piece').count(), 0);
   assert.equal(await reduced.page.locator('.intro-emblem').evaluate(node => getComputedStyle(node).opacity), '1');
   await reduced.page.clock.runFor(1805);
   await completedOnce(reduced.page);
