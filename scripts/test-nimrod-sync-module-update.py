@@ -13,6 +13,17 @@ class ModuleUpdate(unittest.TestCase):
   b=b'hello'; entry={"path":"file","type":"file","encoding":"base64","content":base64.b64encode(b).decode(),"size":len(b),"sha":m.blob_sha(b)}
   self.assertEqual(m.decode_file(entry,"file"),b);entry["sha"]="0"*40
   with self.assertRaises(ValueError):m.decode_file(entry,"file")
+ def test_package_uses_github_contents_endpoint(self):
+  revision="a"*40; payload=fixture("4.3.0")
+  expected=[f"contents/foundry-module/nimrod-sync/{name}?ref={revision}" for name in m.FILES]
+  def response(endpoint):
+   self.assertIn(endpoint,expected)
+   path=endpoint.removeprefix("contents/").split("?ref=")[0]
+   data=payload[path.rsplit("/",1)[1]]
+   return {"path":path,"type":"file","encoding":"base64","content":base64.b64encode(data).decode(),"size":len(data),"sha":m.blob_sha(data)}
+  with patch.object(m,"api",side_effect=response) as api:
+   self.assertEqual(m.package(revision),payload)
+   self.assertEqual([call.args[0] for call in api.call_args_list],expected)
  def test_preserve_unrelated_local_files(self):
   old=fixture("4.3.0");new=fixture("4.3.1");new["currency.js"]=b"new";live=dict(old);live["collector.js"]=b"local"
   self.assertEqual(set(m.planned_files(old,new,live)),{"currency.js","module.json"})

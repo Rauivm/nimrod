@@ -56,7 +56,7 @@ def package(revision):
     result={}
     for name in FILES:
         path=f"foundry-module/nimrod-sync/{name}"
-        result[name]=decode_file(api(path+"?ref="+revision),path)
+        result[name]=decode_file(api("contents/"+path+"?ref="+revision),path)
     return result
 
 def version(data):
