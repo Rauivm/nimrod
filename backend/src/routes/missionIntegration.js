@@ -1,3 +1,4 @@
+import { listWorldReplays, loadReplay } from '../services/sessionReplay.js';
 import { selectTable, tableChoices } from '../services/sessionContext.js';
 import { isGM } from '../lib/roles.js';
 import { publishSession } from '../services/sessionAudit.js';
@@ -59,6 +60,14 @@ export async function missionIntegrationRoutes(fastify) {
       windowMs: 60000
     })) return reply;
     return redeemIdentityProof(req.params.id, req.body?.secret);
+  });
+  fastify.get('/nimrod/missions/replays', async req=>{
+    const {user,worldId}=await foundryClient(req);
+    return listWorldReplays(user,worldId);
+  });
+  fastify.get('/nimrod/sessions/:id/replay',async(req,reply)=>{
+    const {user,worldId}=await foundryClient(req);
+    return loadReplay(req,reply,user,worldId);
   });
   fastify.get('/nimrod/missions', async req => {
     const {user,worldId}=await foundryClient(req);

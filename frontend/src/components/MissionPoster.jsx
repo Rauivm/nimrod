@@ -1,3 +1,4 @@
+import SessionReplay from './SessionReplay.jsx';
 import { Badge, Button, useToast } from './ui.jsx';
 import JoinMissionModal from './JoinMissionModal.jsx';
 import { MISSION_STATUSES, registrationSummary } from '../lib/missionPresentation.js';
@@ -181,6 +182,7 @@ export const MissionPoster = memo(function MissionPoster({ mission: initialMissi
   const { user } = useAuth();
   const { launch, loading: launchingFoundry, error: launchError } = useFoundryLaunch();
   const [mission, setLocalMission] = useState(initialMission);
+  const [replaySession, setReplaySession] = useState(null);
   const [expanded, setExpanded] = useState(false);
   const [joining, setJoining] = useState(false);
   const notify = useToast();
@@ -416,6 +418,9 @@ export const MissionPoster = memo(function MissionPoster({ mission: initialMissi
               />
             )}
 
+            {!isNotice && (canManage || isUserPlayer || user?.role==='GM_PRINCIPAL') && (mission.sessions??[]).filter(s=>['closed','archived'].includes(s.status)).map(s=>
+              <button key={s.id} className="poster-btn poster-btn-outline" onClick={()=>setReplaySession(s)}>Assistir replay da sessão {s.sessionNumber??''}</button>)}
+            {replaySession && <SessionReplay session={replaySession} onClose={()=>setReplaySession(null)}/>}
             {!isNotice && isRunning && activeSession && (canManage || (isUserPlayer && mission.user_approval_status==='APPROVED')) && (
               <button onClick={enterFoundry} disabled={launchingFoundry} className="poster-btn poster-btn-primary">Continuar no Foundry</button>
             )}

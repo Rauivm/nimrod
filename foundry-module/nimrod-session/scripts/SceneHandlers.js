@@ -144,6 +144,8 @@ export class SceneHandlers {
         actorName: actor?.name ?? tokenDoc.name ?? null,
         payload: {
           token_id:     tokenDoc.id,
+          position: {x:tokenDoc.x,y:tokenDoc.y,elevation:tokenDoc.elevation},
+          hidden: tokenDoc.hidden!==false,
           scene_id:     tokenDoc.parent?.id ?? null,
           actor_type:   actor?.type ?? null,      // 'character' | 'npc' (dnd5e)
           disposition:  tokenDoc.disposition ?? null, // -1 hostil, 0 neutro, 1 aliado

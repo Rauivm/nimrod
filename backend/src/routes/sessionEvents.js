@@ -1,3 +1,4 @@
+import { registerReplayRoute } from '../services/sessionReplay.js';
 import { captureContext } from '../services/sessionContext.js';
 import { publishSession, eventWindow, lockOpenSession, checkReplay, projectConnection } from '../services/sessionAudit.js';
 /**
@@ -70,6 +71,7 @@ function compactObject(obj) {
 }
 
 export async function sessionEventRoutes(fastify) {
+  registerReplayRoute(fastify);
 
   // ── POST /sessions/:id/session-events ──────────────────────────────────
   fastify.post('/sessions/:id/session-events', async (req, reply) => {

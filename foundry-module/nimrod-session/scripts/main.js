@@ -42,6 +42,8 @@ import { EventDetector }    from './EventDetector.js';
 import { PlayerMap }        from './PlayerMap.js';
 import { RESOURCE_HANDLERS } from './ResourceHandlers.js';
 import { PlayerHandlers }    from './PlayerHandlers.js';
+import { registerFoundryReplay } from './FoundryReplay.js';
+import { registerReplayHandlers, captureSceneSnapshot } from './ReplayHandlers.js';
 import { SceneHandlers }     from './SceneHandlers.js';
 import { EventType }         from './EventTypes.js';
 
@@ -52,6 +54,7 @@ const MODULE_ID = 'nimrod-session';
 // ═══════════════════════════════════════════════════════════════════════════
 
 Hooks.once('init', () => {
+  registerFoundryReplay();
 
   PlayerHandlers.registerSettings();
 
@@ -430,6 +433,7 @@ function _registerHooks() {
 
   // Cena/mapa/tokens — ver SceneHandlers.js para o que é e não é rastreado
   SceneHandlers.register();
+  registerReplayHandlers();
 
   // Botões na barra de cena
   Hooks.on('getSceneControlButtons', (controls) => {
@@ -477,6 +481,7 @@ Hooks.on('nimrodTableChanged',context=>{
   SessionSync.setContext(context);
   if(context){
     _registerHooks();
+    if(context.narrator)void captureSceneSnapshot();
     if(!context.narrator && context.actorId) PlayerHandlers.register();
   }
 });

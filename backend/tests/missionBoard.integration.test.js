@@ -650,6 +650,23 @@ describe.runIf(enabled)('Mission board — real routes and PostgreSQL transactio
     });
     expect((await db.query('SELECT COUNT(*)::int AS n FROM session_logs WHERE mission_id=$1', [second.id])).rows[0].n).toBe(0);
   });
+  it('replays a closed session from real PostgreSQL without revealing the GM scene', async ()=>{
+    const m=await mission();await assign(m);await board.joinMission(m.id,players[0],{});
+    const {session}=await board.transitionMission(m.id,gm,'START');
+    await db.query(`INSERT INTO session_events(session_id,mission_id,event_type,occurred_at,player_id,actor_name,payload) VALUES
+      ($1,$2,'SCENE_SNAPSHOT',NOW(),NULL,'Hidden scene',$3),
+      ($1,$2,'DICE_ROLLED',NOW()+INTERVAL '1 second',$4,'Own player',$5),
+      ($1,$2,'DICE_ROLLED',NOW()+INTERVAL '2 seconds',NULL,'Secret roll',$6)`,
+      [session.id,m.id,JSON.stringify({scene_id:'secret',scene_name:'Hidden scene',tokens:[]}),players[0].id,JSON.stringify({visibility:'public',rolls:[{formula:'1d20',total:16}]}),JSON.stringify({visibility:'blind',rolls:[{formula:'1d20',total:20}]})]);
+    expect((await request(gm,'GET','/sessions/'+session.id+'/replay')).statusCode).toBe(409);
+    await board.transitionMission(m.id,gm,'FINISH',{confirmed:true});
+    const full=await request(gm,'GET','/sessions/'+session.id+'/replay');
+    expect(full.statusCode,full.body).toBe(200);expect(full.json().events.some(e=>e.type==='SCENE_SNAPSHOT')).toBe(true);
+    const own=await request(players[0],'GET','/sessions/'+session.id+'/replay');
+    expect(own.statusCode,own.body).toBe(200);expect(own.json().events.filter(e=>e.type==='DICE_ROLLED')).toHaveLength(1);
+    expect(own.body).not.toContain('Hidden scene');expect(own.body).not.toContain('Secret roll');
+    expect((await request(players[1],'GET','/sessions/'+session.id+'/replay')).statusCode).toBe(403);
+  });
   it('upgrades legacy rows without inventing narrator or levels; refuses duplicate open sessions', async () => {
     const client = await db.pool.connect();
     try {

@@ -1,3 +1,4 @@
+import SessionReplay from '../components/SessionReplay.jsx';
 import { PageHeader, Modal, StatePanel, Button } from '../components/ui.jsx';
 /**
  * pages/SessionsPage.jsx
@@ -63,6 +64,9 @@ const AUDIT_EVENT_LABELS = {
   PLAYER_HEARTBEAT: 'Sinal de conexão',
   SCENE_CHANGED: 'Cena alterada',
   PLAYER_VIEWED_SCENE: 'Jogador visualizou cena',
+  SCENE_SNAPSHOT: 'Posições da cena registradas',
+  TOKEN_MOVED: 'Token se moveu',
+  DICE_ROLLED: 'Rolagem de dados',
   TOKEN_APPEARED: 'Token apareceu na cena',
   TOKEN_REMOVED: 'Token removido da cena',
   COMBAT_STARTED: 'Combate iniciado',
@@ -1343,6 +1347,7 @@ function SessionsWorkspace() {
   const isGMPrincipal = isGMPrincipalFn(user);
   const { sessions, loading: loadingSessions, error: sessionsError, reload: reloadSessions } = useSessionList();
 
+  const [replaySession, setReplaySession] = useState(null);
   const [activeId,      setActiveId]      = useState(null);
   const [filter,        setFilter]        = useState({ resourceType: '', playerId: '', source: '' });
   const [showNewModal,  setShowNewModal]  = useState(false);
@@ -1491,6 +1496,7 @@ function SessionsWorkspace() {
               </div>
 
               <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+                {['closed','archived'].includes(activeSession.status) && <Button onClick={()=>setReplaySession(activeSession)}>Assistir replay</Button>}
                 {/* Registrar evento — qualquer GM em sessão aberta */}
                 {activeSession.status === 'open' && (
                   <button
@@ -1605,6 +1611,7 @@ function SessionsWorkspace() {
       )}
 
       {/* ── Modais ────────────────────────────────────────────────────── */}
+      {replaySession && <SessionReplay session={replaySession} onClose={()=>setReplaySession(null)}/>}
       {showNewModal  && <NewSessionModal   onClose={() => setShowNewModal(false)}   onCreated={handleCreated} />}
       {showCloseModal && activeSession && (
         <CloseSessionModal
