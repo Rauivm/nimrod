@@ -18,10 +18,10 @@ function makeHarness(source,{missions=[],isGM=true,linked=true,wrongAccount=fals
     querySelector(sel){return this.flat().find(n=>sel==='.nm-content'?n.className==='nm-content':n.attrs.role==='status');}
     flat(){return [this,...this.children.flatMap(c=>c.flat())];}
   }
-  const game={world:{id:'nimrod'},user:{id:'foundry-user',isGM},settings:{get:(_m,k)=>k==='missionIdentity'?settings:k==='nimrodUrl'?'https://example.test':k==='nimrodApiKey'?'test-key':'',set:async(_m,k,v)=>{if(k==='missionIdentity')settings=v},register(){}}};
+  const game={world:{id:'nimrod'},user:{id:'foundry-user',isGM},settings:{get:(_m,k)=>k==='missionIdentity'?settings:k==='nimrodUrl'?'https://example.test':k==='bridgeUrl'?'https://bridge.example.test/bridge':'',set:async(_m,k,v)=>{if(k==='missionIdentity')settings=v},register(){}}};
   const hooks={once:(n,fn)=>handlers.set(n,fn),on:(n,fn)=>handlers.set(n,fn),callAll:(n)=>calls.push({hook:n})};
   const doc={createElement:tag=>new Element(tag),body:new Element('body')};
-  const fetch=async(url,opt)=>{calls.push({url,method:opt.method});return {ok:true,status:200,json:async()=>rows};};
+  const fetch=async(url,opt)=>{calls.push({url,method:opt.method,headers:opt.headers});return {ok:true,status:200,json:async()=>rows};};
   const win={addEventListener(){},confirm(){throw Error('No confirmation on discovery')}};
   new Function('Hooks','game','document','window','fetch','setInterval','clearInterval','ui','console',source)(hooks,game,doc,win,fetch,(fn,ms)=>{intervals.push({fn,ms});return intervals.length;},()=>{}, {notifications:{warn(){}}},{warn(){}});
   handlers.get('init')();handlers.get('ready')();
@@ -34,4 +34,5 @@ test('no prompt when no running mission, until a session becomes available',asyn
 test('player linked to Nimrod waits for narrator context',async()=>{const h=makeHarness(source,{isGM:false,missions:[row('A',{narrator:false,canManage:false})]});await h.settle();assert.equal(h.dialogs.length,0);h.setRows([row('A',{narrator:false,canManage:false,context_id:'context-A',narrator_id:'other-gm'})]);h.poll();await h.settle();assert.equal(h.dialogs.length,1);assert.equal(h.calls.some(c=>c.method==='POST'),false);});
 test('no prompt for narrator signed in as Foundry player or another conducting narrator',async()=>{const a=makeHarness(source,{isGM:false,missions:[row('A')]});const b=makeHarness(source,{missions:[row('A',{context_id:'ctx',narrator_id:'other-gm'})]});await a.settle();await b.settle();assert.equal(a.dialogs.length,0);assert.equal(b.dialogs.length,0);});
 test('unlinked or wrong foundry account never requests missions',async()=>{const a=makeHarness(source,{linked:false,missions:[row('A')]});const b=makeHarness(source,{wrongAccount:true,missions:[row('A')]});await a.settle();await b.settle();assert.equal(a.calls.length,0);assert.equal(b.calls.length,0);assert.equal(a.dialogs.length,0);assert.equal(b.dialogs.length,0);});
+test('discovery uses bridge and never sends service key',async()=>{const h=makeHarness(source,{missions:[row('A')]});await h.settle();assert.equal(h.calls[0].url,'https://bridge.example.test/bridge/mission/nimrod/missions');assert.equal(h.calls[0].headers.Authorization,'Bearer test-token');assert.equal(h.calls[0].headers['X-Nimrod-Key'],undefined);});
 test('Foundry entry does not request a launch token',()=>{assert.equal(frontend.includes("api.get('/foundry/launch?"),false);assert.equal(frontend.includes('await openFoundry();'),true);assert.equal(frontend.includes("url.search='';"),true);});

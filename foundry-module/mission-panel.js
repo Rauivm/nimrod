@@ -6,7 +6,7 @@
     pollTimer = null,
     pendingProof = null;
   let renderVersion=0, active=null, changing=false, hintSession=null;
-  let discovering=false, discoveryTimer=null;
+  let discovering=false, discoveryTimer=null, rejectedIdentityToken=null;
   const offeredSessions = new Set();
   function changeTable(ctx){
     active=ctx;
@@ -20,16 +20,24 @@
   }
   const statusName={RUNNING:'Em andamento',OPEN:'Inscrições abertas',CLOSED:'Inscrições encerradas',PAUSED:'Pausada'};
   const settings = () => game.settings.get(moduleId, 'missionIdentity') || {};
+  const validIdentity = value => value?.token && value.token!==rejectedIdentityToken &&
+    value.worldId===game.world.id && value.foundryUserId===game.user.id;
   const currentIdentity = () => {
-    const value = settings();
-    return value.worldId === game.world.id && value.foundryUserId === game.user.id ? value : {};
+    const value=settings();
+    if(validIdentity(value))return value;
+    // The standalone master association has the same backend JWT purpose.
+    if(game.user.isGM)try{const existing=game.settings.get('nimrod-sync','currencyIdentity');if(validIdentity(existing))return existing;}catch{}
+    return {};
   };
   const baseUrl = () => {
-    const url=String(game.settings.get(moduleId, 'nimrodUrl') || '').trim().replace(/\/$/, '');
-    return !url || url.endsWith('/api') ? url : url+'/api';
+    try{const url=String(game.settings.get('nimrod-sync','bridgeUrl')||'').trim().replace(/\/$/,'');return url?url+'/mission':'';}catch{return '';}
   };
-  const apiKey = () => game.settings.get(moduleId, 'nimrodApiKey') || '';
+  const publicUrl = () => {
+    try{const url=game.settings.get('nimrod-sync','nimrodUrl');if(url)return String(url).replace(/\/$/,'');}catch{}
+    return String(game.settings.get(moduleId,'nimrodUrl')||'').replace(/\/$/,'');
+  };
   async function request(path, body, options = {}) {
+    if(!baseUrl())throw new Error('Configure a Bridge URL no Nimrod Sync.');
     const token = currentIdentity().token;
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
@@ -39,17 +47,15 @@
             'Content-Type': 'application/json',
             ...(token ? {
               Authorization: `Bearer ${token}`
-            } : {
-              'X-Nimrod-Key': apiKey()
-            })
+            } : {})
           },
           ...(body === undefined ? {} : {
             body: JSON.stringify(body)
           }),
           ...options
         });
-        const data = await res.json();
-        if (res.status === 401 && token) await game.settings.set(moduleId, 'missionIdentity', {});
+        const data = await res.json().catch(()=>({error:'Resposta invalida da ponte (HTTP '+res.status+').'}));
+        if(res.status===401&&token){rejectedIdentityToken=token;await game.settings.set(moduleId,'missionIdentity',{});}
         if (!res.ok) throw Object.assign(new Error(data.error || `HTTP ${res.status}`), {
           status: res.status
         });
@@ -98,7 +104,7 @@
     });
     pendingProof = proof;
     // Only the opaque proof ID leaves Foundry. The redemption secret stays in this client.
-    const url = new URL(`${baseUrl().replace(/\/api$/, '')}/foundry-connect`);
+    const url = new URL('/foundry-connect',publicUrl());
     url.searchParams.set('proofId', proof.proofId);
     const link = element('a', 'Abrir Nimrod para confirmar a associação', dialog.querySelector('.nm-content'));
     link.href = url.toString();
@@ -112,6 +118,7 @@
       secret: pendingProof.secret
     });
     if (result.pending) throw new Error('A confirmação no Nimrod ainda está pendente.');
+    rejectedIdentityToken=null;
     await game.settings.set(moduleId, 'missionIdentity', {
       token: result.token,
       userId: result.userId,

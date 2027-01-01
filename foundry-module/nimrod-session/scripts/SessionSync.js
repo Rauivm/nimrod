@@ -17,8 +17,7 @@ export class SessionSync {
   static #problem='';
   static get enabled(){return Boolean(setting('syncEnabled'));}
   static get baseUrl(){
-    const url=String(setting('nimrodUrl') || '').trim().replace(/\/$/,'');
-    return !url || url.endsWith('/api') ? url : url+'/api';
+    try{const url=String(game.settings.get('nimrod-sync','bridgeUrl')||'').trim().replace(/\/$/,'');return url?url+'/mission':'';}catch{return '';}
   }
   static get apiKey(){return setting('nimrodApiKey');}
   static get activeSessionId(){return this.#context?.sessionId || '';}
@@ -68,15 +67,16 @@ export class SessionSync {
     if(!this.enabled || !context || item.busy || item.contextId!==context.contextId)return null;
     item.busy=true;
     try {
-      const identity=game.settings.get('nimrod-bridge','missionIdentity');
-      if(!this.apiKey || !identity?.token || identity.worldId!==game.world.id ||
+      let identity=game.settings.get('nimrod-bridge','missionIdentity');
+      if(!identity?.token&&game.user.isGM)try{identity=game.settings.get('nimrod-sync','currencyIdentity');}catch{}
+      if(!this.baseUrl || !identity?.token || identity.worldId!==game.world.id ||
          identity.foundryUserId!==game.user.id || identity.userId!==item.userId ||
          context.worldId!==game.world.id || item.base!==this.baseUrl) {
-        this.#warn('Confira a associação, a URL e a chave de sincronização.');
+        this.#warn('Confira a associação e a URL da ponte de sincronização.');
         return null;
       }
       const res=await fetch(item.url,{method:'POST',headers:{'Content-Type':'application/json',
-        'X-Nimrod-Key':this.apiKey,Authorization:'Bearer '+identity.token},body:item.json,
+        Authorization:'Bearer '+identity.token},body:item.json,
         keepalive:item.json.length<16000,signal:AbortSignal.timeout(15000)});
       const data=await res.json().catch(()=>null);
       const duplicate=res.status===409 && data?.duplicate===true && data.code==='EVENT_ALREADY_RECORDED';

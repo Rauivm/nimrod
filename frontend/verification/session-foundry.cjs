@@ -24,20 +24,20 @@ fs.mkdirSync(out,{recursive:true});
    if(p==='/game')return r.fulfill({contentType:'text/html',body:'<!doctype html><meta charset="utf-8"><title>Teste local</title><body style="font-family:system-ui;background:#342c21">Foundry · Mundo fictício · Tharley</body>'});
    if(/^\/[a-zA-Z]+\.js$/.test(p))return r.fulfill({path:path.join(root,'nimrod-session/scripts',p),contentType:'text/javascript'});
    if(p==='/api/nimrod/verify')return r.fulfill({json:{sessionId:'s1',missionId:'vale',world:'test'}});
-   if(p==='/api/nimrod/missions' && player)return r.fulfill({json:[{...list[0],context_id:bound.contextId,narrator_id:'gm',narrator:false,canManage:false}]});
-   if(p==='/api/nimrod/missions')return r.fulfill({json:list.map(m=>m.id===bound?.missionId?{...m,context_id:bound.contextId,narrator_id:'gm'}:m)});
+   if(p==='/bridge/mission/nimrod/missions' && player)return r.fulfill({json:[{...list[0],context_id:bound.contextId,narrator_id:'gm',narrator:false,canManage:false}]});
+   if(p==='/bridge/mission/nimrod/missions')return r.fulfill({json:list.map(m=>m.id===bound?.missionId?{...m,context_id:bound.contextId,narrator_id:'gm'}:m)});
    if(p.endsWith('/select')){
     const {missionId,worldId}=r.request().postDataJSON();
     if(player)return r.fulfill({json:{...bound,narrator:false,actorId:'lira'}});
     selects.push(missionId);
-    bound={worldId,missionId,sessionId:p.split('/')[4],contextId:'epoch-'+missionId,narrator:true,narratorId:'gm'};
+    bound={worldId,missionId,sessionId:p.split('/')[5],contextId:'epoch-'+missionId,narrator:true,narratorId:'gm'};
     return r.fulfill({json:bound});
    }
    if(p.endsWith('/release')){bound=null;return r.fulfill({json:{released:true}})}
    if(p.endsWith('/session-events')||p.endsWith('/events')){
     const event=r.request().postDataJSON();
     events.push({p,...event});
-    const receipt={foundryEventId:event.foundryEventId,sessionId:p.split('/')[3]};
+    const receipt={foundryEventId:event.foundryEventId,sessionId:p.split('/')[4]};
     return r.fulfill({status:failure===202?409:failure||201,json:failure===409?{error:'Sessão encerrada'}:
      failure===408?{}:failure===503?{}:failure===202?{...receipt,duplicate:true,code:'EVENT_ALREADY_RECORDED'}:receipt});
    }
@@ -53,7 +53,7 @@ fs.mkdirSync(out,{recursive:true});
    await page.goto(base+'/game?t=mock');
    await page.evaluate(player=>{
     const hooks={}, values={missionIdentity:{worldId:'test',foundryUserId:'tharley',userId:'gm',token:'mock'},
-     nimrodUrl:location.origin,nimrodApiKey:'mock',activeSessionId:'wrong'};
+     nimrodUrl:location.origin,bridgeUrl:location.origin+'/bridge',nimrodApiKey:'',activeSessionId:'wrong'};
     const on=(name,f)=>(hooks[name]??=[]).push(f);
     window.Hooks={on,once:on,callAll:(name,...args)=>Promise.all((hooks[name]||[]).slice().map(f=>f(...args)))};
     window.ui={notifications:{info(){},warn:console.warn,error:console.warn}};
@@ -103,7 +103,7 @@ fs.mkdirSync(out,{recursive:true});
   await scene('omega');
   assert.equal(events.length,5);
   assert.equal(events[4].payload.previous_scene_id,null);
-  assert.equal(events[4].p,'/api/sessions/s2/session-events');
+  assert.equal(events[4].p,'/bridge/mission/sessions/s2/session-events');
   assert.equal(events[4].missionId,'farol');
   assert.deepEqual(selects,['vale','vale','farol']);
   assert.deepEqual(errors,[]);

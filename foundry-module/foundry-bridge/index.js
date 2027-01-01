@@ -15,6 +15,7 @@ import Fastify           from 'fastify';
 import cors              from '@fastify/cors';
 import { syncRoutes } from './src/syncRoutes.js';
 import { currencyRoutes } from './src/currencyRoutes.js';
+import { missionRoutes } from './src/missionRoutes.js';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import dotenv            from 'dotenv';
@@ -50,6 +51,7 @@ await app.register(serverAdapter.registerPlugin(), {
 
 await app.register(syncRoutes, { queue: syncQueue });
 await app.register(currencyRoutes);
+await app.register(missionRoutes);
 
 // ── GET /health ───────────────────────────────────────────────────────────────
 app.get('/health', async () => ({ ok: true, ts: Date.now() }));
