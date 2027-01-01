@@ -13,6 +13,8 @@ const events=[{id:'a1',kind:'audit',type:'SCENE_SNAPSHOT',sceneId:'s',sceneName:
   const u=new URL(r.request().url());if(u.origin!==base)return r.abort();
   if(u.pathname==='/game')return r.fulfill({contentType:'text/html',body:'<!doctype html><meta charset="utf-8"><title>Foundry QA sintético</title><body style="background:#313b2c;color:#eee;font:16px system-ui"><h1>Foundry · Ambiente fictício de testes</h1><button id="open">Replay Nimrod</button><main id="world">Mundo real não é alterado</main></body>'});
   if(/^\/[A-Za-z]+\.js$/.test(u.pathname))return r.fulfill({path:path.join(root,u.pathname),contentType:'text/javascript'});
+  if(/^\/modules\/nimrod-session\/scripts\/[A-Za-z]+\.js$/.test(u.pathname))return r.fulfill({path:path.join(root,path.basename(u.pathname)),contentType:'text/javascript'});
+  if(u.pathname==='/bridge/mission/nimrod/missions')return r.fulfill({json:[]});
   if(u.pathname==='/bridge/mission/nimrod/missions/replays'){requests.push(r.request().method());assert.equal(r.request().headers().authorization,'Bearer synthetic');return r.fulfill({json:[session]});}
   if(u.pathname.endsWith('/replay')){requests.push(r.request().method());return r.fulfill({json:{session,access:'narrator',events,next:null}});}
   return r.abort();
@@ -29,5 +31,22 @@ const events=[{id:'a1',kind:'audit',type:'SCENE_SNAPSHOT',sceneId:'s',sceneName:
  await dlg.getByRole('button',{name:'Próximo'}).click();await dlg.getByText('1d20+3 = 16',{exact:true}).waitFor();
  await dlg.screenshot({path:path.join(out,'foundry-replay-dado.png')});
  await dlg.getByRole('button',{name:'Fechar'}).click();assert.equal(await page.locator('#world').innerText(),'Mundo real não é alterado');
- assert.deepEqual(requests,['GET','GET']);assert.deepEqual(errors,[]);console.log('FOUNDry replay native module OK (read-only, synthetic browser)');
+ assert.deepEqual(requests,['GET','GET']);assert.deepEqual(errors,[]);
+ // Verify the real mission-panel launcher works even when the scene-control hook did not execute.
+ await page.reload();
+ await page.evaluate(()=>{
+  const hooks={}; window.Hooks={once:(n,f)=>hooks[n]=f,on:(n,f)=>hooks[n]=f,callAll:(n,...a)=>hooks[n]?.(...a)};
+  window.ui={notifications:{error:m=>{throw Error(m)},warn(){}}};
+  window.game={world:{id:'world'},user:{id:'gm',isGM:true},settings:{register(){},get:(_m,k)=>k==='bridgeUrl'?location.origin+'/bridge':k==='missionIdentity'?{token:'synthetic',worldId:'world',foundryUserId:'gm'}:null}};
+ });
+ await page.addScriptTag({path:path.resolve(root,'../../mission-panel.js')});
+ await page.evaluate(()=>{Hooks.callAll('init');Hooks.callAll('ready')});
+ await page.locator('#nimrod-launchers').getByRole('button',{name:'Replay Nimrod',exact:true}).click();
+ const direct=page.getByRole('dialog',{name:'Replay Nimrod'});
+ await direct.getByRole('option').first().waitFor({state:'attached'});
+ await direct.getByRole('button',{name:'Abrir replay'}).click();
+ await direct.getByRole('heading',{name:'Posições iniciais'}).waitFor();
+ await direct.getByRole('button',{name:'Fechar'}).click();
+ assert.deepEqual(requests,['GET','GET','GET','GET']);assert.deepEqual(errors,[]);
+ console.log('Foundry replay native controls and visible launcher OK (read-only, synthetic browser)');
  }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1});

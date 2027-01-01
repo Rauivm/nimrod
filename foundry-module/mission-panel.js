@@ -90,6 +90,20 @@
     });
     return node;
   }
+  async function openReplay() {
+    try {
+      const replay = globalThis.NimrodReplay;
+      if (replay?.open) await replay.open();
+      else {
+        // The viewer is independent of registration in the Foundry scene toolbar.
+        const {openFoundryReplay} = await import('/modules/nimrod-session/scripts/FoundryReplay.js');
+        await openFoundryReplay();
+      }
+      if(dialog?.open)dialog.close();
+    } catch (error) {
+      ui.notifications.error('Nimrod Replay: '+error.message);
+    }
+  }
   function message(text) {
     if (dialog?.open) {
       const node = dialog.querySelector('[role=status]');
@@ -295,6 +309,7 @@
     dialog.style.cssText = 'box-sizing:border-box;width:min(600px,94vw);max-height:85vh;overflow:auto;background:#21190f;color:#eee1c8;padding:24px;border:1px solid #b28b42;border-radius:10px;z-index:100001;';
     element('h2', 'Nimrod — missões e presença', dialog);
     button('Fechar', dialog, async () => dialog.close());
+    button('Assistir replay', dialog, openReplay);
     const status = element('p', '', dialog);
     status.setAttribute('role', 'status');
     element('div', null, dialog).className = 'nm-content';
@@ -351,8 +366,12 @@
     void open();
   });
   Hooks.once('ready', () => {
-    const launcher = button('Nimrod: missões e presença', document.body, open);
-    launcher.style.cssText = 'position:fixed;bottom:16px;left:16px;z-index:9999;background:#21190f;color:#edcf8e;padding:10px;border:1px solid #b28b42;';
+    const launchers = element('div', null, document.body);
+    launchers.id = 'nimrod-launchers';
+    launchers.style.cssText = 'position:fixed;bottom:16px;left:16px;z-index:9999;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100vw - 32px);';
+    const launcher = button('Nimrod: missões e presença', launchers, open);
+    const replay = button('Replay Nimrod', launchers, openReplay);
+    for(const b of [launcher,replay])b.style.cssText='background:#21190f;color:#edcf8e;padding:10px;border:1px solid #b28b42;border-radius:4px;cursor:pointer;font:inherit;';
     void discoverSessions();
     discoveryTimer=setInterval(()=>void discoverSessions(),15000);
     // Connection heartbeat is separate from confirmation and retries after temporary failures.

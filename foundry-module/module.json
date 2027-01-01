@@ -2,7 +2,7 @@
   "id": "nimrod-bridge",
   "title": "Nimrod Bridge",
   "description": "Discovers open Nimrod sessions after normal Foundry login and confirms the selected table and presence using a verified association.",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "compatibility": {
     "minimum": "13",
     "verified": "14"
