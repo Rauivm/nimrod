@@ -1,6 +1,7 @@
 // Read-only playback within Foundry. Never invokes scene.activate(), token.update(), rolls or combat APIs.
 import { SessionSync } from './SessionSync.js';
-const LABEL={TABLE_SELECTED:'Mesa confirmada',TABLE_RELEASED:'Mesa liberada',SESSION_STARTED:'Sessão iniciada',SESSION_ENDED:'Sessão encerrada',SCENE_CHANGED:'Cena alterada',SCENE_SNAPSHOT:'Posições iniciais',TOKEN_MOVED:'Token se moveu',TOKEN_APPEARED:'Token apareceu',TOKEN_REMOVED:'Token removido',DICE_ROLLED:'Rolagem pública',PLAYER_CONNECTED:'Jogador entrou',ATTENDANCE_CONFIRMED:'Presença confirmada',COMBAT_STARTED:'Combate iniciado',COMBAT_ENDED:'Combate encerrado',COMBAT_ENTERED:'Entrou no combate',COMBAT_TURN_CHANGED:'Turno alterado',COMBAT_ROUND_CHANGED:'Rodada alterada',hp:'Pontos de vida',gold:'Ouro',xp:'Experiência'};
+import { createNativeReplayBoard, nativeMovementDuration } from './NativeReplayPrototype.js';
+const LABEL={TABLE_SELECTED:'Mesa confirmada',TABLE_RELEASED:'Mesa liberada',SESSION_STARTED:'Sessão iniciada',SESSION_ENDED:'Sessão encerrada',SCENE_CHANGED:'Cena alterada',SCENE_SNAPSHOT:'Posições iniciais',TOKEN_MOVED:'Token se moveu',TOKEN_APPEARED:'Token apareceu',TOKEN_REMOVED:'Token removido',DICE_ROLLED:'Rolagem pública',COMBAT_ACTION:'Ação de combate',SEQUENCER_EFFECT:'Efeito registrado',PLAYER_CONNECTED:'Jogador entrou',ATTENDANCE_CONFIRMED:'Presença confirmada',COMBAT_STARTED:'Combate iniciado',COMBAT_ENDED:'Combate encerrado',COMBAT_ENTERED:'Entrou no combate',COMBAT_TURN_CHANGED:'Turno alterado',COMBAT_ROUND_CHANGED:'Rodada alterada',hp:'Pontos de vida',gold:'Ouro',xp:'Experiência'};
 const el=(tag,text,attrs={})=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);return e;};
 const heading=e=>LABEL[e.type]??String(e.type).replaceAll('_',' ');
 function identity(){
@@ -16,13 +17,13 @@ async function get(path,signal){
  if(!response.ok)throw new Error(response.status===401?'Associe novamente sua conta Nimrod.':response.status===403?'Você não tem acesso a este replay.':'Não foi possível carregar o replay (HTTP '+response.status+').');
  return response.json();
 }
-export function sceneAt(events,index){
- let board={sceneId:null,name:null,background:null,dimensions:null,tiles:[],tokens:new Map()};
- for(let i=0;i<=index;i++){
+export function sceneAt(events,index,previous=null,start=0){
+ let board=previous??{sceneId:null,name:null,background:null,dimensions:null,tiles:[],tokens:new Map()};
+ for(let i=start;i<=index;i++){
   const e=events[i];if(!e)continue;
   if(e.type==='SCENE_CHANGED'&&e.sceneId!==board.sceneId)board={sceneId:e.sceneId,name:e.sceneName,background:null,dimensions:null,tiles:[],tokens:new Map()};
-  if(e.type==='SCENE_SNAPSHOT'){
-   board={sceneId:e.sceneId,name:e.sceneName,background:e.background,dimensions:e.dimensions,tiles:e.tiles??[],tokens:new Map((e.tokens??[]).map(t=>[t.id,t]))};
+  if(e.type==='SCENE_SNAPSHOT'&&!e.visualUnavailable){
+   board={sceneId:e.sceneId,name:e.sceneName,background:e.background,dimensions:e.dimensions,tiles:e.tiles??[],walls:e.walls??[],lights:e.lights??[],darkness:e.darkness,gridSize:e.gridSize,gridDistance:e.gridDistance,tokens:new Map((e.tokens??[]).map(t=>[t.id,t]))};
   }else if(e.type==='TOKEN_MOVED'&&!e.sceneId&&!e.tokenId&&e.to){
    board.tokens.set('own',{id:'own',actorName:e.actorName,position:e.to});
   }else if(e.sceneId===board.sceneId&&e.tokenId){
@@ -129,50 +130,76 @@ export async function openFoundryReplay(){
  for(const s of [chooser,speed])s.style.cssText='border:1px solid #8d7951;border-radius:4px;padding:6px;color:#eee;background:#293442;font:inherit;max-width:100%';
  range.style.accentColor='#c5a568';
  const selection=el('div');selection.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap';selection.append(chooser,load,status);status.style.cssText='margin:0;font-size:12px';
- const map=el('div');map.style.cssText='position:absolute;inset:0;overflow:hidden;display:grid;place-items:center';const overlay=el('div');overlay.style.cssText='position:absolute;top:12px;left:12px;max-width:min(60%,440px);background:#0a101bd9;border:1px solid #8e8057;border-radius:6px;padding:10px 16px;pointer-events:none;color:#fff;box-shadow:0 3px 16px #0008';const caption=el('small');caption.style.cssText='position:absolute;bottom:8px;right:12px;color:#ddd;padding:5px 9px;background:#111b;border-radius:4px;pointer-events:none';stage.style.cssText='position:relative;min-height:0;overflow:hidden;background:#101317;border:1px solid #4d5765;border-radius:6px';stage.append(map,overlay,caption);const boardView=spectatorBoard(map);
+ const map=el('div');map.style.cssText='position:absolute;inset:0;overflow:hidden;display:grid;place-items:center';const overlay=el('div');overlay.style.cssText='position:absolute;top:12px;left:12px;max-width:min(60%,440px);background:#0a101bd9;border:1px solid #8e8057;border-radius:6px;padding:10px 16px;pointer-events:none;color:#fff;box-shadow:0 3px 16px #0008';const caption=el('small');caption.style.cssText='position:absolute;bottom:8px;right:12px;color:#ddd;padding:5px 9px;background:#111b;border-radius:4px;pointer-events:none';stage.style.cssText='position:relative;min-height:0;overflow:hidden;background:#101317;border:1px solid #4d5765;border-radius:6px';stage.append(map,overlay,caption);let boardView;let native=false;
+ const more=el('button','Carregar mais',{type:'button'});more.hidden=true;selection.append(more);
+ const mode=el('select',null,{'aria-label':'Modo de replay'});mode.append(el('option','Leve (SVG)',{value:'light'}),el('option','Gráfico (Foundry)',{value:'native'}));mode.value=new URLSearchParams(location.search).get('nimrodReplayNative')==='1'?'native':'light';
+ if(!game.user.isGM||!globalThis.PIXI?.VERSION?.startsWith('7.'))mode.querySelector('[value=native]').disabled=true;
+ selection.append(mode);mode.style.cssText='background:#293442;color:#eee;padding:6px;border:1px solid #8d7951;border-radius:4px';
+ if(mode.value==='native'&&!mode.querySelector('[value=native]').disabled){try{boardView=createNativeReplayBoard(map);native=true;info.textContent+=' Motor gráfico experimental (PIXI).';}catch(error){console.warn('Nimrod replay: native preview unavailable',error);}}
+ if(!boardView){mode.value='light';boardView=spectatorBoard(map);}
  d.append(bar,info,selection,stage,controls);document.body.append(d);current=d;d.showModal();
+ let cache=null,nextPage=null,fetchPromise=null,loadedId=null;
  let events=[],access='',pointer=0,timer=null,playing=false,finished=false,remaining=null,deadline=0,requestVersion=0,controller=new AbortController();
  function stop(){if(playing&&timer!==null)remaining=Math.max(0,deadline-performance.now());clearTimeout(timer);timer=null;playing=false;boardView.pause();play.textContent='Reproduzir';}
- function cleanup(){requestVersion++;stop();controller.abort();d.remove();if(current===d)current=null;}
+ mode.onchange=()=>{stop();boardView.destroy?.();boardView.view?.remove();native=false;boardView=null;
+ if(mode.value==='native'&&!mode.querySelector('[value=native]').disabled){try{boardView=createNativeReplayBoard(map);native=true;}catch(error){status.textContent='Motor gráfico indisponível; usando modo leve.';}}
+ if(!boardView){mode.value='light';boardView=spectatorBoard(map);}remaining=null;render();};
+ function cleanup(){requestVersion++;stop();controller.abort();boardView.destroy?.();d.remove();if(current===d)current=null;}
  close.onclick=()=>d.close();d.addEventListener('close',cleanup,{once:true});
  function render(animate=false){
   const event=events[pointer];overlay.replaceChildren();
-  prev.disabled=pointer===0;next.disabled=pointer>=events.length-1;play.disabled=events.length<2;
+  prev.disabled=pointer===0;next.disabled=pointer>=events.length-1&&nextPage===null;play.disabled=!events.length||(events.length<2&&nextPage===null);
   range.max=String(Math.max(0,events.length-1));range.value=String(pointer);
   if(!event){boardView.reset();overlay.append(el('p','Nenhum registro disponível.'));return;}
   const text=el('div');text.style.cssText='text-align:left';text.append(el('small',new Date(event.occurredAt).toLocaleTimeString('pt-BR')+' · '+(pointer+1)+'/'+events.length),el('h3',heading(event)));
   if(event.actorName)text.append(el('p',event.actorName));
+  if(event.itemName)text.append(el('p',event.itemName));
+  if(event.action)text.append(el('small',({attack:'Ataque',damage:'Dano',healing:'Cura',heal:'Cura',spell:'Magia',usage:'Ação',save:'Salvamento',check:'Teste',skill:'Perícia'})[event.action]??event.action));
+  if(event.visualUnavailable)text.append(el('small','Detalhes gráficos expirados ou não gravados.'));
   if(event.round!=null||event.turn!=null)text.append(el('p',[event.round!=null?'Rodada '+event.round:'',event.turn!=null?'Turno '+(event.turn+1):''].filter(Boolean).join(' | ')));
   if(event.rolls)text.append(el('p',event.rolls.map(r=>(r.formula??'Dado')+' = '+r.total).join(' · ')));
   if(event.kind==='resource')text.append(el('p',event.snapshot?'Estado final: '+event.after:(event.before??'—')+' → '+(event.after??'—')));
-  const board=sceneAt(events,pointer);const mapped=boardView.paint(board,event,access,animate,Number(speed.value));
+  if(!cache||cache.index>pointer||cache.source!==events)cache={source:events,index:-1,board:null};
+  cache.board=sceneAt(events,pointer,cache.board,cache.index+1);cache.index=pointer;const board=cache.board;const mapped=boardView.paint(board,event,access,animate,Number(speed.value));
   caption.textContent=(board.name??event.sceneName??'Cena')+(mapped?' • mapa original gravado':access==='narrator'?' • mapa não registrado':' • visão limitada do participante');
   overlay.append(text);
  }
+ function refreshPaging(){range.max=String(Math.max(0,events.length-1));more.hidden=nextPage===null;more.disabled=Boolean(fetchPromise);next.disabled=pointer>=events.length-1&&nextPage===null;play.disabled=!events.length||(events.length<2&&nextPage===null);status.textContent=events.length+' registros carregados · '+(access==='narrator'?'Visão do narrador':'Visão do participante')+(nextPage!==null?' · Há mais registros':'')+(nextPage===null&&(!events.some(e=>e.type==='TOKEN_MOVED')||!events.some(e=>e.type==='DICE_ROLLED'))?' · Registros incompletos de movimentos ou dados':'');}
+ function fetchMore(){
+  if(nextPage===null||!loadedId)return Promise.resolve(false);if(fetchPromise)return fetchPromise;
+  const generation=requestVersion, page=nextPage;
+  const task=(async()=>{try{const meta=await get('/nimrod/sessions/'+encodeURIComponent(loadedId)+'/replay?page='+page,controller.signal);if(generation!==requestVersion)return false;
+    if(meta.access!==access||!Array.isArray(meta.events)||!(meta.next===null||Number.isInteger(meta.next)&&meta.next>page))throw Error('Paginação de replay inválida.');
+    events.push(...meta.events);nextPage=meta.next;return true;
+   }catch(error){if(generation===requestVersion){stop();status.textContent=error.message;}return false;}finally{if(generation===requestVersion){fetchPromise=null;more.disabled=false;}}})();fetchPromise=task;more.disabled=true;return task.then(ok=>{if(ok&&generation===requestVersion)refreshPaging();return ok;});
+ }
+ more.onclick=()=>void fetchMore();
  function advance(){
   if(!playing)return;
   const last=pointer>=events.length-1;
-  const delay=last?(events[pointer]?.type==='TOKEN_MOVED'?movementDuration(speed.value)+180:600):
-   Math.max(events[pointer].type==='TOKEN_MOVED'?movementDuration(speed.value)+180:360,Math.min(2600,new Date(events[pointer+1].occurredAt)-new Date(events[pointer].occurredAt))/Number(speed.value));
+  if(last&&nextPage!==null){const generation=requestVersion;void fetchMore().then(ok=>{if(!ok||generation!==requestVersion||!playing)return;advance();});return;}
+  if(nextPage!==null&&events.length-pointer<40)void fetchMore();
+  const moveDuration=native?nativeMovementDuration(events[pointer],speed.value):movementDuration(speed.value);
+  const delay=last?(['TOKEN_MOVED','SEQUENCER_EFFECT'].includes(events[pointer]?.type)?moveDuration+180:600):
+   Math.max(['TOKEN_MOVED','SEQUENCER_EFFECT'].includes(events[pointer].type)?moveDuration+180:360,Math.min(2600,new Date(events[pointer+1].occurredAt)-new Date(events[pointer].occurredAt))/Number(speed.value));
   const wait=remaining??delay;remaining=null;deadline=performance.now()+wait;
   timer=setTimeout(()=>{timer=null;if(last){finished=true;stop();return;}pointer++;render(true);advance();},wait);
  }
- function seek(i){stop();remaining=null;pointer=Math.max(0,Math.min(events.length-1,i));finished=pointer>=events.length-1;render();}
- range.oninput=()=>seek(Number(range.value));prev.onclick=()=>seek(pointer-1);next.onclick=()=>seek(pointer+1);
+ function seek(i){stop();remaining=null;pointer=Math.max(0,Math.min(events.length-1,i));finished=pointer>=events.length-1&&nextPage===null;render();}
+ range.oninput=()=>seek(Number(range.value));prev.onclick=()=>seek(pointer-1);next.onclick=async()=>{if(pointer>=events.length-1&&nextPage!==null)await fetchMore();seek(pointer+1);};
  play.onclick=()=>{if(playing){stop();return;}if(finished){pointer=0;finished=false;remaining=null;render();}boardView.resume();playing=true;play.textContent='Pausar';advance();};
  // Speed changes apply to the next event to avoid cutting a movement in progress.
  speed.onchange=()=>{};
  load.onclick=async()=>{
-  stop();const generation=++requestVersion;let page=0,all=[],meta;
-  status.textContent='Carregando registros…';load.disabled=true;
+  stop();const generation=++requestVersion;loadedId=chooser.value;nextPage=null;fetchPromise=null;events=[];cache=null;pointer=0;finished=false;remaining=null;boardView.reset();render();
+  status.textContent='Carregando registros.';load.disabled=true;
   try{
-   do{meta=await get('/nimrod/sessions/'+encodeURIComponent(chooser.value)+'/replay?page='+page,controller.signal);
-    if(generation!==requestVersion)return;all.push(...meta.events);page=meta.next;
-   }while(page!==null&&all.length<10000);
+   const meta=await get('/nimrod/sessions/'+encodeURIComponent(loadedId)+'/replay?page=0',controller.signal);
    if(generation!==requestVersion)return;
-   events=all;access=meta.access;pointer=0;finished=false;remaining=null;boardView.reset();
-   status.textContent=events.length+' registros · '+(access==='narrator'?'Visão do narrador':'Visão do participante')+(page!==null?' · Primeiros 10.000 eventos':'')+(!events.some(e=>e.type==='TOKEN_MOVED')||!events.some(e=>e.type==='DICE_ROLLED')?' · Registros incompletos de movimentos ou dados':'');
-   render();
+   if(!Array.isArray(meta.events)||!(meta.next===null||Number.isInteger(meta.next)&&meta.next>0))throw Error('Paginação de replay inválida.');
+   events=meta.events;access=meta.access;nextPage=meta.next;
+   while(!events.length&&nextPage!==null){if(!await fetchMore()||generation!==requestVersion)return;}
+   refreshPaging();render();
   }catch(error){if(generation===requestVersion)status.textContent=error.message;}finally{if(generation===requestVersion)load.disabled=false;}
  };
  controls.hidden=true;load.disabled=true;

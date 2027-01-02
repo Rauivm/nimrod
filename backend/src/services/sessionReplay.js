@@ -1,3 +1,4 @@
+import { joinVisualPayload } from './replayVisualStore.js';
 import { query } from '../db/index.js';
 import { isGM, isGMPrincipal, requireAuth } from '../lib/roles.js';
 import { isValidUuid } from '../lib/validation.js';
@@ -17,8 +18,9 @@ export function replayAccess(session,user){
 }
 export function projectReplayRow(row,userId,access){
   const narrator=access==='narrator', mine=row.player_id===userId;
+  if(narrator)row=joinVisualPayload(row);
   const type=row.event_type,p=row.payload??{};
-  const base={id:row.kind+':'+row.id,kind:row.kind,occurredAt:row.occurred_at,type};
+  const base={id:row.kind+':'+row.id,kind:row.kind,occurredAt:row.occurred_at,type,...(row.visualUnavailable?{visualUnavailable:true}:{})};
   if(row.kind==='resource'){
     if(!narrator&&!mine)return null;
     return {...base,actorName:safeText(row.actor_name),resource:safeText(type),delta:num(row.delta),
@@ -27,21 +29,23 @@ export function projectReplayRow(row,userId,access){
   if(type==='PLAYER_HEARTBEAT')return null;
   if(type==='DICE_ROLLED'){
     const rolls=liveRolls(p); if(!rolls.length)return null;
-    return {...base,actorName:narrator||mine?safeText(row.actor_name):null,rolls};
+    return {...base,actorName:narrator||mine?safeText(row.actor_name):null,rolls,...(narrator?{action:safeText(p.action),itemName:safeText(p.item_name),sceneId:safeText(p.scene_id),tokenId:safeText(p.token_id)}:{})};
   }
   if(!narrator && !shared.includes(type) && !(mine&&own.includes(type)))return null;
+  if(type==='SEQUENCER_EFFECT'){if(!narrator)return null;return {...base,sceneId:safeText(p.scene_id),asset:safeText(p.asset,500),position:pos(p.position),width:num(p.width),height:num(p.height),rotation:num(p.rotation),durationMs:num(p.duration_ms)};}
+  if(type==='COMBAT_ACTION'){if(!narrator||p.visibility!=='public')return null;return {...base,actorName:safeText(row.actor_name),action:safeText(p.action),itemName:safeText(p.item_name),sceneId:safeText(p.scene_id),tokenId:safeText(p.token_id)};}
   if(type==='SCENE_SNAPSHOT'){
     if(!narrator)return null;
-    return {...base,sceneId:safeText(p.scene_id),sceneName:safeText(p.scene_name),partial:p.partial===true,background:safeText(p.background,500),dimensions:p.dimensions?{x:num(p.dimensions.x),y:num(p.dimensions.y),width:num(p.dimensions.width),height:num(p.dimensions.height)}:null,
+    return {...base,sceneId:safeText(p.scene_id),sceneName:safeText(p.scene_name),partial:p.partial===true||row.visualUnavailable===true,walls:Array.isArray(p.walls)?p.walls.slice(0,120).filter(w=>Array.isArray(w.c)&&w.c.length===4&&w.c.every(Number.isFinite)).map(w=>({id:safeText(w.id),c:w.c,door:num(w.door),ds:num(w.ds)})):[],lights:Array.isArray(p.lights)?p.lights.slice(0,32).filter(l=>Number.isFinite(l.x)&&Number.isFinite(l.y)).map(l=>({x:l.x,y:l.y,hidden:l.hidden!==false,bright:num(l.bright),dim:num(l.dim),color:safeText(l.color,16),alpha:num(l.alpha)})):[],gridSize:num(p.grid_size),gridDistance:num(p.grid_distance),darkness:num(p.darkness),background:safeText(p.background,500),dimensions:p.dimensions?{x:num(p.dimensions.x),y:num(p.dimensions.y),width:num(p.dimensions.width),height:num(p.dimensions.height)}:null,
       tiles:Array.isArray(p.tiles)?p.tiles.slice(0,40).map(t=>({id:safeText(t.id),x:num(t.x),y:num(t.y),sort:num(t.sort),hidden:t.hidden!==false,...visual(t)})).filter(t=>t.id&&t.texture&&t.x!==null&&t.y!==null&&t.width>0&&t.height>0):[],
-      tokens:Array.isArray(p.tokens)?p.tokens.slice(0,100).map(t=>({id:safeText(t.token_id),actorName:safeText(t.actor_name),position:pos(t.position),hidden:t.hidden!==false,...visual(t)})).filter(t=>t.id&&t.position):[]};
+      tokens:Array.isArray(p.tokens)?p.tokens.slice(0,100).map(t=>({id:safeText(t.token_id),actorName:safeText(t.actor_name),position:pos(t.position),hidden:t.hidden!==false,conditions:Array.isArray(t.conditions)?t.conditions.slice(0,20).map(v=>safeText(v,60)).filter(Boolean):[],...visual(t)})).filter(t=>t.id&&t.position):[]};
   }
   if(type==='TOKEN_MOVED'){
     if(!narrator&&p.hidden!==false)return null;
     const from=pos(p.from),to=pos(p.to);if(!from||!to)return null;
     // Participant only receives their own token movement; never send hidden map/token data.
     return {...base,actorName:safeText(row.actor_name),from,to,
-      ...(narrator?{sceneId:safeText(p.scene_id),sceneName:safeText(p.scene_name),tokenId:safeText(p.token_id),hidden:p.hidden!==false,...visual(p)}:{})};
+      ...(narrator?{sceneId:safeText(p.scene_id),sceneName:safeText(p.scene_name),tokenId:safeText(p.token_id),hidden:p.hidden!==false,...visual(p),path:Array.isArray(p.path)?p.path.slice(0,64).map(pos).filter(Boolean):null,durationMs:num(p.duration_ms),pathPartial:p.path_partial===true}:{})};
   }
   if(narrator)return {...base,actorName:safeText(row.actor_name),
     sceneName:safeText(p.scene_name??p.sceneName),round:num(p.round??p.new_round),turn:num(p.turn??p.new_turn),
@@ -58,12 +62,13 @@ export function registerReplayRoute(fastify){
   });
 }
 export async function listWorldReplays(user,worldId) {
-  const rows=(await query(`SELECT id,title,session_number,status,started_at,closed_at,narrator_ids,player_ids
+  const rows=(await query(`WITH latest AS (SELECT id,title,session_number,status,started_at,closed_at,narrator_ids,player_ids
     FROM session_logs s WHERE s.deleted_at IS NULL AND s.status IN ('closed','archived')
     AND EXISTS(SELECT 1 FROM session_contexts c WHERE c.session_id=s.id AND c.world_id=$1)
     AND NOT EXISTS(SELECT 1 FROM session_contexts c WHERE c.session_id=s.id AND c.world_id<>$1)
-    AND ($2::boolean OR ($3::boolean AND $4=ANY(narrator_ids)) OR $4=ANY(player_ids))
-    ORDER BY s.started_at DESC LIMIT 100`,[worldId,isGMPrincipal(user),isGM(user),user.id])).rows;
+    ORDER BY s.closed_at DESC NULLS LAST,s.id DESC LIMIT 10)
+    SELECT * FROM latest WHERE ($2::boolean OR ($3::boolean AND $4=ANY(narrator_ids)) OR $4=ANY(player_ids))
+    ORDER BY closed_at DESC NULLS LAST,id DESC`,[worldId,isGMPrincipal(user),isGM(user),user.id])).rows;
   return rows.filter(s=>replayAccess(s,user)).map(s=>({id:s.id,title:s.title,number:s.session_number,startedAt:s.started_at,closedAt:s.closed_at}));
 }
 export async function loadReplay(req,reply,user,worldId=null) {
@@ -80,15 +85,15 @@ export async function loadReplay(req,reply,user,worldId=null) {
     const page=Number(rawPage),limit=250,narrator=access==='narrator';
     // Filtering occurs before paging, then an explicit projection strips untrusted/raw metadata.
     const rows=(await query(`SELECT * FROM (
-      SELECT id,occurred_at,'audit'::text kind,event_type::text,player_id,actor_name,payload,
-        NULL::numeric delta,NULL::numeric value_before,NULL::numeric value_after
-      FROM session_events WHERE session_id=$1 AND event_type<>'PLAYER_HEARTBEAT'
+      SELECT se.id,occurred_at,'audit'::text kind,event_type::text,player_id,actor_name,payload,
+        NULL::numeric delta,NULL::numeric value_before,NULL::numeric value_after,rv.compressed AS replay_visual
+      FROM session_events se LEFT JOIN replay_visual_frames rv ON rv.event_id=se.id AND $3::boolean WHERE se.session_id=$1 AND event_type<>'PLAYER_HEARTBEAT'
         AND ($3::boolean OR event_type=ANY($4::text[]) OR
          (event_type='DICE_ROLLED' AND payload->>'visibility'='public') OR
          (player_id=$2 AND event_type=ANY($5::text[])))
       UNION ALL
       SELECT id,occurred_at,'resource'::text kind,resource_type::text,player_id,actor_name,delta_meta,
-        delta,value_before,value_after FROM resource_deltas WHERE session_id=$1 AND deleted_at IS NULL AND ($3::boolean OR player_id=$2)
+        delta,value_before,value_after,NULL::bytea AS replay_visual FROM resource_deltas WHERE session_id=$1 AND deleted_at IS NULL AND ($3::boolean OR player_id=$2)
       ) e ORDER BY occurred_at,id,kind LIMIT $6 OFFSET $7`,
       [session.id,user.id,narrator,shared,own,limit+1,page*limit])).rows;
     const events=rows.slice(0,limit).map(row=>projectReplayRow(row,user.id,access)).filter(Boolean);

@@ -1,3 +1,4 @@
+import { splitVisualPayload,saveVisualFrame } from '../services/replayVisualStore.js';
 import { registerReplayRoute } from '../services/sessionReplay.js';
 import { captureContext } from '../services/sessionContext.js';
 import { publishSession, eventWindow, lockOpenSession, checkReplay, projectConnection } from '../services/sessionAudit.js';
@@ -191,6 +192,7 @@ export async function sessionEventRoutes(fastify) {
     const saved = await transaction(async client => {
       await lockOpenSession(client, sl.id);
       const {contextId,submittedBy}=await captureContext(client,req,sl,isFoundryOrigin,resolvedIdentity);
+      const {audit,visual}=contextId?splitVisualPayload(eventType.trim(),enrichedPayload):{audit:enrichedPayload,visual:null};
       const res = await client.query(
         `INSERT INTO session_events
            (session_id, mission_id, event_type, occurred_at,
@@ -208,11 +210,12 @@ export async function sessionEventRoutes(fastify) {
           resolvedActorName,
           resolvedCharacterId,
           resolvedPlayerId,
-          JSON.stringify(enrichedPayload),
+          JSON.stringify(audit),
           foundryEventId ?? null, contextId, submittedBy,
         ],
       );
-      if (!res.rows.length) return checkReplay(client,'session_events',sl.id,req.body,resolvedPlayerId,resolvedCharacterId,enrichedPayload,contextId,submittedBy,resolvedActorName);
+      if (!res.rows.length) return checkReplay(client,'session_events',sl.id,req.body,resolvedPlayerId,resolvedCharacterId,audit,contextId,submittedBy,resolvedActorName);
+      if(visual)await saveVisualFrame(client,{sessionId:sl.id,worldId:req.body.worldId,eventId:res.rows[0].id,visual});
       if (connection) await projectConnection(client,res.rows[0]);
       return res.rows[0];
     });

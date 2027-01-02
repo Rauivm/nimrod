@@ -21,6 +21,8 @@ export class SessionSync {
   }
   static get apiKey(){return setting('nimrodApiKey');}
   static get activeSessionId(){return this.#context?.sessionId || '';}
+  static get isNarrator(){return this.#context?.narrator===true;}
+  static get replayContextId(){return this.#context?.contextId??null;}
   static setContext(context){
     this.#context=context ? Object.freeze({...context}) : null;
     this.#problem='';

@@ -41,6 +41,7 @@ import { startFoundryActorSyncJob } from './services/foundrySync.js';
 import { patchNoteRoutes } from './routes/patchNotes.js';
 import { sessionRoutes } from './routes/sessions.js';
 import { arcRoutes }     from './routes/arcs.js';
+import { startReplayRetentionWorker } from './services/replayVisualStore.js';
 import { sessionEventRoutes } from './routes/sessionEvents.js';
 import { calendarRoutes } from './routes/calendar.js';
 import { seasonEffectsRoutes } from './routes/seasonEffects.js';
@@ -128,6 +129,8 @@ await fastify.register(arenaCurrencyRoutes);
 // ── Start ─────────────────────────────────────────────────────────────────────
 try {
   await runMigrations();
+  const stopReplayRetention=startReplayRetentionWorker(fastify.log);
+  fastify.addHook('onClose',stopReplayRetention);
   const stopArena = startArenaWorker(fastify.log);
   const stopCompetitive = startCompetitiveWorker(fastify.log);
   fastify.addHook('onClose', stopCompetitive);

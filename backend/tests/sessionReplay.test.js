@@ -50,6 +50,11 @@ describe('replay access and privacy',()=>{
   expect(projectReplayRow(movement,'gm','narrator')).toMatchObject({width:150,height:100,rotation:90});
   expect(JSON.stringify(projectReplayRow(movement,'p1','participant'))).not.toContain('secret-token');
  });
+ it('projects exact recorded path only to the narrator',()=>{
+  const row=audit('TOKEN_MOVED',{hidden:false,from:{x:10,y:20},to:{x:30,y:40},path:[{x:10,y:20},{x:30,y:20},{x:30,y:40}],duration_ms:1234},'p1');
+  expect(projectReplayRow(row,'gm','narrator')).toMatchObject({path:[{x:10,y:20},{x:30,y:20},{x:30,y:40}],durationMs:1234});
+  expect(projectReplayRow(row,'p1','participant')).not.toHaveProperty('path');
+ });
  it('rejects a linked Foundry identity from another world',async()=>{
   query.mockResolvedValueOnce({rows:[session]}).mockResolvedValueOnce({rows:[]});
   const reply={code:vi.fn().mockReturnThis(),send:vi.fn()};
