@@ -50,6 +50,7 @@
  *   fato direto. Não implementado aqui pelo mesmo motivo acima.
  */
 
+import { tokenVisual } from './ReplayHandlers.js';
 import { SessionSync } from './SessionSync.js';
 
 export const SceneEventType = Object.freeze({
@@ -146,6 +147,7 @@ export class SceneHandlers {
           token_id:     tokenDoc.id,
           position: {x:tokenDoc.x,y:tokenDoc.y,elevation:tokenDoc.elevation},
           hidden: tokenDoc.hidden!==false,
+          ...tokenVisual(tokenDoc),
           scene_id:     tokenDoc.parent?.id ?? null,
           actor_type:   actor?.type ?? null,      // 'character' | 'npc' (dnd5e)
           disposition:  tokenDoc.disposition ?? null, // -1 hostil, 0 neutro, 1 aliado

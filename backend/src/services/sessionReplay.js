@@ -7,6 +7,7 @@ const own = ['PLAYER_CONNECTED','PLAYER_DISCONNECTED','PLAYER_RECONNECTED','ATTE
 const safeText=(v,max=160)=>typeof v==='string'?v.slice(0,max):null;
 const num=v=>v!==null && v!==undefined && v!=='' && Number.isFinite(Number(v))?Number(v):null;
 const pos=v=>v && num(v.x)!==null && num(v.y)!==null?{x:num(v.x),y:num(v.y),elevation:num(v.elevation)}:null;
+const visual=t=>({texture:safeText(t?.texture,500),width:num(t?.width),height:num(t?.height),rotation:num(t?.rotation)});
 const liveRolls=p=>p?.visibility==='public' && Array.isArray(p.rolls)
   ? p.rolls.slice(0,20).filter(r=>typeof r?.total==='number'&&Number.isFinite(r.total)).map(r=>({formula:safeText(r.formula),total:r.total})) : [];
 export function replayAccess(session,user){
@@ -32,18 +33,19 @@ export function projectReplayRow(row,userId,access){
   if(type==='SCENE_SNAPSHOT'){
     if(!narrator)return null;
     return {...base,sceneId:safeText(p.scene_id),sceneName:safeText(p.scene_name),partial:p.partial===true,background:safeText(p.background,500),dimensions:p.dimensions?{x:num(p.dimensions.x),y:num(p.dimensions.y),width:num(p.dimensions.width),height:num(p.dimensions.height)}:null,
-      tokens:Array.isArray(p.tokens)?p.tokens.slice(0,100).map(t=>({id:safeText(t.token_id),actorName:safeText(t.actor_name),position:pos(t.position),hidden:t.hidden!==false,texture:safeText(t.texture,500)})).filter(t=>t.id&&t.position):[]};
+      tiles:Array.isArray(p.tiles)?p.tiles.slice(0,40).map(t=>({id:safeText(t.id),x:num(t.x),y:num(t.y),sort:num(t.sort),hidden:t.hidden!==false,...visual(t)})).filter(t=>t.id&&t.texture&&t.x!==null&&t.y!==null&&t.width>0&&t.height>0):[],
+      tokens:Array.isArray(p.tokens)?p.tokens.slice(0,100).map(t=>({id:safeText(t.token_id),actorName:safeText(t.actor_name),position:pos(t.position),hidden:t.hidden!==false,...visual(t)})).filter(t=>t.id&&t.position):[]};
   }
   if(type==='TOKEN_MOVED'){
     if(!narrator&&p.hidden!==false)return null;
     const from=pos(p.from),to=pos(p.to);if(!from||!to)return null;
     // Participant only receives their own token movement; never send hidden map/token data.
     return {...base,actorName:safeText(row.actor_name),from,to,
-      ...(narrator?{sceneId:safeText(p.scene_id),sceneName:safeText(p.scene_name),tokenId:safeText(p.token_id),hidden:p.hidden!==false,texture:safeText(p.texture,500)}:{})};
+      ...(narrator?{sceneId:safeText(p.scene_id),sceneName:safeText(p.scene_name),tokenId:safeText(p.token_id),hidden:p.hidden!==false,...visual(p)}:{})};
   }
   if(narrator)return {...base,actorName:safeText(row.actor_name),
     sceneName:safeText(p.scene_name??p.sceneName),round:num(p.round??p.new_round),turn:num(p.turn??p.new_turn),
-    sceneId:safeText(p.scene_id),tokenId:safeText(p.token_id),position:pos(p.position),hidden:p.hidden!==false};
+    sceneId:safeText(p.scene_id),tokenId:safeText(p.token_id),position:pos(p.position),hidden:p.hidden!==false,...visual(p)};
   // The shared structural events deliberately contain no hidden actors, scene information or raw payload.
   return {...base,actorName:mine?safeText(row.actor_name):null,
     ...(type==='COMBAT_ROUND_CHANGED'?{round:num(p.round??p.new_round)}:{})};

@@ -42,6 +42,14 @@ describe('replay access and privacy',()=>{
   expect(projectReplayRow(row,'p1','participant')).toBeNull();
   expect(projectReplayRow(row,'gm','narrator').tokens).toHaveLength(1);
  });
+ it('keeps historical visual geometry for narrators, never for participants',()=>{
+  const row=audit('SCENE_SNAPSHOT',{scene_id:'s',background:'/map.webp',tiles:[{id:'tile',texture:'/secret-tile.png',x:0,y:0,width:50,height:50,rotation:30,hidden:true}],tokens:[{token_id:'t',actor_name:'QA',position:{x:10,y:20},texture:'/secret-token.webp',width:100,height:200,rotation:45,hidden:false}]},'p1');
+  expect(projectReplayRow(row,'gm','narrator')).toMatchObject({background:'/map.webp',tiles:[{texture:'/secret-tile.png',width:50,rotation:30}],tokens:[{width:100,height:200,rotation:45,texture:'/secret-token.webp'}]});
+  expect(projectReplayRow(row,'p1','participant')).toBeNull();
+  const movement=audit('TOKEN_MOVED',{hidden:false,from:{x:1,y:2},to:{x:3,y:4},texture:'/secret-token.webp',width:150,height:100,rotation:90},'p1');
+  expect(projectReplayRow(movement,'gm','narrator')).toMatchObject({width:150,height:100,rotation:90});
+  expect(JSON.stringify(projectReplayRow(movement,'p1','participant'))).not.toContain('secret-token');
+ });
  it('rejects a linked Foundry identity from another world',async()=>{
   query.mockResolvedValueOnce({rows:[session]}).mockResolvedValueOnce({rows:[]});
   const reply={code:vi.fn().mockReturnThis(),send:vi.fn()};
